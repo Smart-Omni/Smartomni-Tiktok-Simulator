@@ -34,7 +34,8 @@ export type FaultKind =
   | 'coupon_not_found'
   | 'aftersale_not_found'
   | 'invalid_decision'
-  | 'aftersale_conflict';
+  | 'aftersale_conflict'
+  | 'statement_not_found';
 
 const IN_CONTRACT_FIXTURES: FaultKind[] = ['invalid_input', 'token_expired', 'missing_scope', 'bad_signature'];
 

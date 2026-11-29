@@ -11527,6 +11527,706 @@
         }
       }
     },
+    "/finance/202309/statements": {
+      "get": {
+        "tags": [
+          "TikTok Finance"
+        ],
+        "summary": "Get Statements (202309)",
+        "description": "Daily UTC+7 settlement statements for COMPLETED orders with no pending return/arbitration (payment_status PAID).\n\nHandler: `FinanceController.getStatements`.\n\nRequired scope (simulator placeholder): `sim.finance.read`.",
+        "operationId": "FinanceController_getStatements",
+        "security": [
+          {
+            "TiktokSignedApi": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success envelope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "0 on success"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "request_id": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "next_page_token": {
+                          "type": "string"
+                        },
+                        "total_count": {
+                          "type": "integer"
+                        },
+                        "statements": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {},
+                            "additionalProperties": true
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "request_id"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_input: missing app_key/timestamp/sign/x-tts-access-token, repeated query parameter, or a validation failure of the endpoint.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TiktokFaultEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unknown_app_key, stale_timestamp, bad_signature, token_invalid, authorization_revoked or token_expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TiktokFaultEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "token_invalid, missing_scope or shop_cipher_mismatch.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TiktokFaultEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "app_key",
+            "in": "query",
+            "required": true,
+            "description": "App key of the calling app.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "sim_app_key"
+          },
+          {
+            "name": "timestamp",
+            "in": "query",
+            "required": true,
+            "description": "Unix SECONDS (1-12 digits); stale and future values are rejected (401 stale_timestamp).",
+            "schema": {
+              "type": "string"
+            },
+            "example": "1760000000"
+          },
+          {
+            "name": "sign",
+            "in": "query",
+            "required": true,
+            "description": "HMAC signature over path + sorted query + raw body.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "c0ffee…"
+          },
+          {
+            "name": "shop_cipher",
+            "in": "query",
+            "required": false,
+            "description": "Optional; when sent it must equal the shop cipher of the access token (else 403 shop_cipher_mismatch).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "statement_time_ge",
+            "in": "query",
+            "required": false,
+            "description": "Unix seconds lower bound (inclusive).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "statement_time_lt",
+            "in": "query",
+            "required": false,
+            "description": "Unix seconds upper bound (exclusive).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "payment_status",
+            "in": "query",
+            "required": false,
+            "description": "PAID, PROCESSING or FAILED.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort_field",
+            "in": "query",
+            "required": false,
+            "description": "statement_time (default).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort_order",
+            "in": "query",
+            "required": false,
+            "description": "DESC (default) or ASC.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "example": 20
+          },
+          {
+            "name": "page_token",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/finance/202501/statements/{statementId}/statement_transactions": {
+      "get": {
+        "tags": [
+          "TikTok Finance"
+        ],
+        "summary": "Get Transactions by Statement (202501)",
+        "description": "Paginated order-level v202501 statement transactions belonging to one daily statement (ST-YYYYMMDD).\n\nHandler: `FinanceController.getStatementTransactions`.\n\nRequired scope (simulator placeholder): `sim.finance.read`.",
+        "operationId": "FinanceController_getStatementTransactions",
+        "security": [
+          {
+            "TiktokSignedApi": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success envelope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "0 on success"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "request_id": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {},
+                      "additionalProperties": true
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "request_id"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_input: missing app_key/timestamp/sign/x-tts-access-token, repeated query parameter, or a validation failure of the endpoint.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TiktokFaultEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unknown_app_key, stale_timestamp, bad_signature, token_invalid, authorization_revoked or token_expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TiktokFaultEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "token_invalid, missing_scope or shop_cipher_mismatch.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TiktokFaultEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "statement_not_found: statement does not exist in this shop.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TiktokFaultEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "statementId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "app_key",
+            "in": "query",
+            "required": true,
+            "description": "App key of the calling app.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "sim_app_key"
+          },
+          {
+            "name": "timestamp",
+            "in": "query",
+            "required": true,
+            "description": "Unix SECONDS (1-12 digits); stale and future values are rejected (401 stale_timestamp).",
+            "schema": {
+              "type": "string"
+            },
+            "example": "1760000000"
+          },
+          {
+            "name": "sign",
+            "in": "query",
+            "required": true,
+            "description": "HMAC signature over path + sorted query + raw body.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "c0ffee…"
+          },
+          {
+            "name": "shop_cipher",
+            "in": "query",
+            "required": false,
+            "description": "Optional; when sent it must equal the shop cipher of the access token (else 403 shop_cipher_mismatch).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort_field",
+            "in": "query",
+            "required": false,
+            "description": "order_create_time (default).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort_order",
+            "in": "query",
+            "required": false,
+            "description": "DESC (default) or ASC.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "example": 20
+          },
+          {
+            "name": "page_token",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/finance/202501/orders/{orderId}/statement_transactions": {
+      "get": {
+        "tags": [
+          "TikTok Finance"
+        ],
+        "summary": "Get Transactions by Order (202501)",
+        "description": "Order and SKU-level financial breakdown following official TikTok Shop VN domestic seller policies (4% commission, 6% transaction fee, 3,000 VND order processing fee, 1% VAT + 0.5% PIT withholding, seller-fault reverse shipping).\n\nHandler: `FinanceController.getOrderStatementTransactions`.\n\nRequired scope (simulator placeholder): `sim.finance.read`.",
+        "operationId": "FinanceController_getOrderStatementTransactions",
+        "security": [
+          {
+            "TiktokSignedApi": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success envelope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "0 on success"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "request_id": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {},
+                      "additionalProperties": true
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "request_id"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_input: missing app_key/timestamp/sign/x-tts-access-token, repeated query parameter, or a validation failure of the endpoint.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TiktokFaultEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unknown_app_key, stale_timestamp, bad_signature, token_invalid, authorization_revoked or token_expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TiktokFaultEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "token_invalid, missing_scope or shop_cipher_mismatch.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TiktokFaultEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "order_not_found: order does not exist in this shop.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TiktokFaultEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "app_key",
+            "in": "query",
+            "required": true,
+            "description": "App key of the calling app.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "sim_app_key"
+          },
+          {
+            "name": "timestamp",
+            "in": "query",
+            "required": true,
+            "description": "Unix SECONDS (1-12 digits); stale and future values are rejected (401 stale_timestamp).",
+            "schema": {
+              "type": "string"
+            },
+            "example": "1760000000"
+          },
+          {
+            "name": "sign",
+            "in": "query",
+            "required": true,
+            "description": "HMAC signature over path + sorted query + raw body.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "c0ffee…"
+          },
+          {
+            "name": "shop_cipher",
+            "in": "query",
+            "required": false,
+            "description": "Optional; when sent it must equal the shop cipher of the access token (else 403 shop_cipher_mismatch).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/finance/202507/orders/unsettled": {
+      "get": {
+        "tags": [
+          "TikTok Finance"
+        ],
+        "summary": "Get Unsettled Transactions (202507)",
+        "description": "Pre-settlement estimated transactions (est_* fields) for paid in-flight orders and COMPLETED orders held by an open return or arbitration.\n\nHandler: `FinanceController.getUnsettledOrders`.\n\nRequired scope (simulator placeholder): `sim.finance.read`.",
+        "operationId": "FinanceController_getUnsettledOrders",
+        "security": [
+          {
+            "TiktokSignedApi": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success envelope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "0 on success"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "request_id": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "next_page_token": {
+                          "type": "string"
+                        },
+                        "total_count": {
+                          "type": "integer"
+                        },
+                        "transactions": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {},
+                            "additionalProperties": true
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "request_id"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_input: missing app_key/timestamp/sign/x-tts-access-token, repeated query parameter, or a validation failure of the endpoint.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TiktokFaultEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unknown_app_key, stale_timestamp, bad_signature, token_invalid, authorization_revoked or token_expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TiktokFaultEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "token_invalid, missing_scope or shop_cipher_mismatch.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TiktokFaultEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "app_key",
+            "in": "query",
+            "required": true,
+            "description": "App key of the calling app.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "sim_app_key"
+          },
+          {
+            "name": "timestamp",
+            "in": "query",
+            "required": true,
+            "description": "Unix SECONDS (1-12 digits); stale and future values are rejected (401 stale_timestamp).",
+            "schema": {
+              "type": "string"
+            },
+            "example": "1760000000"
+          },
+          {
+            "name": "sign",
+            "in": "query",
+            "required": true,
+            "description": "HMAC signature over path + sorted query + raw body.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "c0ffee…"
+          },
+          {
+            "name": "shop_cipher",
+            "in": "query",
+            "required": false,
+            "description": "Optional; when sent it must equal the shop cipher of the access token (else 403 shop_cipher_mismatch).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search_time_ge",
+            "in": "query",
+            "required": false,
+            "description": "Unix seconds lower bound on order_create_time (inclusive).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search_time_lt",
+            "in": "query",
+            "required": false,
+            "description": "Unix seconds upper bound on order_create_time (exclusive).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort_field",
+            "in": "query",
+            "required": false,
+            "description": "order_create_time (default), create_time or update_time.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort_order",
+            "in": "query",
+            "required": false,
+            "description": "DESC (default) or ASC.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "example": 20
+          },
+          {
+            "name": "page_token",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
     "/demo/identities": {
       "get": {
         "tags": [

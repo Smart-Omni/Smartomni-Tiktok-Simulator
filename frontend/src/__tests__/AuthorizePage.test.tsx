@@ -58,15 +58,18 @@ describe('AuthorizePage', () => {
 
   it('groups view and edit access without losing unknown permission identifiers', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({
-      ...consent, scopes: ['sim.product.read', 'sim.product.write', 'future.custom.permission'],
+      ...consent, scopes: ['sim.product.read', 'sim.product.write', 'sim.finance.read', 'future.custom.permission'],
     }), { status: 200, headers: { 'content-type': 'application/json' } })));
     renderWithLocation('/seller/authorize?app_key=k');
     expect(await screen.findByText('Products')).toBeTruthy();
     expect(screen.getByText('View & Edit')).toBeTruthy();
+    expect(screen.getByText('Finance & settlements')).toBeTruthy();
+    expect(screen.getByText('View')).toBeTruthy();
     expect(screen.getAllByText('future.custom.permission')).toHaveLength(2);
     fireEvent.click(screen.getByText('View permission identifiers'));
     expect(screen.getByText('sim.product.read').closest('details')?.open).toBe(true);
     expect(screen.getByText('sim.product.write')).toBeTruthy();
+    expect(screen.getByText('sim.finance.read')).toBeTruthy();
   });
 
   it('sends the user to sign in, with this page as next, when no seller is signed in', () => {
