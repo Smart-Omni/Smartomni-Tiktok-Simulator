@@ -298,3 +298,82 @@ Object.assign(paths, {
     }),
   },
 });
+
+const FI = 'TikTok Finance';
+Object.assign(paths, {
+  '/finance/202309/statements': {
+    get: sop({
+      tag: FI,
+      summary: 'Get Statements (202309)',
+      description: 'Daily UTC+7 settlement statements for COMPLETED orders with no pending return/arbitration (payment_status PAID).',
+      handler: 'FinanceController.getStatements',
+      scope: 'sim.finance.read',
+      query: [
+        { name: 'statement_time_ge', description: 'Unix seconds lower bound (inclusive).' },
+        { name: 'statement_time_lt', description: 'Unix seconds upper bound (exclusive).' },
+        { name: 'payment_status', description: 'PAID, PROCESSING or FAILED.' },
+        { name: 'sort_field', description: 'statement_time (default).' },
+        { name: 'sort_order', description: 'DESC (default) or ASC.' },
+        { name: 'page_size', schema: { type: 'integer', minimum: 1, maximum: 100 }, example: 20 },
+        { name: 'page_token' },
+      ],
+      data: obj({
+        next_page_token: str(),
+        total_count: { type: 'integer' },
+        statements: { type: 'array', items: loose },
+      }),
+    }),
+  },
+  '/finance/202501/statements/{statementId}/statement_transactions': {
+    get: sop({
+      tag: FI,
+      summary: 'Get Transactions by Statement (202501)',
+      description: 'Paginated order-level v202501 statement transactions belonging to one daily statement (ST-YYYYMMDD).',
+      handler: 'FinanceController.getStatementTransactions',
+      scope: 'sim.finance.read',
+      pathParams: [{ name: 'statementId' }],
+      query: [
+        { name: 'sort_field', description: 'order_create_time (default).' },
+        { name: 'sort_order', description: 'DESC (default) or ASC.' },
+        { name: 'page_size', schema: { type: 'integer', minimum: 1, maximum: 100 }, example: 20 },
+        { name: 'page_token' },
+      ],
+      data: loose,
+      errors: { 404: 'statement_not_found: statement does not exist in this shop.' },
+    }),
+  },
+  '/finance/202501/orders/{orderId}/statement_transactions': {
+    get: sop({
+      tag: FI,
+      summary: 'Get Transactions by Order (202501)',
+      description: 'Order and SKU-level financial breakdown following official TikTok Shop VN domestic seller policies (4% commission, 6% transaction fee, 3,000 VND order processing fee, 1% VAT + 0.5% PIT withholding, seller-fault reverse shipping).',
+      handler: 'FinanceController.getOrderStatementTransactions',
+      scope: 'sim.finance.read',
+      pathParams: [{ name: 'orderId' }],
+      data: loose,
+      errors: { 404: 'order_not_found: order does not exist in this shop.' },
+    }),
+  },
+  '/finance/202507/orders/unsettled': {
+    get: sop({
+      tag: FI,
+      summary: 'Get Unsettled Transactions (202507)',
+      description: 'Pre-settlement estimated transactions (est_* fields) for paid in-flight orders and COMPLETED orders held by an open return or arbitration.',
+      handler: 'FinanceController.getUnsettledOrders',
+      scope: 'sim.finance.read',
+      query: [
+        { name: 'search_time_ge', description: 'Unix seconds lower bound on order_create_time (inclusive).' },
+        { name: 'search_time_lt', description: 'Unix seconds upper bound on order_create_time (exclusive).' },
+        { name: 'sort_field', description: 'order_create_time (default), create_time or update_time.' },
+        { name: 'sort_order', description: 'DESC (default) or ASC.' },
+        { name: 'page_size', schema: { type: 'integer', minimum: 1, maximum: 100 }, example: 20 },
+        { name: 'page_token' },
+      ],
+      data: obj({
+        next_page_token: str(),
+        total_count: { type: 'integer' },
+        transactions: { type: 'array', items: loose },
+      }),
+    }),
+  },
+});
