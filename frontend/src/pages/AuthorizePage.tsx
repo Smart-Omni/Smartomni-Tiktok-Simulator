@@ -21,6 +21,7 @@ const permissionNames: Record<string, string> = {
   authorized_shops: 'Connected shops', product: 'Products', order: 'Orders',
   event: 'Webhooks & events', inventory: 'Inventory', conversation: 'Customer messages',
   fulfillment: 'Shipping & fulfillment', promotion: 'Promotions', aftersale: 'Returns & refunds',
+  finance: 'Finance & settlements',
 };
 
 function Permissions({ scopes }: { scopes: string[] }) {
