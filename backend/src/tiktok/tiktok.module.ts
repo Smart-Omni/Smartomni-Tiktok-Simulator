@@ -11,6 +11,7 @@ import { CouponsController } from './coupons.controller';
 import { EventsController } from './events.controller';
 import { ChatModule } from '../chat/chat.module';
 import { ConversationsController } from './conversations.controller';
+import { FinanceController } from './finance.controller';
 import { FulfillmentController } from './fulfillment.controller';
 import { InventoryController } from './inventory.controller';
 import { OrdersController } from './orders.controller';
@@ -67,7 +68,7 @@ export class TiktokFaultMiddleware implements NestMiddleware {
 
 @Module({
   imports: [OAuthModule, ChatModule, FulfillmentModule, AftersaleModule],
-  controllers: [TokenController, ShopsController, ProductsController, OrdersController, EventsController, InventoryController, ConversationsController, FulfillmentController, CouponsController, AftersaleController],
+  controllers: [TokenController, ShopsController, ProductsController, OrdersController, EventsController, InventoryController, ConversationsController, FulfillmentController, CouponsController, AftersaleController, FinanceController],
   providers: [TiktokFaultMiddleware, TiktokApiGuard],
   exports: [TiktokFaultMiddleware],
 })
