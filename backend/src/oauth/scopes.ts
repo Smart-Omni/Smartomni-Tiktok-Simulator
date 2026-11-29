@@ -22,6 +22,8 @@ export const SCOPE_PRODUCT_WRITE = 'sim.product.write';
 /** Placeholder scopes for cancellations, returns/refunds, reject reasons and aftersale eligibility (official names unresolved). Older tokens must re-authorize. */
 export const SCOPE_AFTERSALE_READ = 'sim.aftersale.read';
 export const SCOPE_AFTERSALE_WRITE = 'sim.aftersale.write';
+/** Placeholder scope for Finance statement/transaction reads (official TikTok Shop Partner Center scope: seller.finance.info / Finance Information, scope ID 430596). Older tokens must re-authorize. */
+export const SCOPE_FINANCE_READ = 'sim.finance.read';
 
 /** Every scope a seeded app is granted by default (override with SEED_APP_SCOPES). Add new phase scopes here ONLY. */
 export const DEFAULT_APP_SCOPES = [
@@ -38,4 +40,5 @@ export const DEFAULT_APP_SCOPES = [
   SCOPE_PROMOTION_READ,
   SCOPE_AFTERSALE_READ,
   SCOPE_AFTERSALE_WRITE,
+  SCOPE_FINANCE_READ,
 ];
