@@ -28,6 +28,8 @@ jobs:
           POSTGRES_PASSWORD: sim-test-pw
           # The database name must contain "simulator" (reset safety rail).
           POSTGRES_DB: tiktok_simulator_test
+          # Same encoding and locale as the embedded PostgreSQL that local test runs use.
+          POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
         ports:
           - 5432:5432
         options: >-
