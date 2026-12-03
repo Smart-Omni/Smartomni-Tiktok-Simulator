@@ -81,7 +81,8 @@ export class ReviewsService {
     const now = this.clock.now();
     return {
       id: r.externalId,
-      orderId: r.order.externalId,
+      // null for a seeded historical review (DECISIONS RV-4)
+      orderId: r.order?.externalId ?? null,
       productId: r.productExternalId,
       productTitle: r.product.title,
       skuId: r.skuExternalId,
@@ -93,7 +94,7 @@ export class ReviewsService {
       text: r.text,
       media: this.mediaView(r.mediaUris),
       anonymous: r.anonymous,
-      author: r.anonymous ? maskName(r.buyer.name) : r.buyer.name,
+      author: this.authorOf(r),
       edited: r.editCount > 0,
       createdAt: r.createdAt.toISOString(),
       updatedAt: r.updatedAt.toISOString(),
@@ -101,8 +102,13 @@ export class ReviewsService {
       helpfulCount: r.helpfulCount,
       votedHelpful: opts.voted?.has(r.id) ?? false,
       isMine: opts.forBuyerId != null && opts.forBuyerId === r.buyerId,
-      canEdit: opts.forBuyerId === r.buyerId && this.canEdit(r, now),
+      canEdit: opts.forBuyerId != null && opts.forBuyerId === r.buyerId && this.canEdit(r, now),
     };
+  }
+
+  private authorOf(r: ReviewRow): string {
+    const name = r.buyer?.name ?? r.authorName ?? 'Shopper';
+    return r.anonymous ? maskName(name) : name;
   }
 
   private canEdit(r: Pick<ProductReview, 'editCount' | 'createdAt'>, now: Date): boolean {

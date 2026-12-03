@@ -46,6 +46,12 @@ describe('seed and reset', () => {
     const ids1 = (await prisma.sku.findMany({ select: { id: true }, orderBy: { id: 'asc' } })).map((s) => s.id);
     const inv = await prisma.inventoryLevel.findFirstOrThrow();
     await prisma.inventoryLevel.update({ where: { id: inv.id }, data: { quantity: 1 } });
+    // seeded reviews (DECISIONS RV-4): historical, no order and no buyer; a reply written while testing survives a re-seed
+    const reviews1 = await prisma.productReview.findMany({ select: { id: true }, orderBy: { id: 'asc' } });
+    expect(reviews1.length).toBeGreaterThan(150);
+    expect(await prisma.productReview.count({ where: { OR: [{ orderId: { not: null } }, { buyerId: { not: null } }, { authorName: null }] } })).toBe(0);
+    expect(await prisma.order.count()).toBe(0);
+    await prisma.productReview.update({ where: { id: reviews1[0].id }, data: { sellerReply: 'kept' } });
     const second = await seed.seedAll();
     const third = await seed.seedAll();
     expect(second).toEqual(first);
@@ -53,6 +59,8 @@ describe('seed and reset', () => {
     const ids2 = (await prisma.sku.findMany({ select: { id: true }, orderBy: { id: 'asc' } })).map((s) => s.id);
     expect(ids2).toEqual(ids1);
     expect((await prisma.inventoryLevel.findUniqueOrThrow({ where: { id: inv.id } })).quantity).toBe(1);
+    expect((await prisma.productReview.findMany({ select: { id: true }, orderBy: { id: 'asc' } }))).toEqual(reviews1);
+    expect((await prisma.productReview.findUniqueOrThrow({ where: { id: reviews1[0].id } })).sellerReply).toBe('kept');
   });
 
   it('concurrent seed runs do not duplicate rows', async () => {
@@ -84,6 +92,9 @@ describe('seed and reset', () => {
     await app.get(SeedService).seedAll();
     const [a, b] = await prisma.shop.findMany({ orderBy: { tiktokShopId: 'asc' } });
     await prisma.inventoryLevel.updateMany({ data: { quantity: 3 } });
+    const reviewsA = await prisma.productReview.count({ where: { shopId: a.id } });
+    expect(reviewsA).toBeGreaterThan(0);
+    await prisma.productReview.updateMany({ data: { sellerReply: 'changed' } });
     await prisma.webhookJob.create({ data: { shopId: a.id, topic: 't', payload: {}, targetUrl: 'http://x' } });
     await prisma.webhookJob.create({ data: { shopId: b.id, topic: 't', payload: {}, targetUrl: 'http://x' } });
     const http = request(app.getHttpServer());
@@ -100,6 +111,10 @@ describe('seed and reset', () => {
     expect(aInv.length).toBeGreaterThan(0);
     expect(aInv.every((i) => i.quantity !== 3)).toBe(true);
     expect(bInv.every((i) => i.quantity === 3)).toBe(true);
+    // shop A gets its seeded reviews back unchanged; shop B keeps its edits
+    expect(await prisma.productReview.count({ where: { shopId: a.id } })).toBe(reviewsA);
+    expect(await prisma.productReview.count({ where: { shopId: a.id, sellerReply: 'changed' } })).toBe(0);
+    expect(await prisma.productReview.count({ where: { shopId: b.id, NOT: { sellerReply: 'changed' } } })).toBe(0);
     expect((await prisma.shop.findUniqueOrThrow({ where: { tiktokShopId: a.tiktokShopId } })).id).toBe(a.id);
 
     const all = (await http.post('/test-admin/reset/prepare').set(admin()).send({ scope: 'ALL' }).expect(201)).body;

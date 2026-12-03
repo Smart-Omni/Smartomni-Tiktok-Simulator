@@ -132,12 +132,17 @@ describe('Demo order receipt and product reviews', () => {
       const productId = first.productId;
       const page = (await http.get(`/demo/catalog/${shop.id}/${productId}/reviews`).expect(200)).body;
       const sameProduct = created.body.items.filter((r: any) => r.productId === productId).length;
-      expect(page.summary.total).toBe(sameProduct);
+      const seeded = await prisma.productReview.count({ where: { productExternalId: productId, shopId: shop.id, orderId: null } });
+      expect(page.summary.total).toBe(sameProduct + seeded);
+      // the new reviews come first (seeded reviews are dated in the past)
+      expect(page.items.slice(0, sameProduct).map((r: any) => r.id)).toContain(first.id);
       expect(page.items[0].isMine).toBe(false);
-      const withMedia = (await http.get(`/demo/catalog/${shop.id}/${productId}/reviews?withMedia=true`).expect(200)).body;
-      expect(withMedia.items.map((r: any) => r.id)).toEqual([first.id]);
-      expect(withMedia.summary.withMedia).toBe(1);
-      expect((await http.get(`/demo/catalog/${shop.id}/${productId}/reviews?rating=1`).expect(200)).body.items).toEqual([]);
+      const seededWithMedia = await prisma.productReview.count({ where: { productExternalId: productId, shopId: shop.id, orderId: null, NOT: { mediaUris: { equals: [] } } } });
+      const withMedia = (await http.get(`/demo/catalog/${shop.id}/${productId}/reviews?withMedia=true&pageSize=50`).expect(200)).body;
+      expect(withMedia.items.map((r: any) => r.id)).toContain(first.id);
+      expect(withMedia.summary.withMedia).toBe(1 + seededWithMedia);
+      expect(withMedia.items.every((r: any) => r.media.length > 0)).toBe(true);
+      expect((await http.get(`/demo/catalog/${shop.id}/${productId}/reviews?rating=5&pageSize=50`).expect(200)).body.items.every((r: any) => r.rating === 5)).toBe(true);
       // the buyer's own view marks own reviews
       expect((await http.get(`/demo/catalog/${shop.id}/${productId}/reviews`).set(as(buyer)).expect(200)).body.items.find((r: any) => r.id === first.id).isMine).toBe(true);
 
@@ -163,7 +168,7 @@ describe('Demo order receipt and product reviews', () => {
       const dupSku = await http.post(`/demo/shops/${shop.id}/orders/${done}/reviews`).set(as(buyer)).send({ items: [{ skuId: skus[0].externalId, rating: 4 }, { skuId: skus[0].externalId, rating: 5 }] }).expect(400);
       expect(dupSku.body.code).toBe('duplicate_sku');
       // nothing was written by the failed calls
-      expect(await prisma.productReview.count()).toBe(0);
+      expect(await prisma.productReview.count({ where: { orderId: { not: null } } })).toBe(0);
 
       // 31 days later the order can no longer be rated and is not pending any more
       const clock = app.get(PersistentBusinessClock);
@@ -226,13 +231,16 @@ describe('Demo order receipt and product reviews', () => {
       await http.get(`/demo/shops/${shop.id}/reviews`).set(as(buyer)).expect(403);
 
       const toReply = (await http.get(`/demo/shops/${shop.id}/reviews?replied=false`).set(as(owner)).expect(200)).body;
-      expect(toReply.summary).toMatchObject({ total: 1, toReply: 1, average: 5 });
-      expect(toReply.items.map((x: any) => x.id)).toEqual([r.id]);
+      const seededOpen = await prisma.productReview.count({ where: { shopId: shop.id, orderId: null, sellerReply: null } });
+      expect(toReply.summary.toReply).toBe(1 + seededOpen);
+      expect(toReply.summary.total).toBe(await prisma.productReview.count({ where: { shopId: shop.id } }));
+      expect(toReply.items[0].id).toBe(r.id);
+      expect(toReply.items.every((x: any) => x.sellerReply === null)).toBe(true);
       await http.put(`/demo/shops/${shop.id}/reviews/${r.id}/reply`).set(as(owner)).send({ text: '' }).expect(400);
       const replied = (await http.put(`/demo/shops/${shop.id}/reviews/${r.id}/reply`).set(as(owner)).send({ text: 'Thank you!' }).expect(200)).body.review;
       expect(replied.sellerReply).toMatchObject({ text: 'Thank you!' });
       await http.put(`/demo/shops/${shop.id}/reviews/${r.id}/reply`).set(as(notOwner)).send({ text: 'x' }).expect(403);
-      expect((await http.get(`/demo/shops/${shop.id}/reviews?replied=false`).set(as(owner)).expect(200)).body.items).toEqual([]);
+      expect((await http.get(`/demo/shops/${shop.id}/reviews?replied=false&pageSize=50`).set(as(owner)).expect(200)).body.items.some((x: any) => x.id === r.id)).toBe(false);
       expect((await http.get(`/demo/catalog/${shop.id}/${r.productId}/reviews`).expect(200)).body.items[0].sellerReply.text).toBe('Thank you!');
     });
 
@@ -245,13 +253,17 @@ describe('Demo order receipt and product reviews', () => {
         ids.push((await http.post(`/demo/shops/${shop.id}/orders/${o}/reviews`).set(as(buyer)).send({ items: [{ skuId: skus[0].externalId, rating: 4 }] }).expect(201)).body.items[0].productId);
       }
       const url = `/demo/catalog/${shop.id}/${ids[0]}/reviews?pageSize=2`;
-      const p1 = (await http.get(url).expect(200)).body;
-      expect(p1.items).toHaveLength(2);
-      expect(p1.nextPageToken).not.toBe('');
-      const p2 = (await http.get(`${url}&pageToken=${p1.nextPageToken}`).expect(200)).body;
-      expect(p2.items).toHaveLength(1);
-      expect(p2.nextPageToken).toBe('');
-      expect(new Set([...p1.items, ...p2.items].map((r: any) => r.id)).size).toBe(3);
+      const total = await prisma.productReview.count({ where: { shopId: shop.id, productExternalId: ids[0] } });
+      const seen: string[] = [];
+      let token = '';
+      do {
+        const pg = (await http.get(`${url}${token ? `&pageToken=${token}` : ''}`).expect(200)).body;
+        expect(pg.items.length).toBeLessThanOrEqual(2);
+        seen.push(...pg.items.map((r: any) => r.id));
+        token = pg.nextPageToken;
+      } while (token);
+      expect(seen).toHaveLength(total);
+      expect(new Set(seen).size).toBe(total);
       await http.get(`${url}&pageToken=garbage`).expect(400);
       await http.get(`/demo/catalog/${shop.id}/no-such-product/reviews`).expect(404);
     });

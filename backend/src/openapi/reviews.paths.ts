@@ -19,7 +19,7 @@ const starN = (d: string): Json => int(d, { minimum: 1, maximum: 5, nullable: tr
 const Review: Json = obj(
   {
     id: str('Review id'),
-    orderId: str('Order.externalId'),
+    orderId: str('Order.externalId; null for a seeded historical review (DECISIONS RV-4)', { nullable: true }),
     productId: str('Product.externalId'),
     productTitle: str(),
     skuId: str('Sku.externalId'),
@@ -31,7 +31,7 @@ const Review: Json = obj(
     text: str('0-1000 chars (may be empty)'),
     media: arr(obj({ uri: str('`sim-media/{uuid}` (or a seeded http(s) URL)'), url: str('Public image URL') })),
     anonymous: bool(),
-    author: str('Buyer name, or `F***l` (first and last letter) when anonymous'),
+    author: str('Buyer name (or the display name of a seeded review), `F***l` (first and last letter) when anonymous'),
     edited: bool('True after the one allowed edit'),
     createdAt: dt('Business clock'),
     updatedAt: dt('Business clock'),

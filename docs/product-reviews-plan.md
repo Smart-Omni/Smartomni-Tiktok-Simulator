@@ -172,8 +172,12 @@ luật Q1–Q8, phân quyền (buyer khác, seller shop khác, không session) v
 
 ## Phase 4 – Seed review mẫu
 
-1. Trong `backend/src/seed/`: tạo đơn `COMPLETED` cho vài buyer và review cho mỗi sản phẩm đang bán
-   (phân bố sao lệch về 5★, một số có text, có ảnh, có phản hồi shop, có ẩn tên).
+1. Trong `backend/src/seed/seed-reviews.ts`: 1–6 review cho mỗi sản phẩm đang bán (phân bố sao lệch về 5★,
+   một số có text, có ảnh, có phản hồi shop, có ẩn tên).
+   **Đổi so với bản đầu:** không tạo đơn `COMPLETED` giả. Seed mặc định hiện không tạo đơn nào và chạy mỗi lần
+   khởi động; đơn seed sẽ lọt vào SmartOmni (Search Orders), finance và mọi test e2e. Review seed là dữ liệu
+   lịch sử **không gắn đơn và buyer** (`orderId`/`buyerId` null, có `authorName`; migration mới
+   `20261203010000`). Review tạo qua API luôn gắn đơn. Ghi ở `DECISIONS.md` RV-4.
 2. Dữ liệu **cố định** (không random theo thời gian chạy, timestamp theo BusinessClock gốc), seed lại không
    nhân bản (upsert theo `externalId`). Ảnh review: dùng lại ảnh sản phẩm đã seed, không thêm file nhị phân.
 3. Test: `seed-reset.e2e-spec.ts` (seed 2 lần, số review không đổi; reset sạch).

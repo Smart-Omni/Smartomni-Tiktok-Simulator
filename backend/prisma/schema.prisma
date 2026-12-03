@@ -857,10 +857,13 @@ model ProductReview {
   skuExternalId     String
   // Variant name at purchase time (from the order line).
   skuName           String
-  orderId           String
-  order             Order                  @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  buyerId           String
-  buyer             Buyer                  @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+  // Null only for seeded historical reviews (DECISIONS RV-4); every review written through the API has both.
+  orderId           String?
+  order             Order?                 @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  buyerId           String?
+  buyer             Buyer?                 @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+  // Display name of a seeded review (no buyer row).
+  authorName        String?
   rating            Int
   productQuality    Int?
   sellerService     Int?

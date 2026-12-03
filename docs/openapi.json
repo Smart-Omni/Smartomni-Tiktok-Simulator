@@ -24884,7 +24884,8 @@
                           },
                           "orderId": {
                             "type": "string",
-                            "description": "Order.externalId"
+                            "description": "Order.externalId; null for a seeded historical review (DECISIONS RV-4)",
+                            "nullable": true
                           },
                           "productId": {
                             "type": "string",
@@ -24953,7 +24954,7 @@
                           },
                           "author": {
                             "type": "string",
-                            "description": "Buyer name, or `F***l` (first and last letter) when anonymous"
+                            "description": "Buyer name (or the display name of a seeded review), `F***l` (first and last letter) when anonymous"
                           },
                           "edited": {
                             "type": "boolean",
@@ -25337,7 +25338,8 @@
                           },
                           "orderId": {
                             "type": "string",
-                            "description": "Order.externalId"
+                            "description": "Order.externalId; null for a seeded historical review (DECISIONS RV-4)",
+                            "nullable": true
                           },
                           "productId": {
                             "type": "string",
@@ -25406,7 +25408,7 @@
                           },
                           "author": {
                             "type": "string",
-                            "description": "Buyer name, or `F***l` (first and last letter) when anonymous"
+                            "description": "Buyer name (or the display name of a seeded review), `F***l` (first and last letter) when anonymous"
                           },
                           "edited": {
                             "type": "boolean",
@@ -25562,7 +25564,8 @@
                           },
                           "orderId": {
                             "type": "string",
-                            "description": "Order.externalId"
+                            "description": "Order.externalId; null for a seeded historical review (DECISIONS RV-4)",
+                            "nullable": true
                           },
                           "productId": {
                             "type": "string",
@@ -25631,7 +25634,7 @@
                           },
                           "author": {
                             "type": "string",
-                            "description": "Buyer name, or `F***l` (first and last letter) when anonymous"
+                            "description": "Buyer name (or the display name of a seeded review), `F***l` (first and last letter) when anonymous"
                           },
                           "edited": {
                             "type": "boolean",
@@ -25937,7 +25940,8 @@
                         },
                         "orderId": {
                           "type": "string",
-                          "description": "Order.externalId"
+                          "description": "Order.externalId; null for a seeded historical review (DECISIONS RV-4)",
+                          "nullable": true
                         },
                         "productId": {
                           "type": "string",
@@ -26006,7 +26010,7 @@
                         },
                         "author": {
                           "type": "string",
-                          "description": "Buyer name, or `F***l` (first and last letter) when anonymous"
+                          "description": "Buyer name (or the display name of a seeded review), `F***l` (first and last letter) when anonymous"
                         },
                         "edited": {
                           "type": "boolean",
@@ -26500,7 +26504,8 @@
                           },
                           "orderId": {
                             "type": "string",
-                            "description": "Order.externalId"
+                            "description": "Order.externalId; null for a seeded historical review (DECISIONS RV-4)",
+                            "nullable": true
                           },
                           "productId": {
                             "type": "string",
@@ -26569,7 +26574,7 @@
                           },
                           "author": {
                             "type": "string",
-                            "description": "Buyer name, or `F***l` (first and last letter) when anonymous"
+                            "description": "Buyer name (or the display name of a seeded review), `F***l` (first and last letter) when anonymous"
                           },
                           "edited": {
                             "type": "boolean",
@@ -26836,7 +26841,8 @@
                         },
                         "orderId": {
                           "type": "string",
-                          "description": "Order.externalId"
+                          "description": "Order.externalId; null for a seeded historical review (DECISIONS RV-4)",
+                          "nullable": true
                         },
                         "productId": {
                           "type": "string",
@@ -26905,7 +26911,7 @@
                         },
                         "author": {
                           "type": "string",
-                          "description": "Buyer name, or `F***l` (first and last letter) when anonymous"
+                          "description": "Buyer name (or the display name of a seeded review), `F***l` (first and last letter) when anonymous"
                         },
                         "edited": {
                           "type": "boolean",
