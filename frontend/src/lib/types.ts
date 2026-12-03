@@ -459,3 +459,82 @@ export interface ProductListingBody {
   packageWeight: { value: number; unit: 'KILOGRAM' | 'POUND' } | null;
   packageDimensions: { length: number; width: number; height: number; unit: 'CENTIMETER' | 'INCH' } | null;
 }
+
+// ---- Product reviews (/demo, docs/product-reviews-plan.md) ----
+
+export interface ReviewMedia {
+  uri: string;
+  url: string;
+}
+
+export interface Review {
+  id: string;
+  /** null for a seeded historical review. */
+  orderId: string | null;
+  productId: string;
+  productTitle: string;
+  skuId: string;
+  variant: string;
+  rating: number;
+  productQuality: number | null;
+  sellerService: number | null;
+  deliverySpeed: number | null;
+  text: string;
+  media: ReviewMedia[];
+  anonymous: boolean;
+  author: string;
+  edited: boolean;
+  createdAt: string;
+  updatedAt: string;
+  sellerReply: { text: string; repliedAt: string | null } | null;
+  helpfulCount: number;
+  votedHelpful: boolean;
+  isMine: boolean;
+  canEdit: boolean;
+}
+
+export interface ReviewSummary {
+  average: number | null;
+  total: number;
+  distribution: Record<'5' | '4' | '3' | '2' | '1', number>;
+  withText: number;
+  withMedia: number;
+}
+
+export interface ReviewPage {
+  summary: ReviewSummary;
+  items: Review[];
+  nextPageToken: string;
+}
+
+export interface ShopReviewPage extends ReviewPage {
+  summary: ReviewSummary & { toReply: number };
+}
+
+export interface ReviewQuery {
+  rating?: number;
+  withMedia?: boolean;
+  withText?: boolean;
+  replied?: boolean;
+  pageToken?: string;
+  pageSize?: number;
+}
+
+/** Fields of one rating in the "Rate products" form. */
+export interface ReviewInput {
+  rating: number;
+  productQuality?: number | null;
+  sellerService?: number | null;
+  deliverySpeed?: number | null;
+  text?: string;
+  mediaUris?: string[];
+  anonymous?: boolean;
+}
+
+export interface PendingReviewOrder {
+  orderId: string;
+  shop: ShopRef;
+  completedAt: string;
+  rateBefore: string;
+  items: { skuId: string; productId: string; productName: string; variant: string; quantity: number }[];
+}

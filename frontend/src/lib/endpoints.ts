@@ -24,9 +24,15 @@ import type {
   Me,
   Order,
   OrderHistoryEntry,
+  PendingReviewOrder,
+  Review,
+  ReviewInput,
+  ReviewPage,
+  ReviewQuery,
   ReturnRequest,
   ShippingDocument,
   ShopRef,
+  ShopReviewPage,
   ShippingDocumentType,
   Shop,
   ShopBuyer,
@@ -176,3 +182,31 @@ export const sendConversationMessage = (s: DemoSession, conversationId: string, 
   api(shop(s, `/chat/conversations/${id(conversationId)}/messages`), { method: 'POST', body: { text }, ...auth(s) });
 /** Buyer without a conversation yet: writes to the shop (creates the conversation). */
 export const sendShopMessage = (s: DemoSession, text: string) => api(shop(s, '/chat/messages'), { method: 'POST', body: { text }, ...auth(s) });
+
+// Product reviews (docs/product-reviews-plan.md)
+const reviewQuery = (q: ReviewQuery = {}) => {
+  const p = new URLSearchParams();
+  if (q.rating) p.set('rating', String(q.rating));
+  if (q.withMedia) p.set('withMedia', 'true');
+  if (q.withText) p.set('withText', 'true');
+  if (q.replied !== undefined) p.set('replied', String(q.replied));
+  if (q.pageToken) p.set('pageToken', q.pageToken);
+  if (q.pageSize) p.set('pageSize', String(q.pageSize));
+  const s = p.toString();
+  return s ? `?${s}` : '';
+};
+/** Public; a buyer session (optional) marks own reviews and helpful votes. */
+export const getProductReviews = (shopId: string, productId: string, q?: ReviewQuery, s?: DemoSession | null) =>
+  api<ReviewPage>(`/demo/catalog/${id(shopId)}/${id(productId)}/reviews${reviewQuery(q)}`, s ? auth(s) : {});
+export const getPendingReviews = (s: DemoSession) => api<{ items: PendingReviewOrder[] }>('/demo/buyer/reviews/pending', auth(s));
+export const getMyReviews = (s: DemoSession) => api<{ items: Review[] }>('/demo/buyer/reviews', auth(s));
+/** `s` must point at the shop that sold the order (inShop). */
+export const createReviews = (s: DemoSession, orderId: string, items: (ReviewInput & { skuId: string })[]) =>
+  api<{ items: Review[] }>(shop(s, `/orders/${id(orderId)}/reviews`), { method: 'POST', body: { items }, ...auth(s) });
+export const editReview = (s: DemoSession, reviewId: string, body: Partial<ReviewInput>) =>
+  api<{ review: Review }>(`/demo/buyer/reviews/${id(reviewId)}`, { method: 'PATCH', body, ...auth(s) });
+export const setReviewHelpful = (s: DemoSession, reviewId: string, on: boolean) =>
+  api<{ id: string; helpfulCount: number; votedHelpful: boolean }>(`/demo/reviews/${id(reviewId)}/helpful`, { method: on ? 'PUT' : 'DELETE', ...auth(s) });
+export const getShopReviews = (s: DemoSession, q?: ReviewQuery) => api<ShopReviewPage>(shop(s, `/reviews${reviewQuery(q)}`), auth(s));
+export const replyToReview = (s: DemoSession, reviewId: string, text: string) =>
+  api<{ review: Review }>(shop(s, `/reviews/${id(reviewId)}/reply`), { method: 'PUT', body: { text }, ...auth(s) });
