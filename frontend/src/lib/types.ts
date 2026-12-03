@@ -469,6 +469,7 @@ export interface ReviewMedia {
 
 export interface Review {
   id: string;
+  shopId: string;
   /** null for a seeded historical review. */
   orderId: string | null;
   productId: string;

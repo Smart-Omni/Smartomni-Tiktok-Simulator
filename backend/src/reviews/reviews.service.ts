@@ -81,6 +81,7 @@ export class ReviewsService {
     const now = this.clock.now();
     return {
       id: r.externalId,
+      shopId: r.shopId,
       // null for a seeded historical review (DECISIONS RV-4)
       orderId: r.order?.externalId ?? null,
       productId: r.productExternalId,

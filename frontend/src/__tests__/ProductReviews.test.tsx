@@ -11,6 +11,7 @@ const buyer: DemoSession = { sessionToken: 'tok-b', role: 'BUYER', shopId: 'shop
 
 const review = (id: string, extra: Partial<Review> = {}): Review => ({
   id,
+  shopId: 'shop-2',
   orderId: null,
   productId: 'p1',
   productTitle: 'Tee',

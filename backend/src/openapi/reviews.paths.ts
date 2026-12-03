@@ -19,6 +19,7 @@ const starN = (d: string): Json => int(d, { minimum: 1, maximum: 5, nullable: tr
 const Review: Json = obj(
   {
     id: str('Review id'),
+    shopId: str('Shop.id of the reviewed product'),
     orderId: str('Order.externalId; null for a seeded historical review (DECISIONS RV-4)', { nullable: true }),
     productId: str('Product.externalId'),
     productTitle: str(),
@@ -41,10 +42,11 @@ const Review: Json = obj(
     isMine: bool('Written by the viewing buyer'),
     canEdit: bool('The viewing buyer can still edit it (no edit yet, within 30 days)'),
   },
-  ['id', 'rating', 'text', 'media', 'author', 'createdAt', 'helpfulCount'],
+  ['id', 'shopId', 'rating', 'text', 'media', 'author', 'createdAt', 'helpfulCount'],
 );
 const reviewExample = {
   id: '7800123456789012345',
+  shopId: '3f6c1d0e-8a54-4a52-9c7e-0d2b6f1a9b11',
   orderId: '576011223344556677',
   productId: '7500123456789012',
   productTitle: 'Áo thun cotton basic',

@@ -97,6 +97,8 @@ describe('OrdersPage', () => {
   let returns: Aftersale[];
   let listedOrders: Order[];
   let returnFailure = false;
+  let pendingReviews: unknown[] = [];
+  let myReviews: unknown[] = [];
   const returnRequest = (id: string, status: string, arbitrationStatus: Aftersale['arbitrationStatus'] = 'NO_ARBITRATION'): Aftersale => ({
     id, orderId: 'o4', kind: 'RETURN', type: 'RETURN_AND_REFUND', status, arbitrationStatus,
     reason: 'DAMAGED_ITEM', role: 'BUYER', rejectReason: null, returnTrackingNumber: null,
@@ -109,6 +111,8 @@ describe('OrdersPage', () => {
     returns = [];
     listedOrders = [...orders];
     returnFailure = false;
+    pendingReviews = [];
+    myReviews = [];
     sessionStorage.clear();
     sessionStorage.setItem('sim.demo-session.BUYER', JSON.stringify(buyer));
     vi.stubGlobal(
@@ -118,6 +122,8 @@ describe('OrdersPage', () => {
         const body = init?.body ? JSON.parse(String(init.body)) : undefined;
         calls.push({ url, method, body });
         if (url === '/demo/buyer/orders') return json({ items: listedOrders });
+        if (url === '/demo/buyer/reviews/pending') return json({ items: pendingReviews });
+        if (url === '/demo/buyer/reviews') return json({ items: myReviews });
         if ((url === '/demo/shops/shop-1/aftersale' || url === '/demo/shops/shop-2/aftersale') && method === 'GET') {
           return json({ items: url.includes('shop-2') ? returns : [], requestReasons: ['CHANGED_MIND', 'DAMAGED_ITEM', 'OTHER'], rejectReasons: [] });
         }
@@ -204,6 +210,27 @@ describe('OrdersPage', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.url === '/demo/shops/shop-2/orders/o4/confirm-receipt')).toBe(true));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('rates the items of a completed order from its card, and links a rated order to the review', async () => {
+    listedOrders.push(order('o6', 'COMPLETED', '2026-10-22T00:00:00Z'), order('o7', 'COMPLETED', '2026-10-22T01:00:00Z'));
+    pendingReviews = [{ orderId: 'o6', shop: { id: 'shop-1', name: 'Mộc Lan Shop' }, completedAt: '2026-10-22T00:00:00Z', rateBefore: '2026-11-21T00:00:00Z', items: [{ skuId: 'o6-sku', productId: 'p', productName: 'Áo thun cotton basic', variant: 'Trắng / M', quantity: 2 }] }];
+    myReviews = [{ id: 'r9', shopId: 'shop-1', orderId: 'o7' }];
+    renderOrders();
+    const rated = await screen.findByRole('article', { name: 'Order o7' });
+    await waitFor(() => expect(within(card('o6')).getByRole('button', { name: 'Rate' })).toBeTruthy());
+    expect(within(rated).getByRole('link', { name: 'View rating' }).getAttribute('href')).toBe('/account/reviews?tab=mine');
+
+    fireEvent.click(within(card('o6')).getByRole('button', { name: 'Rate' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(within(dialog).getByRole('radiogroup', { name: 'Rating for Áo thun cotton basic' })).getByRole('radio', { name: '4 stars' }));
+    fireEvent.change(within(dialog).getByLabelText('Share more about the product'), { target: { value: '  Nice fabric ' } });
+    fireEvent.click(within(within(dialog).getByRole('radiogroup', { name: 'Seller service for Áo thun cotton basic' })).getByRole('radio', { name: '5 stars' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Submit' }));
+    await waitFor(() => expect(calls.some((c) => c.url === '/demo/shops/shop-1/orders/o6/reviews')).toBe(true));
+    expect(calls.find((c) => c.url === '/demo/shops/shop-1/orders/o6/reviews')?.body).toEqual({
+      items: [{ skuId: 'o6-sku', rating: 4, productQuality: null, sellerService: 5, deliverySpeed: null, text: 'Nice fabric', mediaUris: [], anonymous: false }],
+    });
   });
 
   it('collapses each order independently while keeping its summary and total visible', async () => {

@@ -24882,6 +24882,10 @@
                             "type": "string",
                             "description": "Review id"
                           },
+                          "shopId": {
+                            "type": "string",
+                            "description": "Shop.id of the reviewed product"
+                          },
                           "orderId": {
                             "type": "string",
                             "description": "Order.externalId; null for a seeded historical review (DECISIONS RV-4)",
@@ -25002,6 +25006,7 @@
                         },
                         "required": [
                           "id",
+                          "shopId",
                           "rating",
                           "text",
                           "media",
@@ -25039,6 +25044,7 @@
                   "items": [
                     {
                       "id": "7800123456789012345",
+                      "shopId": "3f6c1d0e-8a54-4a52-9c7e-0d2b6f1a9b11",
                       "orderId": "576011223344556677",
                       "productId": "7500123456789012",
                       "productTitle": "Áo thun cotton basic",
@@ -25336,6 +25342,10 @@
                             "type": "string",
                             "description": "Review id"
                           },
+                          "shopId": {
+                            "type": "string",
+                            "description": "Shop.id of the reviewed product"
+                          },
                           "orderId": {
                             "type": "string",
                             "description": "Order.externalId; null for a seeded historical review (DECISIONS RV-4)",
@@ -25456,6 +25466,7 @@
                         },
                         "required": [
                           "id",
+                          "shopId",
                           "rating",
                           "text",
                           "media",
@@ -25474,6 +25485,7 @@
                   "items": [
                     {
                       "id": "7800123456789012345",
+                      "shopId": "3f6c1d0e-8a54-4a52-9c7e-0d2b6f1a9b11",
                       "orderId": "576011223344556677",
                       "productId": "7500123456789012",
                       "productTitle": "Áo thun cotton basic",
@@ -25562,6 +25574,10 @@
                             "type": "string",
                             "description": "Review id"
                           },
+                          "shopId": {
+                            "type": "string",
+                            "description": "Shop.id of the reviewed product"
+                          },
                           "orderId": {
                             "type": "string",
                             "description": "Order.externalId; null for a seeded historical review (DECISIONS RV-4)",
@@ -25682,6 +25698,7 @@
                         },
                         "required": [
                           "id",
+                          "shopId",
                           "rating",
                           "text",
                           "media",
@@ -25700,6 +25717,7 @@
                   "items": [
                     {
                       "id": "7800123456789012345",
+                      "shopId": "3f6c1d0e-8a54-4a52-9c7e-0d2b6f1a9b11",
                       "orderId": "576011223344556677",
                       "productId": "7500123456789012",
                       "productTitle": "Áo thun cotton basic",
@@ -25938,6 +25956,10 @@
                           "type": "string",
                           "description": "Review id"
                         },
+                        "shopId": {
+                          "type": "string",
+                          "description": "Shop.id of the reviewed product"
+                        },
                         "orderId": {
                           "type": "string",
                           "description": "Order.externalId; null for a seeded historical review (DECISIONS RV-4)",
@@ -26058,6 +26080,7 @@
                       },
                       "required": [
                         "id",
+                        "shopId",
                         "rating",
                         "text",
                         "media",
@@ -26074,6 +26097,7 @@
                 "example": {
                   "review": {
                     "id": "7800123456789012345",
+                    "shopId": "3f6c1d0e-8a54-4a52-9c7e-0d2b6f1a9b11",
                     "orderId": "576011223344556677",
                     "productId": "7500123456789012",
                     "productTitle": "Áo thun cotton basic",
@@ -26502,6 +26526,10 @@
                             "type": "string",
                             "description": "Review id"
                           },
+                          "shopId": {
+                            "type": "string",
+                            "description": "Shop.id of the reviewed product"
+                          },
                           "orderId": {
                             "type": "string",
                             "description": "Order.externalId; null for a seeded historical review (DECISIONS RV-4)",
@@ -26622,6 +26650,7 @@
                         },
                         "required": [
                           "id",
+                          "shopId",
                           "rating",
                           "text",
                           "media",
@@ -26659,6 +26688,7 @@
                   "items": [
                     {
                       "id": "7800123456789012345",
+                      "shopId": "3f6c1d0e-8a54-4a52-9c7e-0d2b6f1a9b11",
                       "orderId": "576011223344556677",
                       "productId": "7500123456789012",
                       "productTitle": "Áo thun cotton basic",
@@ -26839,6 +26869,10 @@
                           "type": "string",
                           "description": "Review id"
                         },
+                        "shopId": {
+                          "type": "string",
+                          "description": "Shop.id of the reviewed product"
+                        },
                         "orderId": {
                           "type": "string",
                           "description": "Order.externalId; null for a seeded historical review (DECISIONS RV-4)",
@@ -26959,6 +26993,7 @@
                       },
                       "required": [
                         "id",
+                        "shopId",
                         "rating",
                         "text",
                         "media",
@@ -26975,6 +27010,7 @@
                 "example": {
                   "review": {
                     "id": "7800123456789012345",
+                    "shopId": "3f6c1d0e-8a54-4a52-9c7e-0d2b6f1a9b11",
                     "orderId": "576011223344556677",
                     "productId": "7500123456789012",
                     "productTitle": "Áo thun cotton basic",

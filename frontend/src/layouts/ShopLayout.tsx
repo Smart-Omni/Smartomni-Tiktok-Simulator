@@ -116,6 +116,9 @@ function BuyerMenu({ buyer }: { buyer: DemoSession }) {
           <Link to="/account/orders">My orders</Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
+          <Link to="/account/reviews">My reviews</Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
           <Link to="/account/messages">Messages</Link>
         </DropdownMenuItem>
         <DropdownMenuItem
@@ -174,7 +177,7 @@ function AccountPill() {
 export function ShopLayout() {
   const location = useLocation();
   const pathname = location.pathname;
-  const home = pathname === '/' || pathname.startsWith('/product/') || pathname.startsWith('/shop/') || pathname === '/cart' || pathname === '/checkout' || pathname === '/account/orders' || pathname === '/account/messages';
+  const home = pathname === '/' || pathname.startsWith('/product/') || pathname.startsWith('/shop/') || pathname === '/cart' || pathname === '/checkout' || pathname === '/account/orders' || pathname === '/account/reviews' || pathname === '/account/messages';
   const { buyer } = useAuth();
   if (pathname === '/account/messages') return <div className="buyer-messaging-shell font-sans text-ink"><Outlet /></div>;
   return (

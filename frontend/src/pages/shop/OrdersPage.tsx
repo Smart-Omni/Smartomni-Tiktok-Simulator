@@ -14,9 +14,10 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/lib/auth';
-import { cancelOrder, confirmReceipt, getFulfillment, inShop, listAftersale, listBuyerOrders, payOrder, requestCancellation, requestReturn } from '@/lib/endpoints';
+import { cancelOrder, confirmReceipt, getFulfillment, getMyReviews, getPendingReviews, inShop, listAftersale, listBuyerOrders, payOrder, requestCancellation, requestReturn } from '@/lib/endpoints';
 import { shopPrice } from '@/lib/format';
-import type { Aftersale, AftersaleList, DemoSession, Order, OrderStatus, ReturnRequest } from '@/lib/types';
+import type { Aftersale, AftersaleList, DemoSession, Order, OrderStatus, PendingReviewOrder, ReturnRequest } from '@/lib/types';
+import { RateDialog } from '@/components/shop/RateDialog';
 import { useAsync } from '@/lib/useAsync';
 import { cn } from '@/lib/utils';
 
@@ -409,6 +410,8 @@ function OrderCard({
   onReturnChanged,
   tracked,
   onAction,
+  rating,
+  onRate,
 }: {
   order: Order;
   shopName: string;
@@ -418,6 +421,9 @@ function OrderCard({
   onReturnChanged: () => void;
   tracked: boolean;
   onAction: (a: OrderAction) => void;
+  /** COMPLETED orders: items still to rate, or whether the order was rated. */
+  rating?: { pending?: PendingReviewOrder; rated: boolean };
+  onRate?: () => void;
 }) {
   const [expanded, setExpanded] = useState(true);
   const detailsId = useId();
@@ -496,7 +502,18 @@ function OrderCard({
             </span>
           ) : null}
         </div>
-        <div className="flex gap-2">{actions.map(button)}</div>
+        <div className="flex gap-2">
+          {rating?.pending ? (
+            <Button size="sm" className="!bg-[#171717] px-4 text-white hover:!bg-[#333333] !rounded-lg" onClick={onRate}>
+              Rate
+            </Button>
+          ) : rating?.rated ? (
+            <Button asChild size="sm" variant="outline">
+              <Link to="/account/reviews?tab=mine">View rating</Link>
+            </Button>
+          ) : null}
+          {actions.map(button)}
+        </div>
       </footer>
       <BuyerAftersaleRequests session={inOrderShop(buyer, order)} requests={requests} onChanged={onReturnChanged} />
       </div>
@@ -510,7 +527,12 @@ function Orders({ buyer }: { buyer: DemoSession }) {
   const both = useAsync(
     async () => {
       const list = await listBuyerOrders(buyer);
-      return { orders: list, aftersale: await listAftersaleOfShops(buyer, list.items) };
+      const [aftersale, pending, mine] = await Promise.all([
+        listAftersaleOfShops(buyer, list.items),
+        getPendingReviews(buyer).catch(() => null),
+        getMyReviews(buyer).catch(() => null),
+      ]);
+      return { orders: list, aftersale, pending: pending?.items ?? [], rated: new Set((mine?.items ?? []).map((r) => `${r.shopId}:${r.orderId}`)) };
     },
     [buyer.sessionToken],
     POLL_MS,
@@ -519,6 +541,7 @@ function Orders({ buyer }: { buyer: DemoSession }) {
   const aftersale = { data: both.data?.aftersale, reload: both.reload };
   const [trackId, setTrackId] = useState<string>();
   const [dialog, setDialog] = useState<{ kind: 'cancel' | 'return' | 'receive'; order: Order } | null>(null);
+  const [rateOrder, setRateOrder] = useState<PendingReviewOrder | null>(null);
 
   if (orders.loading && !orders.data) {
     return (
@@ -546,6 +569,11 @@ function Orders({ buyer }: { buyer: DemoSession }) {
   const shown = tab === 'all' ? all : all.filter((o) => tabOf(o.status) === tab);
   const requestsForOrder = (order: Order) => (aftersale.data?.items ?? []).filter((r) => r.orderId === order.id && r.shopId === inOrderShop(buyer, order).shopId);
   const tracked = all.find((o) => o.id === trackId) ?? all.find((o) => tabOf(o.status) === 'shipping');
+  const ratingOf = (o: Order) => {
+    if (o.status !== 'COMPLETED') return undefined;
+    const shopId = inOrderShop(buyer, o).shopId;
+    return { pending: both.data?.pending.find((p) => p.orderId === o.id && p.shop.id === shopId), rated: both.data?.rated.has(`${shopId}:${o.id}`) ?? false };
+  };
 
   const refresh = both.reload;
   const onAction = async (order: Order, a: OrderAction) => {
@@ -594,7 +622,7 @@ function Orders({ buyer }: { buyer: DemoSession }) {
             </div>
           ) : (
             shown.map((o) => (
-              <OrderCard key={`${o.shopId}:${o.id}`} order={o} shopName={o.shop?.name ?? 'Shop'} requests={requestsForOrder(o)} buyer={buyer} onReturnChanged={refresh} request={[...requestsForOrder(o)].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0]} tracked={tracked?.id === o.id} onAction={(a) => void onAction(o, a)} />
+              <OrderCard key={`${o.shopId}:${o.id}`} order={o} shopName={o.shop?.name ?? 'Shop'} requests={requestsForOrder(o)} buyer={buyer} onReturnChanged={refresh} request={[...requestsForOrder(o)].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0]} tracked={tracked?.id === o.id} onAction={(a) => void onAction(o, a)} rating={ratingOf(o)} onRate={() => setRateOrder(ratingOf(o)?.pending ?? null)} />
             ))
           )}
         </div>
@@ -617,6 +645,19 @@ function Orders({ buyer }: { buyer: DemoSession }) {
               toast.success('Order cancelled');
             }
             setDialog(null);
+            refresh();
+          }}
+        />
+      ) : null}
+      {rateOrder ? (
+        <RateDialog
+          mode="create"
+          buyer={buyer}
+          order={rateOrder}
+          onClose={() => setRateOrder(null)}
+          onDone={(created) => {
+            toast.success(created.length > 1 ? 'Thanks! Your reviews were posted.' : 'Thanks! Your review was posted.');
+            setRateOrder(null);
             refresh();
           }}
         />

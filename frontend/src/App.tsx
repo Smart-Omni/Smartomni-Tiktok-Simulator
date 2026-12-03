@@ -11,6 +11,7 @@ import { LoginPage } from './pages/LoginPage';
 import { CartPage } from './pages/shop/CartPage';
 import { CheckoutPage } from './pages/shop/CheckoutPage';
 import { MessagesPage } from './pages/shop/MessagesPage';
+import { MyReviewsPage } from './pages/shop/MyReviewsPage';
 import { HomePage } from './pages/shop/HomePage';
 import { OrdersPage } from './pages/shop/OrdersPage';
 import { ProductPage } from './pages/shop/ProductPage';
@@ -63,6 +64,7 @@ export function App() {
               <Route path="checkout" element={<CheckoutPage />} />
               <Route path="account/orders" element={<OrdersPage />} />
               <Route path="account/messages" element={<MessagesPage />} />
+              <Route path="account/reviews" element={<MyReviewsPage />} />
             </Route>
           </Route>
           <Route path="login" element={<LoginPage />} />
