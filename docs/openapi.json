@@ -13414,6 +13414,15 @@
                               }
                             }
                           },
+                          "rating": {
+                            "type": "number",
+                            "nullable": true,
+                            "description": "Average review rating, one decimal; null when the product has no review"
+                          },
+                          "reviewCount": {
+                            "type": "integer",
+                            "description": "Number of reviews of the product"
+                          },
                           "shop": {
                             "type": "object",
                             "properties": {
@@ -13565,6 +13574,15 @@
                               }
                             }
                           }
+                        },
+                        "rating": {
+                          "type": "number",
+                          "nullable": true,
+                          "description": "Average review rating, one decimal; null when the product has no review"
+                        },
+                        "reviewCount": {
+                          "type": "integer",
+                          "description": "Number of reviews of the product"
                         }
                       }
                     }

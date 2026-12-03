@@ -16,7 +16,6 @@ describe('enrichProduct', () => {
   it('matches a mock catalog entry by product id', () => {
     const mock = mockCatalog[0];
     const p = enrichProduct(product(mock.id, 'Some real title'));
-    expect(p.rating).toBe(mock.rating);
     expect(p.sold).toBe(mock.sold);
     expect(p.discountPct).toBe(mock.discountPct);
   });
@@ -24,7 +23,6 @@ describe('enrichProduct', () => {
   it('matches a seeded product by title, ignoring case and Vietnamese diacritics', () => {
     expect(normalizeTitle('  Bình  giữ nhiệt 500ml ')).toBe('binh giu nhiet 500ml');
     const p = enrichProduct(product('7500000000000099', 'BÌNH GIỮ NHIỆT 500ML'));
-    expect(p.rating).toBe(4.9);
     expect(p.sold).toBe(1300);
     expect(p.category).toBe('sports-outdoor');
   });
@@ -32,9 +30,12 @@ describe('enrichProduct', () => {
   it('gives unknown products stable values derived from their id', () => {
     const a = enrichProduct(product('7500000000000123', 'Unknown thing'));
     const b = enrichProduct(product('7500000000000123', 'Renamed thing'));
-    expect(a).toMatchObject({ rating: b.rating, sold: b.sold, discountPct: b.discountPct, imageBg: b.imageBg });
-    expect(a.rating).toBeGreaterThanOrEqual(4.5);
-    expect(a.rating).toBeLessThanOrEqual(4.9);
+    expect(a).toMatchObject({ sold: b.sold, discountPct: b.discountPct, imageBg: b.imageBg });
+  });
+
+  it('takes the rating from the API and leaves it empty without reviews', () => {
+    expect(enrichProduct({ ...product('7500000000000055', 'Rated'), rating: 4.3, reviewCount: 12 })).toMatchObject({ rating: 4.3, reviewCount: 12 });
+    expect(enrichProduct(product('7500000000000056', 'Not rated'))).toMatchObject({ rating: null, reviewCount: 0 });
   });
 
   it('never overwrites real data and derives the original price from the real price', () => {

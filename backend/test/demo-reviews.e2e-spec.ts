@@ -137,6 +137,11 @@ describe('Demo order receipt and product reviews', () => {
       // the new reviews come first (seeded reviews are dated in the past)
       expect(page.items.slice(0, sameProduct).map((r: any) => r.id)).toContain(first.id);
       expect(page.items[0].isMine).toBe(false);
+      // the catalog carries the same rating (detail and list)
+      const detail = (await http.get(`/demo/catalog/${shop.id}/${productId}`).expect(200)).body.product;
+      expect(detail).toMatchObject({ rating: page.summary.average, reviewCount: page.summary.total });
+      const listed = (await http.get('/demo/catalog').query({ shopId: shop.id, limit: 100 }).expect(200)).body.items.find((p: any) => p.id === productId);
+      expect(listed).toMatchObject({ rating: page.summary.average, reviewCount: page.summary.total });
       const seededWithMedia = await prisma.productReview.count({ where: { productExternalId: productId, shopId: shop.id, orderId: null, NOT: { mediaUris: { equals: [] } } } });
       const withMedia = (await http.get(`/demo/catalog/${shop.id}/${productId}/reviews?withMedia=true&pageSize=50`).expect(200)).body;
       expect(withMedia.items.map((r: any) => r.id)).toContain(first.id);

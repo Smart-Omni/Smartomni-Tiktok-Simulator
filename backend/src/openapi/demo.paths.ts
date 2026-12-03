@@ -13,6 +13,11 @@ const CROSS_SHOP = 'The path `shopId` is not the shop of the session (assertOwnS
 const VALIDATION = 'Body/query failed zod validation (`message: "Validation failed"` plus `issues: [{path, message}]`).';
 const NOT_BUYER = 'The session is not a BUYER session (buyerOf).';
 const NOT_SELLER = 'The session is not a SELLER session.';
+/** Product rating from the /demo reviews (DECISIONS RV-5). */
+const RATING_FIELDS: Record<string, Json> = {
+  rating: { type: 'number', nullable: true, description: 'Average review rating, one decimal; null when the product has no review' },
+  reviewCount: int('Number of reviews of the product'),
+};
 const base: Record<number, string> = { 401: UNAUTH, 403: CROSS_SHOP };
 
 const idStr = (d: string, example?: string): Json => ({ ...str(d), ...(example ? { example } : {}) });
@@ -555,6 +560,7 @@ export const paths: PathsFragment = {
               minPriceVnd: int(),
               maxPriceVnd: int(),
               skus: arr(obj({ id: str('Marketplace SKU id'), name: str(), attributeName: str(), priceVnd: int(), available: bool(), stock: int() })),
+              ...RATING_FIELDS,
               shop: obj({ id: str(), name: str() }),
             }),
           ),
@@ -577,7 +583,7 @@ export const paths: PathsFragment = {
         schema: obj({
           currency: str(),
           shop: obj({ id: str(), name: str() }),
-          product: obj({ id: str(), title: str(), description: str(), imageUrl: str(), images: arr(str()), minPriceVnd: int(), maxPriceVnd: int(), skus: arr(obj({ id: str(), name: str(), attributeName: str(), priceVnd: int(), available: bool(), stock: int() })) }),
+          product: obj({ id: str(), title: str(), description: str(), imageUrl: str(), images: arr(str()), minPriceVnd: int(), maxPriceVnd: int(), skus: arr(obj({ id: str(), name: str(), attributeName: str(), priceVnd: int(), available: bool(), stock: int() })), ...RATING_FIELDS }),
         }),
       },
       errors: { 404: 'Product not available.' },

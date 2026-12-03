@@ -18,6 +18,7 @@ const product: EnrichedProduct = {
   originalPriceVnd: 199000,
   discountPct: 35,
   rating: 4.8,
+  reviewCount: 12,
   sold: 2400,
   trending: false,
   imageBg: '#FDE2E4',
@@ -59,6 +60,12 @@ describe('ProductCard', () => {
     expect(screen.getByText('₫129.000')).toBeTruthy();
     expect(screen.getByText('-35%')).toBeTruthy();
     expect(screen.getByText('4.8')).toBeTruthy();
+    expect(screen.getByText('2.4K sold')).toBeTruthy();
+  });
+
+  it('hides the stars when the product has no review yet', () => {
+    render(<MemoryRouter><ProductCard product={{ ...product, rating: null, reviewCount: 0 }} /></MemoryRouter>);
+    expect(screen.queryByLabelText(/^Rated/)).toBeNull();
     expect(screen.getByText('2.4K sold')).toBeTruthy();
   });
 

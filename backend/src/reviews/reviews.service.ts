@@ -349,10 +349,4 @@ export class ReviewsService {
     const rows = await this.prisma.productReview.groupBy({ by: ['productId'], where: { productId: { in: productIds } }, _avg: { rating: true }, _count: { _all: true } });
     return new Map(rows.map((g) => [g.productId, { rating: Math.round((g._avg.rating ?? 0) * 10) / 10, reviewCount: g._count._all }]));
   }
-
-  /** Shop rating (all reviews of the shop). */
-  async shopRating(shopId: string): Promise<{ rating: number | null; reviewCount: number }> {
-    const g = await this.prisma.productReview.aggregate({ where: { shopId }, _avg: { rating: true }, _count: { _all: true } });
-    return { rating: g._count._all ? Math.round((g._avg.rating ?? 0) * 10) / 10 : null, reviewCount: g._count._all };
-  }
 }

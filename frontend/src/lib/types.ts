@@ -70,6 +70,9 @@ export interface StorefrontProduct {
   minPriceVnd: number;
   maxPriceVnd: number;
   skus: Sku[];
+  /** Average review rating, one decimal; null without reviews. Set by GET /demo/catalog and its detail. */
+  rating?: number | null;
+  reviewCount?: number;
 }
 
 /** Seller catalog SKU. `id` is the row id used by PATCH catalog/skus/{id}; `externalId` is the marketplace id. */

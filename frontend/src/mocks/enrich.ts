@@ -29,7 +29,6 @@ function fallback(id: string): Omit<MockProductFields, 'originalPriceVnd'> {
   const h = hash(id);
   return {
     discountPct: [0, 10, 15, 20, 25, 35][h % 6],
-    rating: (45 + ((h >>> 3) % 5)) / 10,
     sold: 50 + ((h >>> 6) % 40) * 50,
     trending: (h >>> 13) % 5 === 0,
     imageBg: imageBackgrounds[(h >>> 16) % imageBackgrounds.length],
@@ -42,7 +41,8 @@ export function enrichProduct(p: StorefrontProduct): EnrichedProduct {
   return {
     ...p,
     discountPct: mock.discountPct,
-    rating: mock.rating,
+    rating: p.rating ?? null,
+    reviewCount: p.reviewCount ?? 0,
     sold: mock.sold,
     trending: mock.trending,
     imageBg: mock.imageBg,
