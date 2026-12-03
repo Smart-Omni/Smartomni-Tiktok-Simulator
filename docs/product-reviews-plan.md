@@ -10,6 +10,10 @@ mọi sản phẩm) bằng review thật, lưu trong DB, với luồng giống S
 3. Seller Center có trang Reviews: lọc, xem và trả lời review.
 4. Điểm và số lượt đánh giá trên ProductCard / ShopPage lấy từ dữ liệu thật.
 
+> **Trạng thái (2026-12-03): đã làm xong Phase 1-9** trên nhánh `feature/product-reviews`, mỗi phase một commit.
+> Khác plan: Phase 4 seed review lịch sử **không gắn đơn** thay vì tạo đơn COMPLETED (DECISIONS RV-4);
+> Phase 8 chỉ thêm rating cho sản phẩm, chưa có điểm shop vì chưa trang nào hiển thị (RV-5).
+
 Branch: `feature/product-reviews`, tách từ `develop`.
 
 ## Hiện trạng (đã kiểm)
