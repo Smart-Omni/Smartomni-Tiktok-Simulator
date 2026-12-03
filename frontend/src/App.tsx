@@ -30,6 +30,7 @@ const SellerProductForm = named(() => import('./pages/seller-center/SellerProduc
 const SellerVouchers = named(() => import('./pages/seller-center/SellerVouchers'), 'SellerVouchers');
 const SellerMessages = named(() => import('./pages/seller-center/SellerMessages'), 'SellerMessages');
 const SellerCustomers = named(() => import('./pages/seller-center/SellerCustomers'), 'SellerCustomers');
+const SellerReviews = named(() => import('./pages/seller-center/SellerReviews'), 'SellerReviews');
 const SellerTestingIntegration = named(() => import('./pages/seller-center/SellerTesting'), 'SellerTestingIntegration');
 const SellerTestingSystem = named(() => import('./pages/seller-center/SellerTesting'), 'SellerTestingSystem');
 const ConsolePage = named(() => import('./pages/ConsolePage'), 'ConsolePage');
@@ -86,6 +87,7 @@ export function App() {
             <Route path="vouchers" element={page(SellerVouchers)} />
             <Route path="messages" element={page(SellerMessages)} />
             <Route path="customers" element={page(SellerCustomers)} />
+            <Route path="reviews" element={page(SellerReviews)} />
             <Route path="shop" element={page(SellerShop)} />
             <Route path="testing/integration" element={page(SellerTestingIntegration)} />
             <Route path="testing/system" element={page(SellerTestingSystem)} />
