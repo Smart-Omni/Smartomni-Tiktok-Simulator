@@ -38,6 +38,7 @@ import { logInventory } from '../inventory/inventory-log';
 import { emitInventoryChanged } from '../inventory/inventory-webhook';
 import { WebhookEmitter } from '../webhooks/webhook-emitter.service';
 import { numericId } from '../seed/seed-data';
+import { ReviewsService } from '../reviews/reviews.service';
 import {
   assertSellerShop,
   assertShopAccess,
@@ -247,7 +248,14 @@ export class CatalogDemoController {
     @Inject(BusinessClock) private readonly clock: BusinessClock,
     @Inject(WebhookEmitter) private readonly emitter: WebhookEmitter,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
+    @Inject(ReviewsService) private readonly reviews: ReviewsService,
   ) {}
+
+  /** Average rating (1 decimal, null without reviews) and review count per product row id. */
+  private async withRatings<T extends { id: string }>(products: T[]): Promise<(p: T) => { rating: number | null; reviewCount: number }> {
+    const ratings = await this.reviews.ratingsFor(products.map((p) => p.id));
+    return (p) => ratings.get(p.id) ?? { rating: null, reviewCount: 0 };
+  }
 
   // ---- Public Marketplace Storefront --------------------------------------------------------------------------
 
@@ -290,11 +298,13 @@ export class CatalogDemoController {
     const hasNext = products.length > limit;
     const items = hasNext ? products.slice(0, limit) : products;
     const nextCursor = hasNext && items.length > 0 ? String(items[items.length - 1].seq) : null;
+    const ratingOf = await this.withRatings(items);
 
     return {
       currency: 'VND',
       items: items.map((p) => ({
         ...buyerView(p),
+        ...ratingOf(p),
         shop: { id: p.shop.id, name: p.shop.name },
       })),
       nextCursor,
@@ -321,10 +331,11 @@ export class CatalogDemoController {
     });
 
     if (!product) throw new NotFoundException('This product is not available');
+    const ratingOf = await this.withRatings([product]);
     return {
       currency: 'VND',
       shop: { id: product.shop.id, name: product.shop.name },
-      product: buyerView(product),
+      product: { ...buyerView(product), ...ratingOf(product) },
     };
   }
 

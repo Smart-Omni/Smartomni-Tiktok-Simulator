@@ -1,4 +1,4 @@
-import { BadRequestException, Controller, Get, HttpCode, Inject, NotFoundException, Param, Post, Req, Res, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { BadRequestException, Controller, ForbiddenException, Get, HttpCode, Inject, NotFoundException, Param, Post, Req, Res, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { BusinessClock } from '../clock/clock';
@@ -9,7 +9,7 @@ import { assertSellerShop, DemoRequest, DemoSessionGuard } from './demo-session.
 
 /**
  * Product images uploaded from the Seller Center, stored in PostgreSQL (`MediaAsset`), so they survive a redeploy
- * without a disk. Upload is per shop and seller-only; reading is public because an <img> cannot send the session header.
+ * without a disk. Upload is per shop: the seller of the shop, or a buyer with a COMPLETED order there (review photos); reading is public because an <img> cannot send the session header.
  */
 @Controller()
 export class MediaDemoController {
@@ -24,7 +24,12 @@ export class MediaDemoController {
   @UseGuards(DemoSessionGuard)
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_IMAGE_BYTES, files: 1 } }))
   async upload(@Req() req: DemoRequest, @Param('shopId') shopId: string, @UploadedFile() file?: { buffer?: Buffer }) {
-    assertSellerShop(req.demo!, shopId);
+    const p = req.demo!;
+    if (p.role === 'BUYER') {
+      // Review photos (DECISIONS RV-2): only a buyer with a COMPLETED order in this shop may upload to it.
+      const completed = p.buyerId ? await this.prisma.order.count({ where: { shopId, buyerId: p.buyerId, status: 'COMPLETED' } }) : 0;
+      if (completed === 0) throw new ForbiddenException('A buyer can upload review photos only to a shop with a completed order');
+    } else assertSellerShop(p, shopId);
     if (!file?.buffer) throw new BadRequestException('Send the picture as the multipart field "file"');
     const stored = await storeImage(this.prisma, shopId, file.buffer, this.config.publicApiBaseUrl, this.clock.now());
     if (stored === 'not_an_image') throw new BadRequestException('Only JPEG, PNG or WebP images are accepted');

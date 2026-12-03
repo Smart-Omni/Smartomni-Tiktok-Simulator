@@ -201,7 +201,6 @@ body:has(.product-detail) .buyer-home-shell { background:#fff; }
 .detail-tab-panel dl { display:grid; grid-template-columns:1fr 1fr; gap:24px; margin-top:24px; padding-top:20px; border-top:1px solid #eee; }
 .detail-tab-panel dt { color:#999; font-size:11px; }
 .detail-tab-panel dd { margin:4px 0 0; color:#333; }
-.detail-demo-label { display:inline-block; margin-bottom:16px; color:#888; font-size:10px; }
 @media(max-width:850px) { .detail-main { grid-template-columns:1fr; gap:28px; } .detail-gallery { max-width:520px; width:100%; margin:auto; } .detail-buybox h1 { font-size:22px; } .detail-tab-panel { padding:20px; } }
 body:has(.buyer-home-shell) { background:#dedfdf; }
 .buyer-home-shell { --buyer-gutter:clamp(36px,7.5vw,144px); width:100%; min-height:100vh; border-radius:0; overflow:hidden; background:#f2f2f2; color:#202020; }

@@ -15,8 +15,8 @@ import { categoryBySlug, enrichProduct, normalizeTitle, type EnrichedProduct } f
 
 const GRID = 'grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-3 lg:grid-cols-5';
 
-/** Products with a 4★+ rating and a discount, biggest discount first. */
-export const deals = (items: EnrichedProduct[]) => items.filter((p) => p.rating >= 4 && p.discountPct > 0).sort((a, b) => b.discountPct - a.discountPct);
+/** Discounted products that are not poorly rated (4★+ or not rated yet), biggest discount first. */
+export const deals = (items: EnrichedProduct[]) => items.filter((p) => (p.rating == null || p.rating >= 4) && p.discountPct > 0).sort((a, b) => b.discountPct - a.discountPct);
 export const bestSellers = (items: EnrichedProduct[]) => [...items].sort((a, b) => b.sold - a.sold);
 /** Client-side search (the API has none): case- and diacritic-insensitive match on the title. */
 export const search = (items: EnrichedProduct[], q: string) => {

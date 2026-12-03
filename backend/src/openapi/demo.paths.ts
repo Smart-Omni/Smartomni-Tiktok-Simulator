@@ -13,6 +13,11 @@ const CROSS_SHOP = 'The path `shopId` is not the shop of the session (assertOwnS
 const VALIDATION = 'Body/query failed zod validation (`message: "Validation failed"` plus `issues: [{path, message}]`).';
 const NOT_BUYER = 'The session is not a BUYER session (buyerOf).';
 const NOT_SELLER = 'The session is not a SELLER session.';
+/** Product rating from the /demo reviews (DECISIONS RV-5). */
+const RATING_FIELDS: Record<string, Json> = {
+  rating: { type: 'number', nullable: true, description: 'Average review rating, one decimal; null when the product has no review' },
+  reviewCount: int('Number of reviews of the product'),
+};
 const base: Record<number, string> = { 401: UNAUTH, 403: CROSS_SHOP };
 
 const idStr = (d: string, example?: string): Json => ({ ...str(d), ...(example ? { example } : {}) });
@@ -555,6 +560,7 @@ export const paths: PathsFragment = {
               minPriceVnd: int(),
               maxPriceVnd: int(),
               skus: arr(obj({ id: str('Marketplace SKU id'), name: str(), attributeName: str(), priceVnd: int(), available: bool(), stock: int() })),
+              ...RATING_FIELDS,
               shop: obj({ id: str(), name: str() }),
             }),
           ),
@@ -577,7 +583,7 @@ export const paths: PathsFragment = {
         schema: obj({
           currency: str(),
           shop: obj({ id: str(), name: str() }),
-          product: obj({ id: str(), title: str(), description: str(), imageUrl: str(), images: arr(str()), minPriceVnd: int(), maxPriceVnd: int(), skus: arr(obj({ id: str(), name: str(), attributeName: str(), priceVnd: int(), available: bool(), stock: int() })) }),
+          product: obj({ id: str(), title: str(), description: str(), imageUrl: str(), images: arr(str()), minPriceVnd: int(), maxPriceVnd: int(), skus: arr(obj({ id: str(), name: str(), attributeName: str(), priceVnd: int(), available: bool(), stock: int() })), ...RATING_FIELDS }),
         }),
       },
       errors: { 404: 'Product not available.' },
@@ -824,7 +830,7 @@ export const paths: PathsFragment = {
       tag: 'Demo Catalog',
       summary: 'Upload a product image',
       description:
-        'Own shop, SELLER only. multipart/form-data with one part `file`. The format is read from the bytes (magic numbers), never from the declared type or file name: only JPEG, PNG and WebP are accepted, at most 5 MB. Width and height are read from the image header. The picture is stored in PostgreSQL (`MediaAsset`, belongs to the shop). Use the returned `uri` in `images` of the create/edit product endpoints.',
+        'SELLER of the shop, or a BUYER with a COMPLETED order in it (review photos; otherwise 403). multipart/form-data with one part `file`. The format is read from the bytes (magic numbers), never from the declared type or file name: only JPEG, PNG and WebP are accepted, at most 5 MB. Width and height are read from the image header. The picture is stored in PostgreSQL (`MediaAsset`, belongs to the shop). Use the returned `uri` in `images` of the create/edit product endpoints, or in `mediaUris` of a review.',
       handler: 'MediaDemoController.upload',
       security: SESSION,
       pathParams: [shopId],
@@ -1009,6 +1015,21 @@ export const paths: PathsFragment = {
       ok: { description: 'Order after payment.', schema: obj({ replayed: bool(), order: OrderView }, ['replayed', 'order']), example: { replayed: false, order: { ...orderExample, status: 'AWAITING_SHIPMENT', paidAt: '2026-10-15T08:05:00.000Z' } } },
       status: 201,
       errors: { 400: 'Order is CANCELLED (`order_cancelled`).', 401: UNAUTH, 403: `${CROSS_SHOP} Or ${NOT_BUYER}`, 404: 'Unknown order (or not this buyer\'s).' },
+      errorShape: 'nest',
+    }),
+  },
+  '/demo/shops/{shopId}/orders/{orderId}/confirm-receipt': {
+    post: op({
+      tag: 'Demo Orders',
+      summary: 'Confirm order received (buyer)',
+      description:
+        'BUYER only, own order. DELIVERED -> COMPLETED through the state machine (`completedAt` = business clock, audit actor BUYER, `ORDER_STATUS_CHANGE` webhook queued). Any other status is 400 `receipt_not_allowed`. Shopee-style "Order received" step that opens the rating window (DECISIONS RV-3). Not a TikTok API.',
+      handler: 'OrdersDemoController.confirmReceipt',
+      security: SESSION,
+      pathParams: [shopId, orderIdParam],
+      ok: { description: 'Order after the change.', schema: obj({ order: OrderView }, ['order']), example: { order: { ...orderExample, status: 'COMPLETED' } } },
+      status: 201,
+      errors: { 400: 'Order is not DELIVERED (`receipt_not_allowed`).', 401: UNAUTH, 403: `${CROSS_SHOP} Or ${NOT_BUYER}`, 404: "Unknown order (or not this buyer's)." },
       errorShape: 'nest',
     }),
   },

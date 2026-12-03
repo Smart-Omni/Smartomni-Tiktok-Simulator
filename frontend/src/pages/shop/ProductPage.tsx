@@ -1,5 +1,5 @@
 import { ProductPurchase } from '@/components/shop/ProductPurchase';
-import { Stars } from '@/components/shop/ProductStars';
+import { ProductReviews } from '@/components/shop/ProductReviews';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
@@ -10,12 +10,11 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ApiError } from '@/lib/api';
 import { getMarketplaceProduct, listMarketplaceProducts } from '@/lib/endpoints';
-import { compactCount, shopPrice } from '@/lib/format';
+import { shopPrice } from '@/lib/format';
 import { productPath, shopPath } from '@/lib/links';
 import type { ShopRef } from '@/lib/types';
 import { useAsync } from '@/lib/useAsync';
-import { cn } from '@/lib/utils';
-import { defaultMockShop, enrichProduct, imageBackgrounds, mockCatalog, mockReviewSummary, normalizeTitle, type EnrichedProduct, type MockReview } from '@/mocks';
+import { defaultMockShop, enrichProduct, mockCatalog, normalizeTitle, type EnrichedProduct } from '@/mocks';
 
 
 
@@ -63,84 +62,6 @@ function Gallery({ product }: { product: EnrichedProduct }) {
         ))}
       </div>
     </div>
-  );
-}
-
-type ReviewFilter = 'all' | '5' | '4' | 'photos';
-const reviewFilters: { key: ReviewFilter; label: string }[] = [
-  { key: 'all', label: 'All' },
-  { key: '5', label: '5★' },
-  { key: '4', label: '4★' },
-  { key: 'photos', label: 'With photos' },
-];
-const matches = (r: MockReview, f: ReviewFilter) => (f === 'all' ? true : f === 'photos' ? r.photos > 0 : r.rating === Number(f));
-
-function Reviews() {
-  const { score, total, distribution, reviews } = mockReviewSummary;
-  const [filter, setFilter] = useState<ReviewFilter>('all');
-  const photoTiles = reviews.flatMap((r) => Array.from({ length: r.photos }, (_, i) => `${r.id}-${i}`));
-  return (
-    <section aria-labelledby="reviews" className="flex flex-col gap-5">
-      <h2 id="reviews" className="text-lg font-bold">
-        Ratings & reviews
-      </h2>
-      <div className="flex flex-wrap items-center gap-8">
-        <div className="flex flex-col items-start">
-          <span className="text-4xl font-bold">
-            {score.toFixed(1)}
-            <span className="text-lg text-muted-foreground">/5</span>
-          </span>
-          <Stars value={score} />
-          <span className="mt-1 text-xs text-muted-foreground">{compactCount(total)} ratings</span>
-        </div>
-        <ul className="flex min-w-[220px] flex-1 flex-col gap-1.5" aria-label="Rating distribution">
-          {distribution.map((count, i) => (
-            <li key={i} className="flex items-center gap-2 text-xs text-muted-foreground">
-              <span className="w-6">{5 - i}★</span>
-              <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface">
-                <span className="block h-full rounded-full bg-star" style={{ width: `${(count / total) * 100}%` }} />
-              </span>
-              <span className="w-10 text-right">{compactCount(count)}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-      <div className="flex gap-2 overflow-x-auto" aria-label="Review photos">
-        {photoTiles.map((key, i) => (
-          <span key={key} className="size-20 shrink-0 rounded-lg" style={{ backgroundColor: imageBackgrounds[i % imageBackgrounds.length] }} />
-        ))}
-      </div>
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Filter reviews">
-        {reviewFilters.map((f) => (
-          <button
-            key={f.key}
-            type="button"
-            aria-pressed={filter === f.key}
-            onClick={() => setFilter(f.key)}
-            className={cn(
-              'h-8 cursor-pointer rounded-full border px-3.5 text-sm',
-              filter === f.key ? 'border-buyer bg-buyer-soft font-semibold text-buyer-ink' : 'border-line text-ink hover:bg-surface-2',
-            )}
-          >
-            {f.label}
-          </button>
-        ))}
-      </div>
-      <ul className="flex flex-col divide-y divide-line-soft">
-        {reviews.filter((r) => matches(r, filter)).map((r) => (
-          <li key={r.id} className="flex flex-col gap-1 py-4">
-            <div className="flex items-center gap-2 text-sm">
-              <span className="font-semibold">{r.author}</span>
-              <Stars value={r.rating} />
-            </div>
-            <span className="text-xs text-muted-foreground">
-              {r.date} · Variant: {r.variant}
-            </span>
-            <p className="text-sm">{r.text}</p>
-          </li>
-        ))}
-      </ul>
-    </section>
   );
 }
 
@@ -240,13 +161,13 @@ export function ProductPage() {
         <Gallery key={product.id} product={product} />
         <aside><ProductPurchase key={product.id} product={product} shop={shop} /></aside>
       </div>
-      <DetailInformation key={product.id} product={product} />
+      <DetailInformation key={product.id} product={product} shopId={shop?.id ?? product.shop?.id} />
       <ShopFooter />
     </div>
   );
 }
 
-function DetailInformation({ product }: { product: EnrichedProduct }) {
+function DetailInformation({ product, shopId }: { product: EnrichedProduct; shopId?: string }) {
   const [tab, setTab] = useState<'info' | 'reviews'>('info');
   return <section className="detail-information">
     <div role="tablist" aria-label="Product information" className="detail-tabs" onKeyDown={(event) => {
@@ -262,6 +183,6 @@ function DetailInformation({ product }: { product: EnrichedProduct }) {
     {tab === 'info' ? <div id="detail-info-panel" role="tabpanel" aria-labelledby="detail-info-tab" className="detail-tab-panel">
       <h2>Product details</h2><p>{product.description || 'No product description available.'}</p>
       <dl><div><dt>Variants</dt><dd>{product.skus.length}</dd></div><div><dt>Price range</dt><dd>{shopPrice(product.minPriceVnd)}{product.maxPriceVnd !== product.minPriceVnd ? ` – ${shopPrice(product.maxPriceVnd)}` : ''}</dd></div></dl>
-    </div> : <div id="detail-reviews-panel" role="tabpanel" aria-labelledby="detail-reviews-tab" className="detail-tab-panel"><span className="detail-demo-label">Demo reviews</span><Reviews /></div>}
+    </div> : <div id="detail-reviews-panel" role="tabpanel" aria-labelledby="detail-reviews-tab" className="detail-tab-panel">{shopId ? <ProductReviews shopId={shopId} productId={product.id} /> : <p>No reviews yet.</p>}</div>}
   </section>;
 }
