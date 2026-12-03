@@ -824,7 +824,7 @@ export const paths: PathsFragment = {
       tag: 'Demo Catalog',
       summary: 'Upload a product image',
       description:
-        'Own shop, SELLER only. multipart/form-data with one part `file`. The format is read from the bytes (magic numbers), never from the declared type or file name: only JPEG, PNG and WebP are accepted, at most 5 MB. Width and height are read from the image header. The picture is stored in PostgreSQL (`MediaAsset`, belongs to the shop). Use the returned `uri` in `images` of the create/edit product endpoints.',
+        'SELLER of the shop, or a BUYER with a COMPLETED order in it (review photos; otherwise 403). multipart/form-data with one part `file`. The format is read from the bytes (magic numbers), never from the declared type or file name: only JPEG, PNG and WebP are accepted, at most 5 MB. Width and height are read from the image header. The picture is stored in PostgreSQL (`MediaAsset`, belongs to the shop). Use the returned `uri` in `images` of the create/edit product endpoints, or in `mediaUris` of a review.',
       handler: 'MediaDemoController.upload',
       security: SESSION,
       pathParams: [shopId],

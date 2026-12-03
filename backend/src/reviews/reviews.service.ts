@@ -29,7 +29,7 @@ export interface ReviewInput {
   mediaUris?: string[];
   anonymous?: boolean;
 }
-export type ReviewEdit = Omit<ReviewInput, 'skuId'>;
+export type ReviewEdit = Partial<Omit<ReviewInput, 'skuId'>>;
 
 export interface ReviewFilter {
   rating?: number;

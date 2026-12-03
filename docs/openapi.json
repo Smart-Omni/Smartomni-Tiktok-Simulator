@@ -17078,7 +17078,7 @@
           "Demo Catalog"
         ],
         "summary": "Upload a product image",
-        "description": "Own shop, SELLER only. multipart/form-data with one part `file`. The format is read from the bytes (magic numbers), never from the declared type or file name: only JPEG, PNG and WebP are accepted, at most 5 MB. Width and height are read from the image header. The picture is stored in PostgreSQL (`MediaAsset`, belongs to the shop). Use the returned `uri` in `images` of the create/edit product endpoints.\n\nHandler: `MediaDemoController.upload`.",
+        "description": "SELLER of the shop, or a BUYER with a COMPLETED order in it (review photos; otherwise 403). multipart/form-data with one part `file`. The format is read from the bytes (magic numbers), never from the declared type or file name: only JPEG, PNG and WebP are accepted, at most 5 MB. Width and height are read from the image header. The picture is stored in PostgreSQL (`MediaAsset`, belongs to the shop). Use the returned `uri` in `images` of the create/edit product endpoints, or in `mediaUris` of a review.\n\nHandler: `MediaDemoController.upload`.",
         "operationId": "MediaDemoController_upload",
         "security": [
           {
@@ -24806,6 +24806,2290 @@
             "example": 50
           }
         ]
+      }
+    },
+    "/demo/catalog/{shopId}/{productId}/reviews": {
+      "get": {
+        "tags": [
+          "Demo Reviews"
+        ],
+        "summary": "Product reviews and rating summary (public)",
+        "description": "Public, like the product detail. Newest first. `summary` always covers every review of the product (filters only change `items`). An optional BUYER `x-demo-session` fills `isMine`, `votedHelpful` and `canEdit`; without it they are false.\n\nHandler: `ReviewsDemoController.productReviews`.",
+        "operationId": "ReviewsDemoController_productReviews",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Summary and one page of reviews.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "summary": {
+                      "type": "object",
+                      "properties": {
+                        "average": {
+                          "type": "number",
+                          "nullable": true,
+                          "description": "Average rating, one decimal; null without reviews"
+                        },
+                        "total": {
+                          "type": "integer"
+                        },
+                        "distribution": {
+                          "type": "object",
+                          "properties": {
+                            "1": {
+                              "type": "integer"
+                            },
+                            "2": {
+                              "type": "integer"
+                            },
+                            "3": {
+                              "type": "integer"
+                            },
+                            "4": {
+                              "type": "integer"
+                            },
+                            "5": {
+                              "type": "integer"
+                            }
+                          }
+                        },
+                        "withText": {
+                          "type": "integer",
+                          "description": "Reviews with a non-empty text"
+                        },
+                        "withMedia": {
+                          "type": "integer",
+                          "description": "Reviews with at least one image"
+                        }
+                      },
+                      "required": [
+                        "average",
+                        "total",
+                        "distribution",
+                        "withText",
+                        "withMedia"
+                      ]
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "description": "Review id"
+                          },
+                          "orderId": {
+                            "type": "string",
+                            "description": "Order.externalId"
+                          },
+                          "productId": {
+                            "type": "string",
+                            "description": "Product.externalId"
+                          },
+                          "productTitle": {
+                            "type": "string"
+                          },
+                          "skuId": {
+                            "type": "string",
+                            "description": "Sku.externalId"
+                          },
+                          "variant": {
+                            "type": "string",
+                            "description": "Variant name at purchase time"
+                          },
+                          "rating": {
+                            "type": "integer",
+                            "description": "1-5",
+                            "minimum": 1,
+                            "maximum": 5
+                          },
+                          "productQuality": {
+                            "type": "integer",
+                            "description": "Optional sub-rating",
+                            "minimum": 1,
+                            "maximum": 5,
+                            "nullable": true
+                          },
+                          "sellerService": {
+                            "type": "integer",
+                            "description": "Optional sub-rating",
+                            "minimum": 1,
+                            "maximum": 5,
+                            "nullable": true
+                          },
+                          "deliverySpeed": {
+                            "type": "integer",
+                            "description": "Optional sub-rating",
+                            "minimum": 1,
+                            "maximum": 5,
+                            "nullable": true
+                          },
+                          "text": {
+                            "type": "string",
+                            "description": "0-1000 chars (may be empty)"
+                          },
+                          "media": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "uri": {
+                                  "type": "string",
+                                  "description": "`sim-media/{uuid}` (or a seeded http(s) URL)"
+                                },
+                                "url": {
+                                  "type": "string",
+                                  "description": "Public image URL"
+                                }
+                              }
+                            }
+                          },
+                          "anonymous": {
+                            "type": "boolean"
+                          },
+                          "author": {
+                            "type": "string",
+                            "description": "Buyer name, or `F***l` (first and last letter) when anonymous"
+                          },
+                          "edited": {
+                            "type": "boolean",
+                            "description": "True after the one allowed edit"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "description": "Business clock",
+                            "format": "date-time"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "description": "Business clock",
+                            "format": "date-time"
+                          },
+                          "sellerReply": {
+                            "type": "object",
+                            "properties": {
+                              "text": {
+                                "type": "string"
+                              },
+                              "repliedAt": {
+                                "type": "string",
+                                "format": "date-time",
+                                "nullable": true
+                              }
+                            },
+                            "nullable": true
+                          },
+                          "helpfulCount": {
+                            "type": "integer"
+                          },
+                          "votedHelpful": {
+                            "type": "boolean",
+                            "description": "The viewing buyer voted this review helpful"
+                          },
+                          "isMine": {
+                            "type": "boolean",
+                            "description": "Written by the viewing buyer"
+                          },
+                          "canEdit": {
+                            "type": "boolean",
+                            "description": "The viewing buyer can still edit it (no edit yet, within 30 days)"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "rating",
+                          "text",
+                          "media",
+                          "author",
+                          "createdAt",
+                          "helpfulCount"
+                        ]
+                      }
+                    },
+                    "nextPageToken": {
+                      "type": "string",
+                      "description": "Empty on the last page"
+                    }
+                  },
+                  "required": [
+                    "summary",
+                    "items",
+                    "nextPageToken"
+                  ]
+                },
+                "example": {
+                  "summary": {
+                    "average": 4.7,
+                    "total": 3,
+                    "distribution": {
+                      "1": 0,
+                      "2": 0,
+                      "3": 0,
+                      "4": 1,
+                      "5": 2
+                    },
+                    "withText": 3,
+                    "withMedia": 1
+                  },
+                  "items": [
+                    {
+                      "id": "7800123456789012345",
+                      "orderId": "576011223344556677",
+                      "productId": "7500123456789012",
+                      "productTitle": "Áo thun cotton basic",
+                      "skuId": "7510123456789013",
+                      "variant": "Trắng / M",
+                      "rating": 5,
+                      "productQuality": 5,
+                      "sellerService": 4,
+                      "deliverySpeed": 5,
+                      "text": "Soft fabric, true to size.",
+                      "media": [
+                        {
+                          "uri": "sim-media/0b6f1c2e-4d7a-4f0e-9a51-2c3d4e5f6a7b",
+                          "url": "http://localhost:8090/demo/media/images/0b6f1c2e-4d7a-4f0e-9a51-2c3d4e5f6a7b"
+                        }
+                      ],
+                      "anonymous": false,
+                      "author": "Lan Phạm",
+                      "edited": false,
+                      "createdAt": "2026-10-20T08:00:00.000Z",
+                      "updatedAt": "2026-10-20T08:00:00.000Z",
+                      "sellerReply": {
+                        "text": "Thank you!",
+                        "repliedAt": "2026-10-21T08:00:00.000Z"
+                      },
+                      "helpfulCount": 2,
+                      "votedHelpful": false,
+                      "isMine": false,
+                      "canEdit": false
+                    }
+                  ],
+                  "nextPageToken": ""
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Body/query failed zod validation (`message: \"Validation failed\"` plus `issues: [{path, message}]`). Or `invalid_page_token`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NestError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown product in this shop.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NestError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "description": "Shop id (Shop.id).",
+            "schema": {
+              "type": "string"
+            },
+            "example": "3f6c1d0e-8a54-4a52-9c7e-0d2b6f1a9b11"
+          },
+          {
+            "name": "productId",
+            "in": "path",
+            "required": true,
+            "description": "Marketplace product id (Product.externalId).",
+            "schema": {
+              "type": "string"
+            },
+            "example": "7500123456789012"
+          },
+          {
+            "name": "rating",
+            "in": "query",
+            "required": false,
+            "description": "Only this star rating (1-5).",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            }
+          },
+          {
+            "name": "withMedia",
+            "in": "query",
+            "required": false,
+            "description": "`true`: only reviews with images.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          },
+          {
+            "name": "withText",
+            "in": "query",
+            "required": false,
+            "description": "`true`: only reviews with a text.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          },
+          {
+            "name": "pageToken",
+            "in": "query",
+            "required": false,
+            "description": "Opaque `nextPageToken` of the previous page (newest first). A bad token is 400 `invalid_page_token`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "description": "1-50, default 10.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 10
+            }
+          }
+        ]
+      }
+    },
+    "/demo/buyer/reviews/pending": {
+      "get": {
+        "tags": [
+          "Demo Reviews"
+        ],
+        "summary": "Items the buyer can still rate",
+        "description": "BUYER only. SKUs of the buyer's COMPLETED orders (all shops) without a review, whose order completed less than 30 days ago (business clock). Newest completion first.\n\nHandler: `ReviewsDemoController.pending`.",
+        "operationId": "ReviewsDemoController_pending",
+        "security": [
+          {
+            "DemoSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Orders with items to rate.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "orderId": {
+                            "type": "string"
+                          },
+                          "shop": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "completedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "rateBefore": {
+                            "type": "string",
+                            "description": "completedAt + 30 days",
+                            "format": "date-time"
+                          },
+                          "items": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "skuId": {
+                                  "type": "string"
+                                },
+                                "productId": {
+                                  "type": "string"
+                                },
+                                "productName": {
+                                  "type": "string"
+                                },
+                                "variant": {
+                                  "type": "string"
+                                },
+                                "quantity": {
+                                  "type": "integer"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ]
+                },
+                "example": {
+                  "items": [
+                    {
+                      "orderId": "576011223344556677",
+                      "shop": {
+                        "id": "3f6c1d0e-8a54-4a52-9c7e-0d2b6f1a9b11",
+                        "name": "Cửa hàng Mộc Lan"
+                      },
+                      "completedAt": "2026-10-20T08:00:00.000Z",
+                      "rateBefore": "2026-11-19T08:00:00.000Z",
+                      "items": [
+                        {
+                          "skuId": "7510123456789013",
+                          "productId": "7500123456789012",
+                          "productName": "Áo thun cotton basic",
+                          "variant": "Trắng / M",
+                          "quantity": 2
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, unknown or expired `x-demo-session` header (DemoSessionGuard).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NestError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The session is not a BUYER session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NestError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/demo/buyer/reviews": {
+      "get": {
+        "tags": [
+          "Demo Reviews"
+        ],
+        "summary": "Reviews written by the buyer",
+        "description": "BUYER only, newest first, every shop.\n\nHandler: `ReviewsDemoController.mine`.",
+        "operationId": "ReviewsDemoController_mine",
+        "security": [
+          {
+            "DemoSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Own reviews.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "description": "Review id"
+                          },
+                          "orderId": {
+                            "type": "string",
+                            "description": "Order.externalId"
+                          },
+                          "productId": {
+                            "type": "string",
+                            "description": "Product.externalId"
+                          },
+                          "productTitle": {
+                            "type": "string"
+                          },
+                          "skuId": {
+                            "type": "string",
+                            "description": "Sku.externalId"
+                          },
+                          "variant": {
+                            "type": "string",
+                            "description": "Variant name at purchase time"
+                          },
+                          "rating": {
+                            "type": "integer",
+                            "description": "1-5",
+                            "minimum": 1,
+                            "maximum": 5
+                          },
+                          "productQuality": {
+                            "type": "integer",
+                            "description": "Optional sub-rating",
+                            "minimum": 1,
+                            "maximum": 5,
+                            "nullable": true
+                          },
+                          "sellerService": {
+                            "type": "integer",
+                            "description": "Optional sub-rating",
+                            "minimum": 1,
+                            "maximum": 5,
+                            "nullable": true
+                          },
+                          "deliverySpeed": {
+                            "type": "integer",
+                            "description": "Optional sub-rating",
+                            "minimum": 1,
+                            "maximum": 5,
+                            "nullable": true
+                          },
+                          "text": {
+                            "type": "string",
+                            "description": "0-1000 chars (may be empty)"
+                          },
+                          "media": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "uri": {
+                                  "type": "string",
+                                  "description": "`sim-media/{uuid}` (or a seeded http(s) URL)"
+                                },
+                                "url": {
+                                  "type": "string",
+                                  "description": "Public image URL"
+                                }
+                              }
+                            }
+                          },
+                          "anonymous": {
+                            "type": "boolean"
+                          },
+                          "author": {
+                            "type": "string",
+                            "description": "Buyer name, or `F***l` (first and last letter) when anonymous"
+                          },
+                          "edited": {
+                            "type": "boolean",
+                            "description": "True after the one allowed edit"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "description": "Business clock",
+                            "format": "date-time"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "description": "Business clock",
+                            "format": "date-time"
+                          },
+                          "sellerReply": {
+                            "type": "object",
+                            "properties": {
+                              "text": {
+                                "type": "string"
+                              },
+                              "repliedAt": {
+                                "type": "string",
+                                "format": "date-time",
+                                "nullable": true
+                              }
+                            },
+                            "nullable": true
+                          },
+                          "helpfulCount": {
+                            "type": "integer"
+                          },
+                          "votedHelpful": {
+                            "type": "boolean",
+                            "description": "The viewing buyer voted this review helpful"
+                          },
+                          "isMine": {
+                            "type": "boolean",
+                            "description": "Written by the viewing buyer"
+                          },
+                          "canEdit": {
+                            "type": "boolean",
+                            "description": "The viewing buyer can still edit it (no edit yet, within 30 days)"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "rating",
+                          "text",
+                          "media",
+                          "author",
+                          "createdAt",
+                          "helpfulCount"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ]
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": "7800123456789012345",
+                      "orderId": "576011223344556677",
+                      "productId": "7500123456789012",
+                      "productTitle": "Áo thun cotton basic",
+                      "skuId": "7510123456789013",
+                      "variant": "Trắng / M",
+                      "rating": 5,
+                      "productQuality": 5,
+                      "sellerService": 4,
+                      "deliverySpeed": 5,
+                      "text": "Soft fabric, true to size.",
+                      "media": [
+                        {
+                          "uri": "sim-media/0b6f1c2e-4d7a-4f0e-9a51-2c3d4e5f6a7b",
+                          "url": "http://localhost:8090/demo/media/images/0b6f1c2e-4d7a-4f0e-9a51-2c3d4e5f6a7b"
+                        }
+                      ],
+                      "anonymous": false,
+                      "author": "Lan Phạm",
+                      "edited": false,
+                      "createdAt": "2026-10-20T08:00:00.000Z",
+                      "updatedAt": "2026-10-20T08:00:00.000Z",
+                      "sellerReply": {
+                        "text": "Thank you!",
+                        "repliedAt": "2026-10-21T08:00:00.000Z"
+                      },
+                      "helpfulCount": 2,
+                      "votedHelpful": false,
+                      "isMine": true,
+                      "canEdit": true
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, unknown or expired `x-demo-session` header (DemoSessionGuard).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NestError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The session is not a BUYER session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NestError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/demo/shops/{shopId}/orders/{orderId}/reviews": {
+      "post": {
+        "tags": [
+          "Demo Reviews"
+        ],
+        "summary": "Rate the items of a completed order",
+        "description": "BUYER only, own order. One review per (order, SKU); several SKUs in one call, all or nothing. Rules: order COMPLETED (422 `order_not_completed`) and completed less than 30 days ago (422 `review_window_closed`); SKU in the order (422 `sku_not_in_order`) and sent once (400 `duplicate_sku`); not rated yet (409 `already_reviewed`); at most 5 images, each uploaded to this shop (400 `too_many_media` / `invalid_media`). Timestamps use the business clock.\n\nHandler: `ReviewsDemoController.create`.",
+        "operationId": "ReviewsDemoController_create",
+        "security": [
+          {
+            "DemoSession": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created reviews.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "description": "Review id"
+                          },
+                          "orderId": {
+                            "type": "string",
+                            "description": "Order.externalId"
+                          },
+                          "productId": {
+                            "type": "string",
+                            "description": "Product.externalId"
+                          },
+                          "productTitle": {
+                            "type": "string"
+                          },
+                          "skuId": {
+                            "type": "string",
+                            "description": "Sku.externalId"
+                          },
+                          "variant": {
+                            "type": "string",
+                            "description": "Variant name at purchase time"
+                          },
+                          "rating": {
+                            "type": "integer",
+                            "description": "1-5",
+                            "minimum": 1,
+                            "maximum": 5
+                          },
+                          "productQuality": {
+                            "type": "integer",
+                            "description": "Optional sub-rating",
+                            "minimum": 1,
+                            "maximum": 5,
+                            "nullable": true
+                          },
+                          "sellerService": {
+                            "type": "integer",
+                            "description": "Optional sub-rating",
+                            "minimum": 1,
+                            "maximum": 5,
+                            "nullable": true
+                          },
+                          "deliverySpeed": {
+                            "type": "integer",
+                            "description": "Optional sub-rating",
+                            "minimum": 1,
+                            "maximum": 5,
+                            "nullable": true
+                          },
+                          "text": {
+                            "type": "string",
+                            "description": "0-1000 chars (may be empty)"
+                          },
+                          "media": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "uri": {
+                                  "type": "string",
+                                  "description": "`sim-media/{uuid}` (or a seeded http(s) URL)"
+                                },
+                                "url": {
+                                  "type": "string",
+                                  "description": "Public image URL"
+                                }
+                              }
+                            }
+                          },
+                          "anonymous": {
+                            "type": "boolean"
+                          },
+                          "author": {
+                            "type": "string",
+                            "description": "Buyer name, or `F***l` (first and last letter) when anonymous"
+                          },
+                          "edited": {
+                            "type": "boolean",
+                            "description": "True after the one allowed edit"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "description": "Business clock",
+                            "format": "date-time"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "description": "Business clock",
+                            "format": "date-time"
+                          },
+                          "sellerReply": {
+                            "type": "object",
+                            "properties": {
+                              "text": {
+                                "type": "string"
+                              },
+                              "repliedAt": {
+                                "type": "string",
+                                "format": "date-time",
+                                "nullable": true
+                              }
+                            },
+                            "nullable": true
+                          },
+                          "helpfulCount": {
+                            "type": "integer"
+                          },
+                          "votedHelpful": {
+                            "type": "boolean",
+                            "description": "The viewing buyer voted this review helpful"
+                          },
+                          "isMine": {
+                            "type": "boolean",
+                            "description": "Written by the viewing buyer"
+                          },
+                          "canEdit": {
+                            "type": "boolean",
+                            "description": "The viewing buyer can still edit it (no edit yet, within 30 days)"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "rating",
+                          "text",
+                          "media",
+                          "author",
+                          "createdAt",
+                          "helpfulCount"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ]
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": "7800123456789012345",
+                      "orderId": "576011223344556677",
+                      "productId": "7500123456789012",
+                      "productTitle": "Áo thun cotton basic",
+                      "skuId": "7510123456789013",
+                      "variant": "Trắng / M",
+                      "rating": 5,
+                      "productQuality": 5,
+                      "sellerService": 4,
+                      "deliverySpeed": 5,
+                      "text": "Soft fabric, true to size.",
+                      "media": [
+                        {
+                          "uri": "sim-media/0b6f1c2e-4d7a-4f0e-9a51-2c3d4e5f6a7b",
+                          "url": "http://localhost:8090/demo/media/images/0b6f1c2e-4d7a-4f0e-9a51-2c3d4e5f6a7b"
+                        }
+                      ],
+                      "anonymous": false,
+                      "author": "Lan Phạm",
+                      "edited": false,
+                      "createdAt": "2026-10-20T08:00:00.000Z",
+                      "updatedAt": "2026-10-20T08:00:00.000Z",
+                      "sellerReply": null,
+                      "helpfulCount": 0,
+                      "votedHelpful": false,
+                      "isMine": true,
+                      "canEdit": true
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Body/query failed zod validation (`message: \"Validation failed\"` plus `issues: [{path, message}]`). Or duplicate_sku / too_many_media / invalid_media.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NestError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, unknown or expired `x-demo-session` header (DemoSessionGuard).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NestError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The session is not a BUYER session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NestError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown order (or not this buyer's).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NestError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`already_reviewed`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NestError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`order_not_completed`, `review_window_closed`, `sku_not_in_order`, `product_not_found`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NestError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "description": "Shop id (Shop.id).",
+            "schema": {
+              "type": "string"
+            },
+            "example": "3f6c1d0e-8a54-4a52-9c7e-0d2b6f1a9b11"
+          },
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "description": "Marketplace order id (Order.externalId).",
+            "schema": {
+              "type": "string"
+            },
+            "example": "576011223344556677"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "skuId": {
+                          "type": "string",
+                          "description": "Sku.externalId of an order line"
+                        },
+                        "rating": {
+                          "type": "integer",
+                          "description": "1-5",
+                          "minimum": 1,
+                          "maximum": 5
+                        },
+                        "productQuality": {
+                          "type": "integer",
+                          "description": "1-5 or null",
+                          "minimum": 1,
+                          "maximum": 5,
+                          "nullable": true
+                        },
+                        "sellerService": {
+                          "type": "integer",
+                          "description": "1-5 or null",
+                          "minimum": 1,
+                          "maximum": 5,
+                          "nullable": true
+                        },
+                        "deliverySpeed": {
+                          "type": "integer",
+                          "description": "1-5 or null",
+                          "minimum": 1,
+                          "maximum": 5,
+                          "nullable": true
+                        },
+                        "text": {
+                          "type": "string",
+                          "description": "0-1000 chars, trimmed",
+                          "maxLength": 1000
+                        },
+                        "mediaUris": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "description": "`uri` returned by POST /demo/shops/{shopId}/media/images for the same shop"
+                          },
+                          "maxItems": 5
+                        },
+                        "anonymous": {
+                          "type": "boolean",
+                          "description": "Show the name masked"
+                        }
+                      },
+                      "required": [
+                        "skuId",
+                        "rating"
+                      ]
+                    },
+                    "minItems": 1,
+                    "maxItems": 20
+                  }
+                },
+                "required": [
+                  "items"
+                ]
+              },
+              "example": {
+                "items": [
+                  {
+                    "skuId": "7510123456789013",
+                    "rating": 5,
+                    "productQuality": 5,
+                    "sellerService": 4,
+                    "deliverySpeed": 5,
+                    "text": "Soft fabric, true to size.",
+                    "mediaUris": [
+                      "sim-media/0b6f1c2e-4d7a-4f0e-9a51-2c3d4e5f6a7b"
+                    ],
+                    "anonymous": false
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/demo/buyer/reviews/{reviewId}": {
+      "patch": {
+        "tags": [
+          "Demo Reviews"
+        ],
+        "summary": "Edit own review (once)",
+        "description": "BUYER only, own review. Only the fields sent change (at least one). One edit (409 `edit_limit_reached`) within 30 days of the review (422 `edit_window_closed`).\n\nHandler: `ReviewsDemoController.edit`.",
+        "operationId": "ReviewsDemoController_edit",
+        "security": [
+          {
+            "DemoSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Review after the edit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "review": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "description": "Review id"
+                        },
+                        "orderId": {
+                          "type": "string",
+                          "description": "Order.externalId"
+                        },
+                        "productId": {
+                          "type": "string",
+                          "description": "Product.externalId"
+                        },
+                        "productTitle": {
+                          "type": "string"
+                        },
+                        "skuId": {
+                          "type": "string",
+                          "description": "Sku.externalId"
+                        },
+                        "variant": {
+                          "type": "string",
+                          "description": "Variant name at purchase time"
+                        },
+                        "rating": {
+                          "type": "integer",
+                          "description": "1-5",
+                          "minimum": 1,
+                          "maximum": 5
+                        },
+                        "productQuality": {
+                          "type": "integer",
+                          "description": "Optional sub-rating",
+                          "minimum": 1,
+                          "maximum": 5,
+                          "nullable": true
+                        },
+                        "sellerService": {
+                          "type": "integer",
+                          "description": "Optional sub-rating",
+                          "minimum": 1,
+                          "maximum": 5,
+                          "nullable": true
+                        },
+                        "deliverySpeed": {
+                          "type": "integer",
+                          "description": "Optional sub-rating",
+                          "minimum": 1,
+                          "maximum": 5,
+                          "nullable": true
+                        },
+                        "text": {
+                          "type": "string",
+                          "description": "0-1000 chars (may be empty)"
+                        },
+                        "media": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "uri": {
+                                "type": "string",
+                                "description": "`sim-media/{uuid}` (or a seeded http(s) URL)"
+                              },
+                              "url": {
+                                "type": "string",
+                                "description": "Public image URL"
+                              }
+                            }
+                          }
+                        },
+                        "anonymous": {
+                          "type": "boolean"
+                        },
+                        "author": {
+                          "type": "string",
+                          "description": "Buyer name, or `F***l` (first and last letter) when anonymous"
+                        },
+                        "edited": {
+                          "type": "boolean",
+                          "description": "True after the one allowed edit"
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "description": "Business clock",
+                          "format": "date-time"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "description": "Business clock",
+                          "format": "date-time"
+                        },
+                        "sellerReply": {
+                          "type": "object",
+                          "properties": {
+                            "text": {
+                              "type": "string"
+                            },
+                            "repliedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "nullable": true
+                            }
+                          },
+                          "nullable": true
+                        },
+                        "helpfulCount": {
+                          "type": "integer"
+                        },
+                        "votedHelpful": {
+                          "type": "boolean",
+                          "description": "The viewing buyer voted this review helpful"
+                        },
+                        "isMine": {
+                          "type": "boolean",
+                          "description": "Written by the viewing buyer"
+                        },
+                        "canEdit": {
+                          "type": "boolean",
+                          "description": "The viewing buyer can still edit it (no edit yet, within 30 days)"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "rating",
+                        "text",
+                        "media",
+                        "author",
+                        "createdAt",
+                        "helpfulCount"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "review"
+                  ]
+                },
+                "example": {
+                  "review": {
+                    "id": "7800123456789012345",
+                    "orderId": "576011223344556677",
+                    "productId": "7500123456789012",
+                    "productTitle": "Áo thun cotton basic",
+                    "skuId": "7510123456789013",
+                    "variant": "Trắng / M",
+                    "rating": 5,
+                    "productQuality": 5,
+                    "sellerService": 4,
+                    "deliverySpeed": 5,
+                    "text": "Soft fabric, true to size.",
+                    "media": [
+                      {
+                        "uri": "sim-media/0b6f1c2e-4d7a-4f0e-9a51-2c3d4e5f6a7b",
+                        "url": "http://localhost:8090/demo/media/images/0b6f1c2e-4d7a-4f0e-9a51-2c3d4e5f6a7b"
+                      }
+                    ],
+                    "anonymous": false,
+                    "author": "Lan Phạm",
+                    "edited": true,
+                    "createdAt": "2026-10-20T08:00:00.000Z",
+                    "updatedAt": "2026-10-20T08:00:00.000Z",
+                    "sellerReply": {
+                      "text": "Thank you!",
+                      "repliedAt": "2026-10-21T08:00:00.000Z"
+                    },
+                    "helpfulCount": 2,
+                    "votedHelpful": false,
+                    "isMine": true,
+                    "canEdit": false
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Body/query failed zod validation (`message: \"Validation failed\"` plus `issues: [{path, message}]`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NestError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, unknown or expired `x-demo-session` header (DemoSessionGuard).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NestError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The session is not a BUYER session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NestError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown review (or not this buyer's).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NestError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`edit_limit_reached`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NestError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`edit_window_closed`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NestError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "reviewId",
+            "in": "path",
+            "required": true,
+            "description": "Review id (`id` of a review view).",
+            "schema": {
+              "type": "string"
+            },
+            "example": "7800123456789012345"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "rating": {
+                    "type": "integer",
+                    "description": "1-5",
+                    "minimum": 1,
+                    "maximum": 5
+                  },
+                  "productQuality": {
+                    "type": "integer",
+                    "description": "1-5 or null",
+                    "minimum": 1,
+                    "maximum": 5,
+                    "nullable": true
+                  },
+                  "sellerService": {
+                    "type": "integer",
+                    "description": "1-5 or null",
+                    "minimum": 1,
+                    "maximum": 5,
+                    "nullable": true
+                  },
+                  "deliverySpeed": {
+                    "type": "integer",
+                    "description": "1-5 or null",
+                    "minimum": 1,
+                    "maximum": 5,
+                    "nullable": true
+                  },
+                  "text": {
+                    "type": "string",
+                    "description": "0-1000 chars, trimmed",
+                    "maxLength": 1000
+                  },
+                  "mediaUris": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "description": "`uri` returned by POST /demo/shops/{shopId}/media/images for the same shop"
+                    },
+                    "maxItems": 5
+                  },
+                  "anonymous": {
+                    "type": "boolean",
+                    "description": "Show the name masked"
+                  }
+                }
+              },
+              "example": {
+                "rating": 4,
+                "text": "Still good after a week."
+              }
+            }
+          }
+        }
+      }
+    },
+    "/demo/reviews/{reviewId}/helpful": {
+      "put": {
+        "tags": [
+          "Demo Reviews"
+        ],
+        "summary": "Vote a review helpful",
+        "description": "BUYER only, not own review (403 `own_review`). Idempotent: the count moves once per buyer.\n\nHandler: `ReviewsDemoController.helpful`.",
+        "operationId": "ReviewsDemoController_helpful",
+        "security": [
+          {
+            "DemoSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "New count.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "helpfulCount": {
+                      "type": "integer"
+                    },
+                    "votedHelpful": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "helpfulCount",
+                    "votedHelpful"
+                  ]
+                },
+                "example": {
+                  "id": "7800123456789012345",
+                  "helpfulCount": 3,
+                  "votedHelpful": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, unknown or expired `x-demo-session` header (DemoSessionGuard).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NestError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The session is not a BUYER session. Or `own_review`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NestError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NestError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "reviewId",
+            "in": "path",
+            "required": true,
+            "description": "Review id (`id` of a review view).",
+            "schema": {
+              "type": "string"
+            },
+            "example": "7800123456789012345"
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Demo Reviews"
+        ],
+        "summary": "Take back a helpful vote",
+        "description": "BUYER only. Idempotent.\n\nHandler: `ReviewsDemoController.unhelpful`.",
+        "operationId": "ReviewsDemoController_unhelpful",
+        "security": [
+          {
+            "DemoSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "New count.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "helpfulCount": {
+                      "type": "integer"
+                    },
+                    "votedHelpful": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "helpfulCount",
+                    "votedHelpful"
+                  ]
+                },
+                "example": {
+                  "id": "7800123456789012345",
+                  "helpfulCount": 2,
+                  "votedHelpful": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, unknown or expired `x-demo-session` header (DemoSessionGuard).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NestError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The session is not a BUYER session. Or `own_review`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NestError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NestError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "reviewId",
+            "in": "path",
+            "required": true,
+            "description": "Review id (`id` of a review view).",
+            "schema": {
+              "type": "string"
+            },
+            "example": "7800123456789012345"
+          }
+        ]
+      }
+    },
+    "/demo/shops/{shopId}/reviews": {
+      "get": {
+        "tags": [
+          "Demo Reviews"
+        ],
+        "summary": "Reviews of the shop (seller)",
+        "description": "SELLER of the shop only. Newest first. `summary` covers every review of the shop and adds `toReply` (reviews without a reply).\n\nHandler: `ReviewsDemoController.shopReviews`.",
+        "operationId": "ReviewsDemoController_shopReviews",
+        "security": [
+          {
+            "DemoSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Summary and one page.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "summary": {
+                      "type": "object",
+                      "properties": {
+                        "average": {
+                          "type": "number",
+                          "nullable": true,
+                          "description": "Average rating, one decimal; null without reviews"
+                        },
+                        "total": {
+                          "type": "integer"
+                        },
+                        "distribution": {
+                          "type": "object",
+                          "properties": {
+                            "1": {
+                              "type": "integer"
+                            },
+                            "2": {
+                              "type": "integer"
+                            },
+                            "3": {
+                              "type": "integer"
+                            },
+                            "4": {
+                              "type": "integer"
+                            },
+                            "5": {
+                              "type": "integer"
+                            }
+                          }
+                        },
+                        "withText": {
+                          "type": "integer",
+                          "description": "Reviews with a non-empty text"
+                        },
+                        "withMedia": {
+                          "type": "integer",
+                          "description": "Reviews with at least one image"
+                        },
+                        "toReply": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "average",
+                        "total",
+                        "distribution",
+                        "withText",
+                        "withMedia"
+                      ]
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "description": "Review id"
+                          },
+                          "orderId": {
+                            "type": "string",
+                            "description": "Order.externalId"
+                          },
+                          "productId": {
+                            "type": "string",
+                            "description": "Product.externalId"
+                          },
+                          "productTitle": {
+                            "type": "string"
+                          },
+                          "skuId": {
+                            "type": "string",
+                            "description": "Sku.externalId"
+                          },
+                          "variant": {
+                            "type": "string",
+                            "description": "Variant name at purchase time"
+                          },
+                          "rating": {
+                            "type": "integer",
+                            "description": "1-5",
+                            "minimum": 1,
+                            "maximum": 5
+                          },
+                          "productQuality": {
+                            "type": "integer",
+                            "description": "Optional sub-rating",
+                            "minimum": 1,
+                            "maximum": 5,
+                            "nullable": true
+                          },
+                          "sellerService": {
+                            "type": "integer",
+                            "description": "Optional sub-rating",
+                            "minimum": 1,
+                            "maximum": 5,
+                            "nullable": true
+                          },
+                          "deliverySpeed": {
+                            "type": "integer",
+                            "description": "Optional sub-rating",
+                            "minimum": 1,
+                            "maximum": 5,
+                            "nullable": true
+                          },
+                          "text": {
+                            "type": "string",
+                            "description": "0-1000 chars (may be empty)"
+                          },
+                          "media": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "uri": {
+                                  "type": "string",
+                                  "description": "`sim-media/{uuid}` (or a seeded http(s) URL)"
+                                },
+                                "url": {
+                                  "type": "string",
+                                  "description": "Public image URL"
+                                }
+                              }
+                            }
+                          },
+                          "anonymous": {
+                            "type": "boolean"
+                          },
+                          "author": {
+                            "type": "string",
+                            "description": "Buyer name, or `F***l` (first and last letter) when anonymous"
+                          },
+                          "edited": {
+                            "type": "boolean",
+                            "description": "True after the one allowed edit"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "description": "Business clock",
+                            "format": "date-time"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "description": "Business clock",
+                            "format": "date-time"
+                          },
+                          "sellerReply": {
+                            "type": "object",
+                            "properties": {
+                              "text": {
+                                "type": "string"
+                              },
+                              "repliedAt": {
+                                "type": "string",
+                                "format": "date-time",
+                                "nullable": true
+                              }
+                            },
+                            "nullable": true
+                          },
+                          "helpfulCount": {
+                            "type": "integer"
+                          },
+                          "votedHelpful": {
+                            "type": "boolean",
+                            "description": "The viewing buyer voted this review helpful"
+                          },
+                          "isMine": {
+                            "type": "boolean",
+                            "description": "Written by the viewing buyer"
+                          },
+                          "canEdit": {
+                            "type": "boolean",
+                            "description": "The viewing buyer can still edit it (no edit yet, within 30 days)"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "rating",
+                          "text",
+                          "media",
+                          "author",
+                          "createdAt",
+                          "helpfulCount"
+                        ]
+                      }
+                    },
+                    "nextPageToken": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "summary",
+                    "items",
+                    "nextPageToken"
+                  ]
+                },
+                "example": {
+                  "summary": {
+                    "average": 4.7,
+                    "total": 3,
+                    "distribution": {
+                      "1": 0,
+                      "2": 0,
+                      "3": 0,
+                      "4": 1,
+                      "5": 2
+                    },
+                    "withText": 3,
+                    "withMedia": 1,
+                    "toReply": 1
+                  },
+                  "items": [
+                    {
+                      "id": "7800123456789012345",
+                      "orderId": "576011223344556677",
+                      "productId": "7500123456789012",
+                      "productTitle": "Áo thun cotton basic",
+                      "skuId": "7510123456789013",
+                      "variant": "Trắng / M",
+                      "rating": 5,
+                      "productQuality": 5,
+                      "sellerService": 4,
+                      "deliverySpeed": 5,
+                      "text": "Soft fabric, true to size.",
+                      "media": [
+                        {
+                          "uri": "sim-media/0b6f1c2e-4d7a-4f0e-9a51-2c3d4e5f6a7b",
+                          "url": "http://localhost:8090/demo/media/images/0b6f1c2e-4d7a-4f0e-9a51-2c3d4e5f6a7b"
+                        }
+                      ],
+                      "anonymous": false,
+                      "author": "Lan Phạm",
+                      "edited": false,
+                      "createdAt": "2026-10-20T08:00:00.000Z",
+                      "updatedAt": "2026-10-20T08:00:00.000Z",
+                      "sellerReply": {
+                        "text": "Thank you!",
+                        "repliedAt": "2026-10-21T08:00:00.000Z"
+                      },
+                      "helpfulCount": 2,
+                      "votedHelpful": false,
+                      "isMine": false,
+                      "canEdit": false
+                    }
+                  ],
+                  "nextPageToken": ""
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Body/query failed zod validation (`message: \"Validation failed\"` plus `issues: [{path, message}]`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NestError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, unknown or expired `x-demo-session` header (DemoSessionGuard).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NestError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the seller of this shop.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NestError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "description": "Shop id (Shop.id).",
+            "schema": {
+              "type": "string"
+            },
+            "example": "3f6c1d0e-8a54-4a52-9c7e-0d2b6f1a9b11"
+          },
+          {
+            "name": "rating",
+            "in": "query",
+            "required": false,
+            "description": "Only this star rating (1-5).",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            }
+          },
+          {
+            "name": "withMedia",
+            "in": "query",
+            "required": false,
+            "description": "`true`: only reviews with images.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          },
+          {
+            "name": "withText",
+            "in": "query",
+            "required": false,
+            "description": "`true`: only reviews with a text.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          },
+          {
+            "name": "pageToken",
+            "in": "query",
+            "required": false,
+            "description": "Opaque `nextPageToken` of the previous page (newest first). A bad token is 400 `invalid_page_token`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "description": "1-50, default 10.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 10
+            }
+          },
+          {
+            "name": "replied",
+            "in": "query",
+            "required": false,
+            "description": "`true`: only replied; `false`: only still to reply.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "/demo/shops/{shopId}/reviews/{reviewId}/reply": {
+      "put": {
+        "tags": [
+          "Demo Reviews"
+        ],
+        "summary": "Reply to a review (seller)",
+        "description": "SELLER of the shop only. One reply per review; calling again replaces it. 1-500 chars.\n\nHandler: `ReviewsDemoController.reply`.",
+        "operationId": "ReviewsDemoController_reply",
+        "security": [
+          {
+            "DemoSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Review with the reply.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "review": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "description": "Review id"
+                        },
+                        "orderId": {
+                          "type": "string",
+                          "description": "Order.externalId"
+                        },
+                        "productId": {
+                          "type": "string",
+                          "description": "Product.externalId"
+                        },
+                        "productTitle": {
+                          "type": "string"
+                        },
+                        "skuId": {
+                          "type": "string",
+                          "description": "Sku.externalId"
+                        },
+                        "variant": {
+                          "type": "string",
+                          "description": "Variant name at purchase time"
+                        },
+                        "rating": {
+                          "type": "integer",
+                          "description": "1-5",
+                          "minimum": 1,
+                          "maximum": 5
+                        },
+                        "productQuality": {
+                          "type": "integer",
+                          "description": "Optional sub-rating",
+                          "minimum": 1,
+                          "maximum": 5,
+                          "nullable": true
+                        },
+                        "sellerService": {
+                          "type": "integer",
+                          "description": "Optional sub-rating",
+                          "minimum": 1,
+                          "maximum": 5,
+                          "nullable": true
+                        },
+                        "deliverySpeed": {
+                          "type": "integer",
+                          "description": "Optional sub-rating",
+                          "minimum": 1,
+                          "maximum": 5,
+                          "nullable": true
+                        },
+                        "text": {
+                          "type": "string",
+                          "description": "0-1000 chars (may be empty)"
+                        },
+                        "media": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "uri": {
+                                "type": "string",
+                                "description": "`sim-media/{uuid}` (or a seeded http(s) URL)"
+                              },
+                              "url": {
+                                "type": "string",
+                                "description": "Public image URL"
+                              }
+                            }
+                          }
+                        },
+                        "anonymous": {
+                          "type": "boolean"
+                        },
+                        "author": {
+                          "type": "string",
+                          "description": "Buyer name, or `F***l` (first and last letter) when anonymous"
+                        },
+                        "edited": {
+                          "type": "boolean",
+                          "description": "True after the one allowed edit"
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "description": "Business clock",
+                          "format": "date-time"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "description": "Business clock",
+                          "format": "date-time"
+                        },
+                        "sellerReply": {
+                          "type": "object",
+                          "properties": {
+                            "text": {
+                              "type": "string"
+                            },
+                            "repliedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "nullable": true
+                            }
+                          },
+                          "nullable": true
+                        },
+                        "helpfulCount": {
+                          "type": "integer"
+                        },
+                        "votedHelpful": {
+                          "type": "boolean",
+                          "description": "The viewing buyer voted this review helpful"
+                        },
+                        "isMine": {
+                          "type": "boolean",
+                          "description": "Written by the viewing buyer"
+                        },
+                        "canEdit": {
+                          "type": "boolean",
+                          "description": "The viewing buyer can still edit it (no edit yet, within 30 days)"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "rating",
+                        "text",
+                        "media",
+                        "author",
+                        "createdAt",
+                        "helpfulCount"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "review"
+                  ]
+                },
+                "example": {
+                  "review": {
+                    "id": "7800123456789012345",
+                    "orderId": "576011223344556677",
+                    "productId": "7500123456789012",
+                    "productTitle": "Áo thun cotton basic",
+                    "skuId": "7510123456789013",
+                    "variant": "Trắng / M",
+                    "rating": 5,
+                    "productQuality": 5,
+                    "sellerService": 4,
+                    "deliverySpeed": 5,
+                    "text": "Soft fabric, true to size.",
+                    "media": [
+                      {
+                        "uri": "sim-media/0b6f1c2e-4d7a-4f0e-9a51-2c3d4e5f6a7b",
+                        "url": "http://localhost:8090/demo/media/images/0b6f1c2e-4d7a-4f0e-9a51-2c3d4e5f6a7b"
+                      }
+                    ],
+                    "anonymous": false,
+                    "author": "Lan Phạm",
+                    "edited": false,
+                    "createdAt": "2026-10-20T08:00:00.000Z",
+                    "updatedAt": "2026-10-20T08:00:00.000Z",
+                    "sellerReply": {
+                      "text": "Thank you!",
+                      "repliedAt": "2026-10-21T08:00:00.000Z"
+                    },
+                    "helpfulCount": 2,
+                    "votedHelpful": false,
+                    "isMine": false,
+                    "canEdit": false
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Body/query failed zod validation (`message: \"Validation failed\"` plus `issues: [{path, message}]`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NestError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, unknown or expired `x-demo-session` header (DemoSessionGuard).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NestError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the seller of this shop.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NestError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown review in this shop.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NestError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "description": "Shop id (Shop.id).",
+            "schema": {
+              "type": "string"
+            },
+            "example": "3f6c1d0e-8a54-4a52-9c7e-0d2b6f1a9b11"
+          },
+          {
+            "name": "reviewId",
+            "in": "path",
+            "required": true,
+            "description": "Review id (`id` of a review view).",
+            "schema": {
+              "type": "string"
+            },
+            "example": "7800123456789012345"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "description": "1-500 chars, trimmed",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "text"
+                ]
+              },
+              "example": {
+                "text": "Thank you for your order!"
+              }
+            }
+          }
+        }
       }
     },
     "/test-admin/status": {

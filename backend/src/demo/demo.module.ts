@@ -36,6 +36,8 @@ import { FulfillmentDemoController } from './fulfillment.controller';
 import { InventoryDemoController } from './inventory.controller';
 import { MediaDemoController } from './media.controller';
 import { OrdersDemoController } from './orders.controller';
+import { ReviewsModule } from '../reviews/reviews.module';
+import { ReviewsDemoController } from './reviews.controller';
 import {
   assertSellerShop,
   assertShopAccess,
@@ -218,5 +220,5 @@ export class DemoController {
   }
 }
 
-@Module({ imports: [OAuthModule, OrdersModule, ChatModule, FulfillmentModule, AftersaleModule, CouponsModule], controllers: [DemoController, CatalogDemoController, OrdersDemoController, InventoryDemoController, ChatDemoController, FulfillmentDemoController, CouponsDemoController, AftersaleDemoController, MediaDemoController], providers: [DemoSessionGuard] })
+@Module({ imports: [OAuthModule, OrdersModule, ChatModule, FulfillmentModule, AftersaleModule, CouponsModule, ReviewsModule], controllers: [DemoController, CatalogDemoController, OrdersDemoController, InventoryDemoController, ChatDemoController, FulfillmentDemoController, CouponsDemoController, AftersaleDemoController, MediaDemoController, ReviewsDemoController], providers: [DemoSessionGuard] })
 export class DemoModule {}
