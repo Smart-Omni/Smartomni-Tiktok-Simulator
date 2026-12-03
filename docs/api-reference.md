@@ -2,7 +2,7 @@
 
 Tài liệu này mô tả toàn bộ HTTP API của simulator (backend NestJS, cổng `8090`): cách xác thực, cách ký request, định dạng phản hồi và lỗi, webhook, lỗi giả lập, cùng tham chiếu đầy đủ cho 177 operation.
 
-**Nguồn sự thật.** Phần tham chiếu (mục 7 đến 11) được sinh từ `docs/openapi.json` tại commit `c09a274` (các mục coupon 7.8, 8.7 và `/test-admin/coupons`, `/test-admin/scenarios/loyalty-vouchers` được sinh lại cho Phase 09c) và **không tự cập nhật**: khi route thay đổi, cần sinh lại phần này. `docs/openapi.json` do `backend/src/openapi/` tạo và được `backend/test/openapi.e2e-spec.ts` đối chiếu với route thật. Phần mô tả chung (mục 1 đến 6) được viết từ mã nguồn trong `backend/src/`. Khi tài liệu này và mã nguồn khác nhau, mã nguồn đúng. Trong phần tham chiếu, tiêu đề và tóm tắt viết bằng tiếng Việt; cột mô tả tham số, trường body, mô tả mã phản hồi và ghi chú kỹ thuật được trích nguyên văn (tiếng Anh) từ OpenAPI để không sai lệch khi dịch.
+**Nguồn sự thật.** Phần tham chiếu (mục 7 đến 11) được sinh từ `docs/openapi.json` tại commit `c09a274` (các mục coupon 7.8, 8.7 và `/test-admin/coupons`, `/test-admin/scenarios/loyalty-vouchers` được sinh lại cho Phase 09c; mục 8.9 đánh giá sản phẩm, `confirm-receipt` ở 8.3 và tải ảnh ở 8.2 được sinh lại theo docs/product-reviews-plan.md) và **không tự cập nhật**: khi route thay đổi, cần sinh lại phần này. `docs/openapi.json` do `backend/src/openapi/` tạo và được `backend/test/openapi.e2e-spec.ts` đối chiếu với route thật. Phần mô tả chung (mục 1 đến 6) được viết từ mã nguồn trong `backend/src/`. Khi tài liệu này và mã nguồn khác nhau, mã nguồn đúng. Trong phần tham chiếu, tiêu đề và tóm tắt viết bằng tiếng Việt; cột mô tả tham số, trường body, mô tả mã phản hồi và ghi chú kỹ thuật được trích nguyên văn (tiếng Anh) từ OpenAPI để không sai lệch khi dịch.
 
 > **Lưu ý quan trọng.** Simulator mô phỏng hình dạng API của TikTok Shop, nhưng mọi operation vẫn ở trạng thái `unverified` trong `contracts/manifest.json`. Tên scope (`sim.*`), mã lỗi, URL trang đồng ý và thân lỗi đều do simulator tự định nghĩa, không phải giá trị thật của TikTok. Các sai khác có chủ đích được ghi trong `DECISIONS.md`.
 
@@ -3206,7 +3206,7 @@ Own shop, either role. Looks the product up by MARKETPLACE id (externalId) so a 
 
 #### `POST /demo/shops/{shopId}/media/images`
 
-Tải ảnh sản phẩm lên. _(Upload a product image)_
+Tải ảnh sản phẩm lên (seller, hoặc buyer để đính kèm ảnh đánh giá). _(Upload a product image)_
 
 - Xác thực: Header `x-demo-session`
 
@@ -3232,7 +3232,7 @@ Tải ảnh sản phẩm lên. _(Upload a product image)_
 
 <details><summary>Ghi chú kỹ thuật (trích OpenAPI)</summary>
 
-Own shop, SELLER only. multipart/form-data with one part `file`. The format is read from the bytes (magic numbers), never from the declared type or file name: only JPEG, PNG and WebP are accepted, at most 5 MB. Width and height are read from the image header. The picture is stored in PostgreSQL (`MediaAsset`, belongs to the shop). Use the returned `uri` in `images` of the create/edit product endpoints.
+SELLER of the shop, or a BUYER with a COMPLETED order in it (review photos; otherwise 403). multipart/form-data with one part `file`. The format is read from the bytes (magic numbers), never from the declared type or file name: only JPEG, PNG and WebP are accepted, at most 5 MB. Width and height are read from the image header. The picture is stored in PostgreSQL (`MediaAsset`, belongs to the shop). Use the returned `uri` in `images` of the create/edit product endpoints, or in `mediaUris` of a review.
 
 </details>
 
@@ -3509,6 +3509,33 @@ Ví dụ:
 <details><summary>Ghi chú kỹ thuật (trích OpenAPI)</summary>
 
 Both roles. BUYER (own order): UNPAID cancels immediately (stock and coupon redemption released); AWAITING_SHIPMENT does NOT cancel but opens an aftersale cancellation request that the seller must approve (the returned order shows `buyerRequestedCancel: true`); an already CANCELLED order is returned as is; any other status is 400 `cancel_not_allowed`. SELLER: transitions the order to CANCELLED through the state machine (invalid transition => 400 `invalid_transition`, e.g. already CANCELLED, IN_TRANSIT, DELIVERED or COMPLETED). Body is optional; `reason` defaults to "no reason given".
+
+</details>
+
+#### `POST /demo/shops/{shopId}/orders/{orderId}/confirm-receipt`
+
+Buyer xác nhận đã nhận hàng (DELIVERED → COMPLETED). _(Confirm order received (buyer))_
+
+- Xác thực: Header `x-demo-session`
+
+**Tham số**:
+
+| Tên | Vị trí | Bắt buộc | Kiểu | Mô tả |
+|---|---|---|---|---|
+| `shopId` | path | có | string | Shop id of the session (`shopId` returned by POST /demo/sessions). Any other shop id answers 403. |
+| `orderId` | path | có | string | Marketplace order id (`id` of an order view, i.e. Order.externalId), not the row UUID. |
+
+**Phản hồi**:
+
+- `201`: Order after the change.
+- `400`: Order is not DELIVERED (`receipt_not_allowed`).
+- `401`: Missing, unknown or expired `x-demo-session` header (DemoSessionGuard).
+- `403`: The path `shopId` is not the shop of the session (assertOwnShop). Or The session is not a BUYER session (buyerOf).
+- `404`: Unknown order (or not this buyer's).
+
+<details><summary>Ghi chú kỹ thuật (trích OpenAPI)</summary>
+
+BUYER only, own order. DELIVERED -> COMPLETED through the state machine (`completedAt` = business clock, audit actor BUYER, `ORDER_STATUS_CHANGE` webhook queued). Any other status is 400 `receipt_not_allowed`. Shopee-style "Order received" step that opens the rating window (DECISIONS RV-3). Not a TikTok API.
 
 </details>
 
@@ -4558,6 +4585,311 @@ Lịch sử thay đổi tồn kho và các lần gọi API cập nhật tồn kh
 <details><summary>Ghi chú kỹ thuật (trích OpenAPI)</summary>
 
 SELLER only, own shop. Returns the newest `limit` InventoryChange rows (before/after per SKU and warehouse, with source such as SELLER, ORDER or API) and the newest `limit` inventory-update attempts (including ones that never got an answer). `limit` is parsed leniently: non-numeric/0 => 50, clamped to 1..200.
+
+</details>
+
+### 8.9. Đánh giá sản phẩm
+
+Chỉ có trên router `/demo` (router TikTok không có operation đánh giá; DECISIONS RV-1). Quy tắc: một đánh giá cho mỗi (đơn, SKU), đánh giá trong 30 ngày sau khi đơn COMPLETED, sửa một lần trong 30 ngày, tối đa 5 ảnh tải lên qua `POST /demo/shops/{shopId}/media/images`, seller trả lời một lần (có thể sửa), không xóa đánh giá (RV-2). Seed tạo sẵn 1-6 đánh giá lịch sử không gắn đơn cho mỗi sản phẩm (RV-4). `GET /demo/catalog` và chi tiết sản phẩm trả thêm `rating` (trung bình, 1 chữ số thập phân, `null` khi chưa có đánh giá) và `reviewCount` (RV-5).
+
+#### `GET /demo/catalog/{shopId}/{productId}/reviews`
+
+Đánh giá của một sản phẩm (công khai). _(Product reviews and rating summary (public))_
+
+- Xác thực: không cần
+
+**Tham số**:
+
+| Tên | Vị trí | Bắt buộc | Kiểu | Mô tả |
+|---|---|---|---|---|
+| `shopId` | path | có | string | Shop id (Shop.id). |
+| `productId` | path | có | string | Marketplace product id (Product.externalId). |
+| `rating` | query |  | integer [min 1, max 5] | Only this star rating (1-5). |
+| `withMedia` | query |  | string (`true`, `false`) | `true`: only reviews with images. |
+| `withText` | query |  | string (`true`, `false`) | `true`: only reviews with a text. |
+| `pageToken` | query |  | string | Opaque `nextPageToken` of the previous page (newest first). A bad token is 400 `invalid_page_token`. |
+| `pageSize` | query |  | integer [min 1, max 50] | 1-50, default 10. |
+
+**Phản hồi**:
+
+- `200`: Summary and one page of reviews.
+- `400`: Body/query failed zod validation (`message: "Validation failed"` plus `issues: [{path, message}]`). Or `invalid_page_token`.
+- `404`: Unknown product in this shop.
+
+<details><summary>Ghi chú kỹ thuật (trích OpenAPI)</summary>
+
+Public, like the product detail. Newest first. `summary` always covers every review of the product (filters only change `items`). An optional BUYER `x-demo-session` fills `isMine`, `votedHelpful` and `canEdit`; without it they are false.
+
+</details>
+
+#### `GET /demo/buyer/reviews/pending`
+
+Đơn hàng chờ buyer đánh giá. _(Items the buyer can still rate)_
+
+- Xác thực: Header `x-demo-session`
+
+**Phản hồi**:
+
+- `200`: Orders with items to rate.
+- `401`: Missing, unknown or expired `x-demo-session` header (DemoSessionGuard).
+- `403`: The session is not a BUYER session.
+
+<details><summary>Ghi chú kỹ thuật (trích OpenAPI)</summary>
+
+BUYER only. SKUs of the buyer's COMPLETED orders (all shops) without a review, whose order completed less than 30 days ago (business clock). Newest completion first.
+
+</details>
+
+#### `GET /demo/buyer/reviews`
+
+Các đánh giá buyer đã viết. _(Reviews written by the buyer)_
+
+- Xác thực: Header `x-demo-session`
+
+**Phản hồi**:
+
+- `200`: Own reviews.
+- `401`: Missing, unknown or expired `x-demo-session` header (DemoSessionGuard).
+- `403`: The session is not a BUYER session.
+
+<details><summary>Ghi chú kỹ thuật (trích OpenAPI)</summary>
+
+BUYER only, newest first, every shop.
+
+</details>
+
+#### `POST /demo/shops/{shopId}/orders/{orderId}/reviews`
+
+Đánh giá các sản phẩm của một đơn đã hoàn tất. _(Rate the items of a completed order)_
+
+- Xác thực: Header `x-demo-session`
+
+**Tham số**:
+
+| Tên | Vị trí | Bắt buộc | Kiểu | Mô tả |
+|---|---|---|---|---|
+| `shopId` | path | có | string | Shop id (Shop.id). |
+| `orderId` | path | có | string | Marketplace order id (Order.externalId). |
+
+**Body** (`application/json`, bắt buộc):
+
+| Trường | Bắt buộc | Kiểu | Mô tả |
+|---|---|---|---|
+| `items` | có | object[] [maxItems 20] |  |
+| `items[].skuId` | có | string | Sku.externalId of an order line |
+| `items[].rating` | có | integer [min 1, max 5] | 1-5 |
+| `items[].productQuality` |  | integer [min 1, max 5], nullable | 1-5 or null |
+| `items[].sellerService` |  | integer [min 1, max 5], nullable | 1-5 or null |
+| `items[].deliverySpeed` |  | integer [min 1, max 5], nullable | 1-5 or null |
+| `items[].text` |  | string [maxLength 1000] | 0-1000 chars, trimmed |
+| `items[].mediaUris` |  | string[] [maxItems 5] |  |
+| `items[].anonymous` |  | boolean | Show the name masked |
+
+Ví dụ:
+
+```json
+{
+  "items": [
+    {
+      "skuId": "7510123456789013",
+      "rating": 5,
+      "productQuality": 5,
+      "sellerService": 4,
+      "deliverySpeed": 5,
+      "text": "Soft fabric, true to size.",
+      "mediaUris": [
+        "sim-media/0b6f1c2e-4d7a-4f0e-9a51-2c3d4e5f6a7b"
+      ],
+      "anonymous": false
+    }
+  ]
+}
+```
+
+**Phản hồi**:
+
+- `201`: Created reviews.
+- `400`: Body/query failed zod validation (`message: "Validation failed"` plus `issues: [{path, message}]`). Or duplicate_sku / too_many_media / invalid_media.
+- `401`: Missing, unknown or expired `x-demo-session` header (DemoSessionGuard).
+- `403`: The session is not a BUYER session.
+- `404`: Unknown order (or not this buyer's).
+- `409`: `already_reviewed`.
+- `422`: `order_not_completed`, `review_window_closed`, `sku_not_in_order`, `product_not_found`.
+
+<details><summary>Ghi chú kỹ thuật (trích OpenAPI)</summary>
+
+BUYER only, own order. One review per (order, SKU); several SKUs in one call, all or nothing. Rules: order COMPLETED (422 `order_not_completed`) and completed less than 30 days ago (422 `review_window_closed`); SKU in the order (422 `sku_not_in_order`) and sent once (400 `duplicate_sku`); not rated yet (409 `already_reviewed`); at most 5 images, each uploaded to this shop (400 `too_many_media` / `invalid_media`). Timestamps use the business clock.
+
+</details>
+
+#### `PATCH /demo/buyer/reviews/{reviewId}`
+
+Sửa đánh giá (một lần). _(Edit own review (once))_
+
+- Xác thực: Header `x-demo-session`
+
+**Tham số**:
+
+| Tên | Vị trí | Bắt buộc | Kiểu | Mô tả |
+|---|---|---|---|---|
+| `reviewId` | path | có | string | Review id (`id` of a review view). |
+
+**Body** (`application/json`, bắt buộc):
+
+| Trường | Bắt buộc | Kiểu | Mô tả |
+|---|---|---|---|
+| `rating` |  | integer [min 1, max 5] | 1-5 |
+| `productQuality` |  | integer [min 1, max 5], nullable | 1-5 or null |
+| `sellerService` |  | integer [min 1, max 5], nullable | 1-5 or null |
+| `deliverySpeed` |  | integer [min 1, max 5], nullable | 1-5 or null |
+| `text` |  | string [maxLength 1000] | 0-1000 chars, trimmed |
+| `mediaUris` |  | string[] [maxItems 5] |  |
+| `anonymous` |  | boolean | Show the name masked |
+
+Ví dụ:
+
+```json
+{
+  "rating": 4,
+  "text": "Still good after a week."
+}
+```
+
+**Phản hồi**:
+
+- `200`: Review after the edit.
+- `400`: Body/query failed zod validation (`message: "Validation failed"` plus `issues: [{path, message}]`).
+- `401`: Missing, unknown or expired `x-demo-session` header (DemoSessionGuard).
+- `403`: The session is not a BUYER session.
+- `404`: Unknown review (or not this buyer's).
+- `409`: `edit_limit_reached`.
+- `422`: `edit_window_closed`.
+
+<details><summary>Ghi chú kỹ thuật (trích OpenAPI)</summary>
+
+BUYER only, own review. Only the fields sent change (at least one). One edit (409 `edit_limit_reached`) within 30 days of the review (422 `edit_window_closed`).
+
+</details>
+
+#### `PUT /demo/reviews/{reviewId}/helpful`
+
+Đánh dấu đánh giá hữu ích. _(Vote a review helpful)_
+
+- Xác thực: Header `x-demo-session`
+
+**Tham số**:
+
+| Tên | Vị trí | Bắt buộc | Kiểu | Mô tả |
+|---|---|---|---|---|
+| `reviewId` | path | có | string | Review id (`id` of a review view). |
+
+**Phản hồi**:
+
+- `200`: New count.
+- `401`: Missing, unknown or expired `x-demo-session` header (DemoSessionGuard).
+- `403`: The session is not a BUYER session. Or `own_review`.
+- `404`: Unknown review.
+
+<details><summary>Ghi chú kỹ thuật (trích OpenAPI)</summary>
+
+BUYER only, not own review (403 `own_review`). Idempotent: the count moves once per buyer.
+
+</details>
+
+#### `DELETE /demo/reviews/{reviewId}/helpful`
+
+Bỏ đánh dấu hữu ích. _(Take back a helpful vote)_
+
+- Xác thực: Header `x-demo-session`
+
+**Tham số**:
+
+| Tên | Vị trí | Bắt buộc | Kiểu | Mô tả |
+|---|---|---|---|---|
+| `reviewId` | path | có | string | Review id (`id` of a review view). |
+
+**Phản hồi**:
+
+- `200`: New count.
+- `401`: Missing, unknown or expired `x-demo-session` header (DemoSessionGuard).
+- `403`: The session is not a BUYER session. Or `own_review`.
+- `404`: Unknown review.
+
+<details><summary>Ghi chú kỹ thuật (trích OpenAPI)</summary>
+
+BUYER only. Idempotent.
+
+</details>
+
+#### `GET /demo/shops/{shopId}/reviews`
+
+Đánh giá của shop (Seller Center). _(Reviews of the shop (seller))_
+
+- Xác thực: Header `x-demo-session`
+
+**Tham số**:
+
+| Tên | Vị trí | Bắt buộc | Kiểu | Mô tả |
+|---|---|---|---|---|
+| `shopId` | path | có | string | Shop id (Shop.id). |
+| `rating` | query |  | integer [min 1, max 5] | Only this star rating (1-5). |
+| `withMedia` | query |  | string (`true`, `false`) | `true`: only reviews with images. |
+| `withText` | query |  | string (`true`, `false`) | `true`: only reviews with a text. |
+| `pageToken` | query |  | string | Opaque `nextPageToken` of the previous page (newest first). A bad token is 400 `invalid_page_token`. |
+| `pageSize` | query |  | integer [min 1, max 50] | 1-50, default 10. |
+| `replied` | query |  | string (`true`, `false`) | `true`: only replied; `false`: only still to reply. |
+
+**Phản hồi**:
+
+- `200`: Summary and one page.
+- `400`: Body/query failed zod validation (`message: "Validation failed"` plus `issues: [{path, message}]`).
+- `401`: Missing, unknown or expired `x-demo-session` header (DemoSessionGuard).
+- `403`: Not the seller of this shop.
+
+<details><summary>Ghi chú kỹ thuật (trích OpenAPI)</summary>
+
+SELLER of the shop only. Newest first. `summary` covers every review of the shop and adds `toReply` (reviews without a reply).
+
+</details>
+
+#### `PUT /demo/shops/{shopId}/reviews/{reviewId}/reply`
+
+Seller trả lời đánh giá. _(Reply to a review (seller))_
+
+- Xác thực: Header `x-demo-session`
+
+**Tham số**:
+
+| Tên | Vị trí | Bắt buộc | Kiểu | Mô tả |
+|---|---|---|---|---|
+| `shopId` | path | có | string | Shop id (Shop.id). |
+| `reviewId` | path | có | string | Review id (`id` of a review view). |
+
+**Body** (`application/json`, bắt buộc):
+
+| Trường | Bắt buộc | Kiểu | Mô tả |
+|---|---|---|---|
+| `text` | có | string [minLength 1, maxLength 500] | 1-500 chars, trimmed |
+
+Ví dụ:
+
+```json
+{
+  "text": "Thank you for your order!"
+}
+```
+
+**Phản hồi**:
+
+- `200`: Review with the reply.
+- `400`: Body/query failed zod validation (`message: "Validation failed"` plus `issues: [{path, message}]`).
+- `401`: Missing, unknown or expired `x-demo-session` header (DemoSessionGuard).
+- `403`: Not the seller of this shop.
+- `404`: Unknown review in this shop.
+
+<details><summary>Ghi chú kỹ thuật (trích OpenAPI)</summary>
+
+SELLER of the shop only. One reply per review; calling again replaces it. 1-500 chars.
 
 </details>
 

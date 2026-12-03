@@ -30,7 +30,7 @@ export function ProductCard({ product, className, compact = false }: { product: 
   if (compact) return <div className="buyer-product-tile"><Link to={productPath(product)} className="buyer-product-card">
     <div className="buyer-product-photo"><ProductImage product={product} className="aspect-[4/5] rounded-none" />{product.discountPct > 0 && <span className="buyer-product-discount">-{product.discountPct}%</span>}</div>
     <div className="buyer-product-info"><h3>{product.title}</h3><strong>{shopPrice(product.minPriceVnd)}</strong>
-      <div className="buyer-product-rating" aria-label={`Rated ${product.rating.toFixed(1)} out of 5`}><Star size={12} fill="currentColor" aria-hidden="true" /><span>{product.rating.toFixed(1)}</span><span className="buyer-product-rating-max">/ 5</span></div>
+      {product.rating != null && <div className="buyer-product-rating" aria-label={`Rated ${product.rating.toFixed(1)} out of 5`}><Star size={12} fill="currentColor" aria-hidden="true" /><span>{product.rating.toFixed(1)}</span><span className="buyer-product-rating-max">/ 5</span></div>}
     </div>
   </Link><button type="button" className="buyer-quick-add" aria-label={`Quick add ${product.title}`} onClick={() => setOpen(true)}><Plus size={19} /></button>
     <Dialog open={open} onOpenChange={setOpen}><DialogContent className="buyer-quick-dialog !max-w-[800px] !rounded-xl"><DialogTitle className="sr-only">Add {product.title} to cart</DialogTitle><div className="buyer-quick-content"><ProductImage product={product} className="rounded-lg" /><div><ProductPurchase key={productPath(product)} product={product} shop={product.shop} quick /><Link to={productPath(product)} className="buyer-quick-details">View details</Link></div></div></DialogContent></Dialog>
@@ -48,9 +48,15 @@ export function ProductCard({ product, className, compact = false }: { product: 
         </div>
         {product.shop ? <p className="truncate text-xs text-muted-foreground">{product.shop.name}</p> : null}
         <div className="flex items-center gap-1 text-xs text-muted-foreground">
-          <Star className="size-3.5 fill-star text-star" aria-hidden />
-          <span className="font-semibold text-ink">{product.rating.toFixed(1)}</span>
-          <span aria-hidden>·</span>
+          {product.rating != null ? (
+            <>
+              <Star className="size-3.5 fill-star text-star" aria-hidden />
+              <span className="font-semibold text-ink" aria-label={`Rated ${product.rating.toFixed(1)} out of 5`}>
+                {product.rating.toFixed(1)}
+              </span>
+              <span aria-hidden>·</span>
+            </>
+          ) : null}
           <span>{compactCount(product.sold)} sold</span>
         </div>
       </div>

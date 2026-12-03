@@ -94,10 +94,12 @@ React 18 + Vite, Tailwind CSS v4 and shadcn/ui (`frontend/src/components/ui/`). 
 | `/product/:shopId/:id` | Product of that shop: variants (SKU), quantity, Add to cart / Buy now, chat with the shop, ratings and reviews. `/product/:id` still works for links without a shop | everyone (real products need a buyer session) |
 | `/login` | Sign in as a demo buyer or seller (`?next=` return path, `&role=seller`) | everyone |
 | `/cart`, `/checkout` | Cart grouped by shop (optimistic quantities) and checkout: one order per shop, one voucher field per shop, simulated payment of all of them | buyer |
-| `/account/orders`, `/account/messages` | My orders (tabs, tracking, cancel, return) and chat with the shop | buyer |
+| `/account/orders`, `/account/messages` | My orders (tabs, tracking, cancel, return, "Order received" on delivered orders, Rate / View rating on completed ones) and chat with the shop | buyer |
+| `/account/reviews` | My reviews: To rate (completed orders, 30 days) and My reviews (edit once) | buyer |
 | `/seller-center` | Seller Center home: to-do counts, business overview (mock), shop, latest orders | seller |
 | `/seller-center/orders`, `/orders/:id` | Manage orders (arrange shipment, print label, simulate carrier, cancel) and order detail | seller |
 | `/seller-center/returns`, `/products`, `/vouchers`, `/messages` | Returns & refunds, products + stock history, vouchers (tabs Vouchers and Code batches: single-use code batches for SmartOmni loyalty), buyer chat | seller |
+| `/seller-center/reviews` | Product reviews: shop rating, to-reply count, filters (stars, To reply / Replied, with media), inline reply | seller |
 | `/seller-center/products/new`, `/products/:id/edit` | Product page: title/description, up to 9 uploaded images (first is the main one), category by level or search, brand, attributes generated from the category (required ones starred), package weight/dimensions, variants on create | seller |
 | `/seller-center/testing/integration`, `/testing/system` | TEST pages: authorization tokens, webhooks, HTTP log and faults; simulator status, seed and business clock (no reset) | seller (tester) |
 | `/console` | Test Console (unchanged) | developers |
@@ -115,9 +117,8 @@ What the `/demo` API does not provide yet comes from this folder only:
 
 | File | Provides |
 |---|---|
-| `catalog.ts` | the public catalog shown to guests; mock fields per seeded product (original price, % off, rating, sold, trending, image tile color, category; `seedTitle`/`seedShop` link a mock item to the seeded product and its shop) |
+| `catalog.ts` | the public catalog shown to guests; mock fields per seeded product (original price, % off, sold, trending, image tile color, category; `seedTitle`/`seedShop` link a mock item to the seeded product and its shop) |
 | `enrich.ts` | `enrichProduct(p)`: adds those fields to a real storefront product (by id, then by title, else stable values per id); never changes real title, prices, SKUs or stock |
-| `reviews.ts` | rating summary and reviews on the product page |
 | `identities.ts` | buyer/seller city on the sign-in page; the preselected buyer (Trần Văn An, or a buyer of the shop selling the mock product in `?next=`) |
 | `categories.ts` | the Home "Categories" row (`?category=` filter) |
 | `business.ts` | Seller Center "Business overview" numbers |
@@ -261,6 +262,7 @@ Failures return the error-envelope shape `{code:-1,message,request_id,simulator_
 | 08 Conversations | list/messages/detail/send (TEXT only, 202309), `NEW_MESSAGE`/`NEW_CONVERSATION` events | Send 202606 and image upload return 501. A conversation flag can drop the send response (indeterminate send). |
 | 09a Coupons | `POST /promotion/202406/coupons/search`, `GET .../coupons/{id}`; Seller creates coupons only via `/demo`; checkout applies a code to the product subtotal | No create-voucher route exists on the TikTok router (locked). |
 | 09c Voucher batches | Seller Center creates batches of 1-500 single-use 10-character codes (`/demo/shops/:shopId/coupon-batches`, `POST /test-admin/scenarios/loyalty-vouchers`); SmartOmni pulls them with Search Coupon List / Get Coupon; an UNPAID cancel burns the code | Still no create-voucher API; batch codes are hidden from buyers; see DECISIONS Phase 09c. |
+| Product reviews | Buyer confirms a DELIVERED order as received (COMPLETED), rates each item within 30 days (stars, optional sub-ratings, text, up to 5 photos, anonymous), edits once; helpful votes; seller replies in Seller Center; the catalog carries the real `rating`/`reviewCount`. `/demo` only (`/demo/catalog/:shopId/:productId/reviews`, `/demo/buyer/reviews*`, `/demo/shops/:shopId/reviews*`) | Not on the TikTok router (no review operation in the OAS). The seed adds 1-6 historical reviews per product without orders. DECISIONS RV-1 to RV-5, plan `docs/product-reviews-plan.md`. |
 | 09b Loyalty data | `POST /test-admin/scenarios/loyalty-orders` creates orders around the 15-day boundary with the business clock | Points and claims are SmartOmni's job. |
 
 ## Connecting SmartOmni (only the base URL and credentials change)
@@ -276,7 +278,7 @@ Failures return the error-envelope shape `{code:-1,message,request_id,simulator_
 
 ## Browser tests (Playwright)
 
-`e2e/` drives the running Docker stack through the UI (TikTok Shop checkout, Seller Center, Test Console, chat, coupons, fulfillment, aftersale, restart persistence). Tests sign in through `/login` (`signInAs(page, role, name, next)` in `e2e/tests/helpers.ts`) and reset + re-seed the demo data at the start of each file. It never runs against production.
+`e2e/` drives the running Docker stack through the UI (TikTok Shop checkout, Seller Center, Test Console, chat, coupons, fulfillment, aftersale, product reviews, restart persistence). Tests sign in through `/login` (`signInAs(page, role, name, next)` in `e2e/tests/helpers.ts`) and reset + re-seed the demo data at the start of each file. It never runs against production.
 
 ```bash
 docker compose up --build -d      # from the repo root, with a filled-in .env

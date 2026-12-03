@@ -14,9 +14,10 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/lib/auth';
-import { cancelOrder, getFulfillment, inShop, listAftersale, listBuyerOrders, payOrder, requestCancellation, requestReturn } from '@/lib/endpoints';
+import { cancelOrder, confirmReceipt, getFulfillment, getMyReviews, getPendingReviews, inShop, listAftersale, listBuyerOrders, payOrder, requestCancellation, requestReturn } from '@/lib/endpoints';
 import { shopPrice } from '@/lib/format';
-import type { Aftersale, AftersaleList, DemoSession, Order, OrderStatus, ReturnRequest } from '@/lib/types';
+import type { Aftersale, AftersaleList, DemoSession, Order, OrderStatus, PendingReviewOrder, ReturnRequest } from '@/lib/types';
+import { RateDialog } from '@/components/shop/RateDialog';
 import { useAsync } from '@/lib/useAsync';
 import { cn } from '@/lib/utils';
 
@@ -66,12 +67,12 @@ export function tabOf(status: OrderStatus): Exclude<OrderTab, 'all'> {
   }
 }
 
-export type OrderAction = 'pay' | 'cancel' | 'request-cancel' | 'track' | 'return';
+export type OrderAction = 'pay' | 'cancel' | 'request-cancel' | 'receive' | 'track' | 'return';
 
 /**
  * Buyer actions per status (same rules as the former /buyer Orders and Returns tabs):
  * UNPAID cancels at once (paid orders are AWAITING_SHIPMENT right away, DECISIONS H7); AWAITING_SHIPMENT asks the seller (aftersale cancellation) unless already asked;
- * shipped orders can be tracked; DELIVERED/COMPLETED can request a return.
+ * shipped orders can be tracked; DELIVERED can be confirmed as received (Shopee-style, opens rating); DELIVERED/COMPLETED can request a return.
  */
 export function actionsFor(order: Pick<Order, 'status' | 'buyerRequestedCancel'>): OrderAction[] {
   switch (order.status) {
@@ -84,6 +85,7 @@ export function actionsFor(order: Pick<Order, 'status' | 'buyerRequestedCancel'>
     case 'IN_TRANSIT':
       return ['track'];
     case 'DELIVERED':
+      return ['receive', 'track', 'return'];
     case 'COMPLETED':
       return ['track', 'return'];
     case 'CANCELLED':
@@ -115,7 +117,7 @@ export function hint(o: Order): string {
     case 'IN_TRANSIT':
       return 'Your order is on the way.';
     case 'DELIVERED':
-      return 'Delivered. Something wrong? Request a return.';
+      return 'Delivered. Got everything? Confirm you received it, or request a return.';
     case 'COMPLETED':
       return 'Order completed.';
     case 'CANCELLED':
@@ -143,6 +145,48 @@ function ReasonList({ id, reasons, value, onChange }: { id: string; reasons: str
         </Label>
       ))}
     </RadioGroup>
+  );
+}
+
+/** Shopee-style confirmation: after this the order is COMPLETED and returns are no longer the first option. */
+function ReceiveDialog({ order, onClose, onConfirm }: { order: Order; onClose: () => void; onConfirm: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="font-sans sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Confirm you received order #{order.id}?</DialogTitle>
+          <DialogDescription>Only confirm once you have checked every item. The order is then completed and you can rate the products.</DialogDescription>
+        </DialogHeader>
+        {error ? (
+          <Alert variant="destructive">
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        ) : null}
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>
+            Not yet
+          </Button>
+          <Button
+            className="!bg-[#171717] text-white hover:!bg-[#333333] !rounded-lg"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              setError(undefined);
+              try {
+                await onConfirm();
+              } catch (e) {
+                setError((e as Error).message);
+                setBusy(false);
+              }
+            }}
+          >
+            Confirm
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -366,6 +410,8 @@ function OrderCard({
   onReturnChanged,
   tracked,
   onAction,
+  rating,
+  onRate,
 }: {
   order: Order;
   shopName: string;
@@ -375,6 +421,9 @@ function OrderCard({
   onReturnChanged: () => void;
   tracked: boolean;
   onAction: (a: OrderAction) => void;
+  /** COMPLETED orders: items still to rate, or whether the order was rated. */
+  rating?: { pending?: PendingReviewOrder; rated: boolean };
+  onRate?: () => void;
 }) {
   const [expanded, setExpanded] = useState(true);
   const detailsId = useId();
@@ -392,6 +441,12 @@ function OrderCard({
         return (
           <Button key={a} size="sm" variant="outline" onClick={() => onAction(a)}>
             Cancel
+          </Button>
+        );
+      case 'receive':
+        return (
+          <Button key={a} size="sm" className="!bg-[#171717] px-4 text-white hover:!bg-[#333333] !rounded-lg" onClick={() => onAction(a)}>
+            Order received
           </Button>
         );
       case 'track':
@@ -447,7 +502,18 @@ function OrderCard({
             </span>
           ) : null}
         </div>
-        <div className="flex gap-2">{actions.map(button)}</div>
+        <div className="flex gap-2">
+          {rating?.pending ? (
+            <Button size="sm" className="!bg-[#171717] px-4 text-white hover:!bg-[#333333] !rounded-lg" onClick={onRate}>
+              Rate
+            </Button>
+          ) : rating?.rated ? (
+            <Button asChild size="sm" variant="outline">
+              <Link to="/account/reviews?tab=mine">View rating</Link>
+            </Button>
+          ) : null}
+          {actions.map(button)}
+        </div>
       </footer>
       <BuyerAftersaleRequests session={inOrderShop(buyer, order)} requests={requests} onChanged={onReturnChanged} />
       </div>
@@ -461,7 +527,12 @@ function Orders({ buyer }: { buyer: DemoSession }) {
   const both = useAsync(
     async () => {
       const list = await listBuyerOrders(buyer);
-      return { orders: list, aftersale: await listAftersaleOfShops(buyer, list.items) };
+      const [aftersale, pending, mine] = await Promise.all([
+        listAftersaleOfShops(buyer, list.items),
+        getPendingReviews(buyer).catch(() => null),
+        getMyReviews(buyer).catch(() => null),
+      ]);
+      return { orders: list, aftersale, pending: pending?.items ?? [], rated: new Set((mine?.items ?? []).map((r) => `${r.shopId}:${r.orderId}`)) };
     },
     [buyer.sessionToken],
     POLL_MS,
@@ -469,7 +540,8 @@ function Orders({ buyer }: { buyer: DemoSession }) {
   const orders = { loading: both.loading, error: both.error, data: both.data?.orders, reload: both.reload };
   const aftersale = { data: both.data?.aftersale, reload: both.reload };
   const [trackId, setTrackId] = useState<string>();
-  const [dialog, setDialog] = useState<{ kind: 'cancel' | 'return'; order: Order } | null>(null);
+  const [dialog, setDialog] = useState<{ kind: 'cancel' | 'return' | 'receive'; order: Order } | null>(null);
+  const [rateOrder, setRateOrder] = useState<PendingReviewOrder | null>(null);
 
   if (orders.loading && !orders.data) {
     return (
@@ -497,12 +569,18 @@ function Orders({ buyer }: { buyer: DemoSession }) {
   const shown = tab === 'all' ? all : all.filter((o) => tabOf(o.status) === tab);
   const requestsForOrder = (order: Order) => (aftersale.data?.items ?? []).filter((r) => r.orderId === order.id && r.shopId === inOrderShop(buyer, order).shopId);
   const tracked = all.find((o) => o.id === trackId) ?? all.find((o) => tabOf(o.status) === 'shipping');
+  const ratingOf = (o: Order) => {
+    if (o.status !== 'COMPLETED') return undefined;
+    const shopId = inOrderShop(buyer, o).shopId;
+    return { pending: both.data?.pending.find((p) => p.orderId === o.id && p.shop.id === shopId), rated: both.data?.rated.has(`${shopId}:${o.id}`) ?? false };
+  };
 
   const refresh = both.reload;
   const onAction = async (order: Order, a: OrderAction) => {
     if (a === 'track') return setTrackId(order.id);
     if (a === 'cancel' || a === 'request-cancel') return setDialog({ kind: 'cancel', order });
     if (a === 'return') return setDialog({ kind: 'return', order });
+    if (a === 'receive') return setDialog({ kind: 'receive', order });
     try {
       await payOrder(inOrderShop(buyer, order), order.id);
       toast.success('Payment successful (simulated)');
@@ -544,7 +622,7 @@ function Orders({ buyer }: { buyer: DemoSession }) {
             </div>
           ) : (
             shown.map((o) => (
-              <OrderCard key={`${o.shopId}:${o.id}`} order={o} shopName={o.shop?.name ?? 'Shop'} requests={requestsForOrder(o)} buyer={buyer} onReturnChanged={refresh} request={[...requestsForOrder(o)].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0]} tracked={tracked?.id === o.id} onAction={(a) => void onAction(o, a)} />
+              <OrderCard key={`${o.shopId}:${o.id}`} order={o} shopName={o.shop?.name ?? 'Shop'} requests={requestsForOrder(o)} buyer={buyer} onReturnChanged={refresh} request={[...requestsForOrder(o)].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0]} tracked={tracked?.id === o.id} onAction={(a) => void onAction(o, a)} rating={ratingOf(o)} onRate={() => setRateOrder(ratingOf(o)?.pending ?? null)} />
             ))
           )}
         </div>
@@ -566,6 +644,31 @@ function Orders({ buyer }: { buyer: DemoSession }) {
               await cancelOrder(inOrderShop(buyer, dialog.order), dialog.order.id, humanize(reason));
               toast.success('Order cancelled');
             }
+            setDialog(null);
+            refresh();
+          }}
+        />
+      ) : null}
+      {rateOrder ? (
+        <RateDialog
+          mode="create"
+          buyer={buyer}
+          order={rateOrder}
+          onClose={() => setRateOrder(null)}
+          onDone={(created) => {
+            toast.success(created.length > 1 ? 'Thanks! Your reviews were posted.' : 'Thanks! Your review was posted.');
+            setRateOrder(null);
+            refresh();
+          }}
+        />
+      ) : null}
+      {dialog?.kind === 'receive' ? (
+        <ReceiveDialog
+          order={dialog.order}
+          onClose={() => setDialog(null)}
+          onConfirm={async () => {
+            await confirmReceipt(inOrderShop(buyer, dialog.order), dialog.order.id);
+            toast.success('Order completed. You can rate it now.');
             setDialog(null);
             refresh();
           }}

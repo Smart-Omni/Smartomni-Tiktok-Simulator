@@ -48,7 +48,8 @@ test('seller creates a product with an uploaded image and a category on the prod
 });
 
 test('a buyer sees the image and buys from two shops in one checkout: one order per shop', async ({ page, request }) => {
-  await signInAs(page, 'BUYER', BUYER_A, '/');
+  // search for it: Home sorts the whole catalog by the mock sold count, so a new product is rarely on page 1
+  await signInAs(page, 'BUYER', BUYER_A, `/?q=${encodeURIComponent(TITLE)}`);
   await page.getByRole('link', { name: new RegExp(TITLE) }).first().click();
   await page.waitForURL(/\/product\/[^/]+\/[^/]+$/);
   await expect(page.locator('img[src*="/demo/media/images/"]').first()).toBeVisible();

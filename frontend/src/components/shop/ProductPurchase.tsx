@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/auth';
 import { MAX_PER_LINE, type CheckoutState } from '@/lib/checkout';
 import { getCart, inShop, setCartItem } from '@/lib/endpoints';
-import { shopPrice } from '@/lib/format';
+import { compactCount, shopPrice } from '@/lib/format';
 import { productPath } from '@/lib/links';
 import type { ShopRef, Sku } from '@/lib/types';
 import { originalPrice, type EnrichedProduct } from '@/mocks';
@@ -68,7 +68,18 @@ export function ProductPurchase({ product, shop, quick = false }: { product: Enr
   return (
     <div className="detail-buybox">
       <h1>{product.title}</h1>
-      <p className="detail-rating"><Stars value={product.rating} /><span>{product.rating.toFixed(1)} / 5</span></p>
+      <p className="detail-rating">
+        {product.rating != null ? (
+          <>
+            <Stars value={product.rating} />
+            <span>
+              {product.rating.toFixed(1)} / 5 ({compactCount(product.reviewCount)} {product.reviewCount === 1 ? 'rating' : 'ratings'})
+            </span>
+          </>
+        ) : (
+          <span>No ratings yet</span>
+        )}
+      </p>
       <div className="detail-price-row">
         {product.discountPct > 0 ? <span className="rounded bg-buyer-soft px-1.5 text-sm font-bold text-buyer">-{product.discountPct}%</span> : null}
         <span className="detail-price" data-testid="price">

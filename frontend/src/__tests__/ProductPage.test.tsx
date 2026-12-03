@@ -63,7 +63,10 @@ describe('ProductPage', () => {
         const method = init?.method ?? 'GET';
         const body = init?.body ? JSON.parse(String(init.body)) : undefined;
         calls.push({ url, method, body });
-        if (url === '/demo/catalog/shop-2/7500T') return json({ currency: 'VND', shop: shop2, product: tee });
+        if (url === '/demo/catalog/shop-2/7500T') return json({ currency: 'VND', shop: shop2, product: { ...tee, rating: 4.5, reviewCount: 2 } });
+        if (url.startsWith('/demo/catalog/shop-2/7500T/reviews')) {
+          return json({ summary: { average: 4.5, total: 2, distribution: { '5': 1, '4': 1, '3': 0, '2': 0, '1': 0 }, withText: 2, withMedia: 0 }, items: [], nextPageToken: '' });
+        }
         if (url === '/demo/catalog?limit=100') return json({ currency: 'VND', items: [{ ...tee, shop: shop2 }], nextCursor: null });
         if (url === '/demo/shops/shop-2/cart' && method === 'GET') {
           return json({ currency: 'VND', items: [{ skuId: 'sku-wm', quantity: 1 }], totalVnd: 129000 });
@@ -81,9 +84,11 @@ describe('ProductPage', () => {
   it('switches information tabs with keyboard and retains review filters', async () => {
     renderProduct('7500T', 'shop-2');
     const info = await screen.findByRole('tab', { name: 'Product information' });
+    expect(document.querySelector('.detail-rating')?.textContent).toContain('4.5 / 5 (2 ratings)');
     fireEvent.keyDown(info, { key: 'ArrowRight' });
     expect(screen.getByRole('tab', { name: 'Ratings & reviews' }).getAttribute('aria-selected')).toBe('true');
-    expect(screen.getByRole('group', { name: 'Filter reviews' })).toBeTruthy();
+    expect(await screen.findByRole('group', { name: 'Filter reviews' })).toBeTruthy();
+    expect(calls.some((c) => c.url === '/demo/catalog/shop-2/7500T/reviews?pageSize=10')).toBe(true);
     fireEvent.keyDown(screen.getByRole('tab', { name: 'Ratings & reviews' }), { key: 'Home' });
     expect(screen.getByRole('tabpanel', { name: 'Product information' })).toBeTruthy();
   });

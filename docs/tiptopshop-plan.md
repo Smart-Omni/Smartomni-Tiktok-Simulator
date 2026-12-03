@@ -21,7 +21,7 @@ Repo: `Hxvf123/Smartomni-Tiktok-Simulator`, thư mục `frontend/`.
 | Route | Board | API chính (prefix `/demo/shops/{shopId}`) |
 |---|---|---|
 | `/` | Home | mock catalog (guest) · `storefront/products` khi đã login |
-| `/product/:id` | Product | `storefront/products/{id}` + mock rating/review |
+| `/product/:id` | Product | `storefront/products/{id}` + rating/review thật (`/demo/catalog/.../reviews`, xem docs/product-reviews-plan.md) |
 | `/login` | Login | `GET /demo/identities`, `POST /demo/sessions` |
 | `/cart` | Cart | `GET cart`, `PUT cart/items` |
 | `/checkout` | Checkout | `POST checkout`, `POST orders/{id}/pay` |
@@ -31,7 +31,7 @@ Repo: `Hxvf123/Smartomni-Tiktok-Simulator`, thư mục `frontend/`.
 | `/seller-center/orders/:id` | SellerOrderDetail | `orders/{id}`, `orders/{id}/fulfillment` |
 | `/seller-center/returns`, `/products`, `/vouchers`, `/messages` | (dùng lại logic feature cũ) | `aftersale`, `catalog`, `coupons`, `chat` |
 
-Phần mock (viền hồng nét đứt trên canvas): catalog public cho guest, rating/review/sold, giá gốc/%giảm/free shipping, ảnh sản phẩm, số liệu Business overview.
+Phần mock (viền hồng nét đứt trên canvas): catalog public cho guest, sold (rating/review nay là dữ liệu thật, docs/product-reviews-plan.md), giá gốc/%giảm/free shipping, ảnh sản phẩm, số liệu Business overview.
 
 ---
 
@@ -74,7 +74,7 @@ Theo docs/tiptopshop-plan.md, Bước 2. Đưa plan trước, chờ "go".
 2. Tạo src/lib/endpoints.ts: các hàm gọi API dùng lại helper api() trong src/lib/api.ts (không viết lại fetch). Mỗi hàm = 1 endpoint trong bảng route của plan.
 3. Tạo src/mocks/ :
    - catalog.ts: danh sách sản phẩm cho guest (tên, giá, giá gốc, % giảm, rating, sold, freeShipping, ảnh/màu nền).
-   - reviews.ts: điểm 4.8, phân bố sao, 3-5 review mẫu.
+   - ~~reviews.ts: điểm 4.8, phân bố sao, 3-5 review mẫu.~~ Đã xóa: rating/review lấy từ API (docs/product-reviews-plan.md).
    - enrich.ts: hàm enrichProduct(p) gộp field mock vào product thật theo productId/tên.
    - index.ts export tất cả. Ghi chú đầu file: "Delete this folder when the backend provides these fields."
 4. src/lib/auth.tsx: AuthProvider + useAuth() đọc/ghi session ở sessionStorage (giữ đúng key cũ `sim.demo-session.{ROLE}` để trang cũ vẫn dùng được). Có role BUYER/SELLER, signIn(identity), signOut().
@@ -129,7 +129,7 @@ Trang /product/:id giống board Product:
 - Biến thể từ SKU thật; SKU hết hàng thì disabled + gạch. Giá/kho đổi theo SKU chọn. Stepper giới hạn theo stock.
 - Tile biến thể là radio có accessible name đúng tên SKU (vd "Trắng / M").
 - Add to cart: chưa login -> /login?next=/product/:id; đã login -> PUT cart/items + toast. Buy now -> thêm rồi chuyển /checkout.
-- Rating/review lấy từ mocks (bọc MockBadge nhỏ khi ở dev).
+- Rating/review lấy từ API `/demo` (trước đây từ mocks; đổi theo docs/product-reviews-plan.md).
 Viết test: chọn SKU đổi giá, SKU hết hàng không chọn được, guest bấm Add to cart bị chuyển login.
 Chạy typecheck/lint/test/build.
 ```

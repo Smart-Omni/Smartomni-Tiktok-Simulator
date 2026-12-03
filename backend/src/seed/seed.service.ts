@@ -3,6 +3,7 @@ import { APP_CONFIG, AppConfig } from '../config/config';
 import { hashPassword } from '../common/password';
 import { PrismaService } from '../prisma/prisma.service';
 import { seedConversations } from '../chat/conversation-seed';
+import { seedReviews } from './seed-reviews';
 import { Prisma } from '@prisma/client';
 import { DEMO_PASSWORD, SEED_SCENARIOS, SEED_SHOPS, SeedProduct, SeedShop, demoLoginEmail, detId, numericId } from './seed-data';
 
@@ -173,6 +174,7 @@ export class SeedService {
       }
     }, SEED_TX_OPTIONS);
     await seedConversations(this.prisma, await this.prisma.shop.findUniqueOrThrow({ where: { id: shopId } }), def.key);
+    await seedReviews(this.prisma, (await this.prisma.shop.findUniqueOrThrow({ where: { tiktokShopId: def.tiktokShopId }, select: { id: true } })).id, def.key);
     this.logger.log(`seeded shop ${def.tiktokShopId}`);
   }
 
