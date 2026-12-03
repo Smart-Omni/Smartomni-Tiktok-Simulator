@@ -106,6 +106,9 @@ export const getOrder = (s: DemoSession, orderId: string) =>
   api<{ order: Order; history: OrderHistoryEntry[] }>(shop(s, `/orders/${id(orderId)}`), auth(s));
 export const cancelOrder = (s: DemoSession, orderId: string, reason?: string) =>
   api<{ order: Order }>(shop(s, `/orders/${id(orderId)}/cancel`), { method: 'POST', body: reason ? { reason } : {}, ...auth(s) });
+/** Buyer "Order received": DELIVERED -> COMPLETED. */
+export const confirmReceipt = (s: DemoSession, orderId: string) =>
+  api<{ order: Order }>(shop(s, `/orders/${id(orderId)}/confirm-receipt`), { method: 'POST', ...auth(s) });
 export const getFulfillment = (s: DemoSession, orderId: string) => api<Fulfillment>(shop(s, `/orders/${id(orderId)}/fulfillment`), auth(s));
 
 // Fulfillment (seller)

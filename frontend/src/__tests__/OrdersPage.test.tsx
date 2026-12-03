@@ -86,7 +86,7 @@ describe('tab and action rules', () => {
     expect(a('AWAITING_SHIPMENT', true)).toEqual([]);
     expect(a('AWAITING_COLLECTION')).toEqual(['track']);
     expect(a('IN_TRANSIT')).toEqual(['track']);
-    expect(a('DELIVERED')).toEqual(['track', 'return']);
+    expect(a('DELIVERED')).toEqual(['receive', 'track', 'return']);
     expect(a('COMPLETED')).toEqual(['track', 'return']);
     expect(a('CANCELLED')).toEqual([]);
   });
@@ -191,8 +191,19 @@ describe('OrdersPage', () => {
     expect(names('o1')).toEqual(['Cancel', 'Pay now']);
     expect(names('o2')).toEqual(['Cancel']);
     expect(names('o3')).toEqual(['Track']);
-    expect(names('o4')).toEqual(['Track', 'Request return']);
+    expect(names('o4')).toEqual(['Order received', 'Track', 'Request return']);
     expect(names('o5')).toEqual([]);
+  });
+
+  it('confirms receipt of a delivered order in the shop that sold it', async () => {
+    renderOrders();
+    await screen.findByRole('article', { name: 'Order o4' });
+    fireEvent.click(within(card('o4')).getByRole('button', { name: 'Order received' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('Confirm you received order #o4?')).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm' }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.url === '/demo/shops/shop-2/orders/o4/confirm-receipt')).toBe(true));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
   it('collapses each order independently while keeping its summary and total visible', async () => {

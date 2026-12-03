@@ -18567,6 +18567,287 @@
         ]
       }
     },
+    "/demo/shops/{shopId}/orders/{orderId}/confirm-receipt": {
+      "post": {
+        "tags": [
+          "Demo Orders"
+        ],
+        "summary": "Confirm order received (buyer)",
+        "description": "BUYER only, own order. DELIVERED -> COMPLETED through the state machine (`completedAt` = business clock, audit actor BUYER, `ORDER_STATUS_CHANGE` webhook queued). Any other status is 400 `receipt_not_allowed`. Shopee-style \"Order received\" step that opens the rating window (DECISIONS RV-3). Not a TikTok API.\n\nHandler: `OrdersDemoController.confirmReceipt`.",
+        "operationId": "OrdersDemoController_confirmReceipt",
+        "security": [
+          {
+            "DemoSession": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Order after the change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "order": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "description": "Marketplace order id (externalId).",
+                          "example": "576011223344556677"
+                        },
+                        "status": {
+                          "type": "string",
+                          "description": "Order status (OAS values; the simulator never uses ON_HOLD).",
+                          "enum": [
+                            "UNPAID",
+                            "AWAITING_SHIPMENT",
+                            "PARTIALLY_SHIPPING",
+                            "AWAITING_COLLECTION",
+                            "IN_TRANSIT",
+                            "DELIVERED",
+                            "COMPLETED",
+                            "CANCELLED"
+                          ]
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "paidAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "cancelReason": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "buyerRequestedCancel": {
+                          "type": "boolean",
+                          "description": "True while a buyer cancel request is awaiting the seller."
+                        },
+                        "recipient": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "phone": {
+                              "type": "string"
+                            },
+                            "addressLine": {
+                              "type": "string"
+                            },
+                            "district": {
+                              "type": "string"
+                            },
+                            "city": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "buyer": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "amounts": {
+                          "type": "object",
+                          "properties": {
+                            "currency": {
+                              "type": "string",
+                              "example": "VND"
+                            },
+                            "productTotalVnd": {
+                              "type": "integer"
+                            },
+                            "sellerDiscountVnd": {
+                              "type": "integer"
+                            },
+                            "platformDiscountVnd": {
+                              "type": "integer"
+                            },
+                            "subTotalVnd": {
+                              "type": "integer",
+                              "description": "productTotal - sellerDiscount - platformDiscount"
+                            },
+                            "shippingFeeVnd": {
+                              "type": "integer"
+                            },
+                            "taxVnd": {
+                              "type": "integer"
+                            },
+                            "totalVnd": {
+                              "type": "integer",
+                              "description": "subTotal + shipping + tax"
+                            }
+                          }
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "skuId": {
+                                "type": "string"
+                              },
+                              "productId": {
+                                "type": "string"
+                              },
+                              "productName": {
+                                "type": "string"
+                              },
+                              "skuName": {
+                                "type": "string"
+                              },
+                              "sellerSku": {
+                                "type": "string"
+                              },
+                              "unitPriceVnd": {
+                                "type": "integer"
+                              },
+                              "quantity": {
+                                "type": "integer",
+                                "description": "Units of this SKU in the order"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "status",
+                        "amounts",
+                        "items"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "order"
+                  ]
+                },
+                "example": {
+                  "order": {
+                    "id": "576011223344556677",
+                    "status": "COMPLETED",
+                    "createdAt": "2026-10-15T08:00:00.000Z",
+                    "updatedAt": "2026-10-15T08:00:00.000Z",
+                    "paidAt": null,
+                    "cancelReason": null,
+                    "buyerRequestedCancel": false,
+                    "recipient": {
+                      "name": "Nguyen Van A",
+                      "phone": "0901234567",
+                      "addressLine": "12 Le Loi",
+                      "district": "District 1",
+                      "city": "Ho Chi Minh City"
+                    },
+                    "buyer": {
+                      "id": "7400000000000001",
+                      "name": "Nguyen Van A"
+                    },
+                    "amounts": {
+                      "currency": "VND",
+                      "productTotalVnd": 250000,
+                      "sellerDiscountVnd": 0,
+                      "platformDiscountVnd": 0,
+                      "subTotalVnd": 250000,
+                      "shippingFeeVnd": 15000,
+                      "taxVnd": 0,
+                      "totalVnd": 265000
+                    },
+                    "items": [
+                      {
+                        "skuId": "751000000000001",
+                        "productId": "750000000000001",
+                        "productName": "Ao thun",
+                        "skuName": "Size M",
+                        "sellerSku": "TSHIRT-M",
+                        "unitPriceVnd": 125000,
+                        "quantity": 2
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Order is not DELIVERED (`receipt_not_allowed`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NestError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, unknown or expired `x-demo-session` header (DemoSessionGuard).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NestError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The path `shopId` is not the shop of the session (assertOwnShop). Or The session is not a BUYER session (buyerOf).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NestError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown order (or not this buyer's).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NestError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "description": "Shop id of the session (`shopId` returned by POST /demo/sessions). Any other shop id answers 403.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "3f6c1d0e-8a54-4a52-9c7e-0d2b6f1a9b11"
+          },
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "description": "Marketplace order id (`id` of an order view, i.e. Order.externalId), not the row UUID.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "576011223344556677"
+          }
+        ]
+      }
+    },
     "/demo/shops/{shopId}/orders/{orderId}/cancel": {
       "post": {
         "tags": [

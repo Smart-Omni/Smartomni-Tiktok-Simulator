@@ -1012,6 +1012,21 @@ export const paths: PathsFragment = {
       errorShape: 'nest',
     }),
   },
+  '/demo/shops/{shopId}/orders/{orderId}/confirm-receipt': {
+    post: op({
+      tag: 'Demo Orders',
+      summary: 'Confirm order received (buyer)',
+      description:
+        'BUYER only, own order. DELIVERED -> COMPLETED through the state machine (`completedAt` = business clock, audit actor BUYER, `ORDER_STATUS_CHANGE` webhook queued). Any other status is 400 `receipt_not_allowed`. Shopee-style "Order received" step that opens the rating window (DECISIONS RV-3). Not a TikTok API.',
+      handler: 'OrdersDemoController.confirmReceipt',
+      security: SESSION,
+      pathParams: [shopId, orderIdParam],
+      ok: { description: 'Order after the change.', schema: obj({ order: OrderView }, ['order']), example: { order: { ...orderExample, status: 'COMPLETED' } } },
+      status: 201,
+      errors: { 400: 'Order is not DELIVERED (`receipt_not_allowed`).', 401: UNAUTH, 403: `${CROSS_SHOP} Or ${NOT_BUYER}`, 404: "Unknown order (or not this buyer's)." },
+      errorShape: 'nest',
+    }),
+  },
   '/demo/shops/{shopId}/orders/{orderId}/cancel': {
     post: op({
       tag: 'Demo Orders',

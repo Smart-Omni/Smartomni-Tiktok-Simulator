@@ -2,7 +2,7 @@ import { Body, Controller, ForbiddenException, Get, Inject, NotFoundException, P
 import { z } from 'zod';
 import { AftersaleService } from '../aftersale/aftersale.service';
 import { ZodPipe } from '../common/zod.pipe';
-import { OrderRow, OrdersService } from '../orders/orders.service';
+import { OrderRow, OrderRuleError, OrdersService } from '../orders/orders.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   assertSellerShop,
@@ -214,6 +214,20 @@ export class OrdersDemoController {
     await assertShopAccess(p, shopId, this.prisma);
     const { order, replayed } = await this.orders.pay(buyerOf(p, shopId), orderId, (req as { requestId?: string }).requestId);
     return { replayed, order: orderView(order) };
+  }
+
+  /** Buyer "Order received" (Shopee-style): DELIVERED -> COMPLETED through the state machine (DECISIONS RV-3). */
+  @Post('shops/:shopId/orders/:orderId/confirm-receipt')
+  @UseGuards(DemoSessionGuard)
+  async confirmReceipt(@Req() req: DemoRequest, @Param('shopId') shopId: string, @Param('orderId') orderId: string) {
+    const p = principal(req);
+    await assertShopAccess(p, shopId, this.prisma);
+    const buyer = buyerOf(p, shopId);
+    const row = await this.prisma.order.findFirst({ where: { buyerId: buyer.id, shopId, externalId: orderId }, select: { id: true, status: true } });
+    if (!row) throw new NotFoundException('Unknown order');
+    if (row.status !== 'DELIVERED') throw new OrderRuleError('receipt_not_allowed', `Only a DELIVERED order can be confirmed as received (status ${row.status})`);
+    const updated = await this.orders.transition(row.id, 'COMPLETED', 'BUYER', { note: 'buyer confirmed receipt', requestId: (req as { requestId?: string }).requestId });
+    return { order: orderView(updated) };
   }
 
   @Post('shops/:shopId/orders/:orderId/cancel')
