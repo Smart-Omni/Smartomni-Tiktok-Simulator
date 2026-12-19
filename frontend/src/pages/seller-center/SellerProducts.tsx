@@ -351,7 +351,7 @@ function StockHistory({ seller, onBack }: { seller: DemoSession; onBack: () => v
                     <TableHead>Sản phẩm</TableHead>
                     <TableHead>Kết quả</TableHead>
                     <TableHead className="text-right">SKU</TableHead>
-                    <TableHead>Request</TableHead>
+                    <TableHead>Yêu cầu</TableHead>
                     <TableHead>Thời điểm</TableHead>
                   </TableRow>
                 </TableHeader>

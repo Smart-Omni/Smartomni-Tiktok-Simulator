@@ -11,18 +11,18 @@ test.beforeAll(async ({ baseURL }) => {
 test('seller sets a SKU stock to 0 and the Inventory tab shows before/after', async ({ page }) => {
   await signInAs(page, 'SELLER', SELLER_A, '/seller-center/products');
   // product cards are collapsed; "Manage" opens the variants & inventory table
-  const product = page.getByRole('region', { name: /^Product / }).filter({ hasText: 'BAG-NVY' });
-  await product.getByRole('button', { name: 'Manage' }).click();
+  const product = page.getByRole('region', { name: /^Sản phẩm / }).filter({ hasText: 'BAG-NVY' });
+  await product.getByRole('button', { name: 'Quản lý' }).click();
   const row = product.getByRole('row', { name: 'SKU BAG-NVY' });
   await expect(row).toBeVisible();
-  const input = row.getByLabel('Stock of BAG-NVY in Kho Hà Nội');
+  const input = row.getByLabel('Tồn kho của BAG-NVY tại Kho Hà Nội');
   await expect(input).toHaveValue('30');
   await input.fill('0');
-  await row.getByRole('button', { name: 'Set' }).nth(1).click(); // the second "Set" in the row is the stock one
-  await expect(row.getByLabel('Stock of BAG-NVY in Kho Hà Nội')).toHaveValue('0');
+  await row.getByRole('button', { name: 'Đặt', exact: true }).nth(1).click(); // the second "Set" in the row is the stock one
+  await expect(row.getByLabel('Tồn kho của BAG-NVY tại Kho Hà Nội')).toHaveValue('0');
 
-  await page.getByRole('button', { name: 'Stock history' }).click();
-  await expect(page.getByRole('heading', { name: 'Stock changes (before / after)' })).toBeVisible();
+  await page.getByRole('button', { name: 'Lịch sử tồn kho' }).click();
+  await expect(page.getByRole('heading', { name: 'Thay đổi tồn kho (trước / sau)' })).toBeVisible();
   const hn = page.getByRole('row').filter({ hasText: 'BAG-NVY' }).filter({ hasText: 'Kho Hà Nội' });
   await expect(hn.getByRole('cell').nth(3)).toHaveText('30'); // before
   await expect(hn.getByRole('cell').nth(4)).toHaveText('0'); // after
@@ -44,13 +44,13 @@ test('the buyer sees the sold-out SKU disabled while another variant stays selec
 test('the Test Console shows the Inventory panel and the inventory fault kinds', async ({ page }) => {
   await page.goto('/console');
   // the console sidebar uses navigation buttons; the inventory fault kinds are offered on the Fault injection screen
-  const nav = page.getByRole('navigation', { name: 'Test Console navigation' });
-  await nav.getByRole('button', { name: 'Inventory' }).click();
-  await expect(page.getByRole('heading', { name: 'Stock changes' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Update requests' })).toBeVisible();
-  await nav.getByRole('button', { name: 'Fault injection' }).click();
-  await page.getByRole('button', { name: 'New fault' }).click(); // the form opens on demand
-  const kind = page.getByLabel('Kind');
+  const nav = page.getByRole('navigation', { name: 'Điều hướng Test Console' });
+  await nav.getByRole('button', { name: 'Tồn kho' }).click();
+  await expect(page.getByRole('heading', { name: 'Thay đổi tồn kho' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Request cập nhật' })).toBeVisible();
+  await nav.getByRole('button', { name: 'Tạo lỗi giả lập' }).click();
+  await page.getByRole('button', { name: 'Lỗi mới' }).click(); // the form opens on demand
+  const kind = page.getByLabel('Loại');
   for (const k of ['TIMEOUT_BEFORE_WRITE', 'TIMEOUT_AFTER_WRITE', 'APP_ERROR_200']) await expect(kind.locator(`option[value="${k}"], option:text-is("${k}")`).first()).toBeAttached();
   await shot(page, 'phase06-console-faults');
 });

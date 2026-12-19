@@ -16,15 +16,15 @@ test.beforeAll(async ({ baseURL }) => {
 });
 
 const ORDERS = '/seller-center/orders';
-const sellerRow = (page: Page) => page.getByRole('row', { name: `Order ${orderId}` });
+const sellerRow = (page: Page) => page.getByRole('row', { name: `Đơn hàng ${orderId}` });
 
 test('an UNPAID order has nothing to ship and the API refuses to arrange shipment', async ({ page, request }) => {
   const buyer = await demoSession(request, 'BUYER', BUYER_A);
   const unpaid = await placePaidOrder(request, buyer, SKU, 1, false);
   await signInAs(page, 'SELLER', SELLER_A, ORDERS);
-  const row = page.getByRole('row', { name: `Order ${unpaid}` });
-  await expect(row.getByText('Unpaid', { exact: true })).toBeVisible();
-  await expect(row.getByRole('button', { name: 'Arrange shipment' })).toHaveCount(0);
+  const row = page.getByRole('row', { name: `Đơn hàng ${unpaid}` });
+  await expect(row.getByText('Chờ thanh toán', { exact: true })).toBeVisible();
+  await expect(row.getByRole('button', { name: 'Sắp xếp vận chuyển' })).toHaveCount(0);
   await expect(page.getByText(/On hold/)).toHaveCount(0);
   await shot(page, 'phase07a-unpaid');
 
@@ -39,31 +39,31 @@ test('right after payment the seller arranges shipment and the buyer sees tracki
 
   await signInAs(page, 'SELLER', SELLER_A, ORDERS);
   const row = sellerRow(page);
-  await expect(row.getByText('To ship', { exact: true })).toBeVisible();
-  await row.getByRole('button', { name: 'Arrange shipment' }).click();
-  await expect(row.getByText('Awaiting collection', { exact: true })).toBeVisible();
+  await expect(row.getByText('Chờ giao hàng', { exact: true })).toBeVisible();
+  await row.getByRole('button', { name: 'Sắp xếp vận chuyển' }).click();
+  await expect(row.getByText('Chờ lấy hàng', { exact: true })).toBeVisible();
   await expect(row.getByRole('cell').nth(3)).toHaveText(/SIM\d+/); // Package column: fake tracking number
-  await row.getByRole('button', { name: 'Simulate carrier' }).click(); // carrier collects
-  await expect(row.getByText('In transit', { exact: true })).toBeVisible();
+  await row.getByRole('button', { name: 'Giả lập vận chuyển' }).click(); // carrier collects
+  await expect(row.getByText('Đang giao', { exact: true })).toBeVisible();
   await shot(page, 'phase07a-seller-in-transit');
 
   await signInAs(page, 'BUYER', BUYER_A, '/account/orders');
-  const card = page.getByRole('article', { name: `Order ${orderId}` });
-  await expect(card.getByText('In transit', { exact: true })).toBeVisible();
-  await card.getByRole('button', { name: 'Track' }).click();
-  const panel = page.getByRole('region', { name: 'Tracking' });
+  const card = page.getByRole('article', { name: `Đơn hàng ${orderId}` });
+  await expect(card.getByText('Đang giao', { exact: true })).toBeVisible();
+  await card.getByRole('button', { name: 'Theo dõi' }).click();
+  const panel = page.getByRole('region', { name: 'Theo dõi vận chuyển' });
   await expect(panel.getByText(/^SIM\d+$/)).toBeVisible();
-  const timeline = panel.getByRole('list', { name: 'Tracking timeline' });
+  const timeline = panel.getByRole('list', { name: 'Hành trình vận chuyển' });
   await expect(timeline.getByRole('listitem').first()).toBeVisible();
   const before = await timeline.getByRole('listitem').count();
 
   // seller delivers (the seller session is still in this tab); the buyer timeline grows
   await page.goto(ORDERS);
-  await sellerRow(page).getByRole('button', { name: 'Simulate carrier' }).click(); // delivered
-  await expect(sellerRow(page).getByText('Delivered', { exact: true })).toBeVisible();
+  await sellerRow(page).getByRole('button', { name: 'Giả lập vận chuyển' }).click(); // delivered
+  await expect(sellerRow(page).getByText('Đã giao', { exact: true })).toBeVisible();
   await page.goto('/account/orders');
-  await expect(card.getByText('Delivered', { exact: true })).toBeVisible();
-  await card.getByRole('button', { name: 'Track' }).click();
+  await expect(card.getByText('Đã giao', { exact: true })).toBeVisible();
+  await card.getByRole('button', { name: 'Theo dõi' }).click();
   // the badge renders before the timeline is fetched: wait for the timeline instead of reading the count once
   await expect.poll(() => timeline.getByRole('listitem').count()).toBeGreaterThan(before);
   await shot(page, 'phase07a-buyer-delivered');
@@ -75,7 +75,7 @@ test('Print label serves a PDF stamped as test data', async ({ page, request }) 
   // the button opens a tab and points it at the PDF url returned by shipping-label; read that url from the response
   const [response] = await Promise.all([
     page.waitForResponse((r) => r.url().endsWith(`/orders/${orderId}/shipping-label`)),
-    sellerRow(page).getByRole('button', { name: 'Print label' }).click(),
+    sellerRow(page).getByRole('button', { name: 'In nhãn' }).click(),
   ]);
   const href = (await response.json()).url as string;
   expect(href).toMatch(/\.pdf$/);

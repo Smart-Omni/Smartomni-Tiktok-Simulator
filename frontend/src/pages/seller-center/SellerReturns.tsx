@@ -77,7 +77,7 @@ function Returns({ seller }: { seller: DemoSession }) {
               <Table className="seller-returns-table">
                 <TableHeader>
                   <TableRow className="bg-surface-2 hover:bg-surface-2">
-                    <TableHead className="pl-4">Request</TableHead>
+                    <TableHead className="pl-4">Yêu cầu</TableHead>
                     <TableHead>Người mua</TableHead>
                     <TableHead>Loại</TableHead>
                     <TableHead>Sản phẩm</TableHead>

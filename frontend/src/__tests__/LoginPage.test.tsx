@@ -66,7 +66,7 @@ describe('LoginPage', () => {
   it('lists buyers with shop and city, and names the sign-in button after the selected account', async () => {
     renderLogin();
     expect(await screen.findByRole('button', { name: 'Đăng nhập với Trần Văn An' })).toBeTruthy();
-    expect(screen.getByText('Ho Chi Minh City')).toBeTruthy();
+    expect(screen.getByText('TP. Hồ Chí Minh')).toBeTruthy();
     expect(screen.queryByText(/Demo Shop VN/)).toBeNull();
   });
 
