@@ -29,12 +29,12 @@ export const SETTLED_RETURN_STATUSES = new Set([
   'RETURN_OR_REFUND_REQUEST_COMPLETE',
 ]);
 
+/** REJECT_RECEIVE_PACKAGE is final for the seller, so it does not hold settlement; a dispute on it does (DECISIONS AF-3). */
 export const PENDING_RETURN_STATUSES = new Set([
   'RETURN_OR_REFUND_REQUEST_PENDING',
   'AWAITING_BUYER_RESPONSE',
   'AWAITING_BUYER_SHIP',
   'BUYER_SHIPPED_ITEM',
-  'REJECT_RECEIVE_PACKAGE',
 ]);
 
 export const IN_FLIGHT_ORDER_STATUSES = new Set([
