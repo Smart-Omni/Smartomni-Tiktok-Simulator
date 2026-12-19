@@ -54,13 +54,27 @@ body:has(.seller-desktop-frame) { overflow:hidden; background:#dedfdf; }
 .seller-page-content th { padding:14px 16px; background:#fafafa; color:#888; font-size:10px; font-weight:400; text-transform:none; white-space:nowrap; }
 .seller-page-content td { padding:15px 16px; color:#555; border-color:#eee; }
 .seller-page-content tr { border-color:#eee; }
-.seller-page-content .seller-returns-table { min-width:1120px; }
-.seller-returns-table th:first-child { min-width:175px; }
-.seller-returns-table th:nth-child(2) { min-width:115px; }
+/* Returns table: scrolls inside its card. The height limit keeps the horizontal scrollbar on screen however many rows there are. */
+.seller-returns [data-slot=table-container] { overflow:auto; max-height:max(340px,calc(100dvh - 290px)); overscroll-behavior-x:contain; scrollbar-color:#b5b5b5 #f2f2f2; }
+@media(max-width:767px) { .seller-returns [data-slot=table-container] { max-height:max(300px,calc(100dvh - 410px)); } }
+.seller-returns thead th { position:sticky; top:0; z-index:1; }
+.seller-page-content .seller-returns-table { min-width:1180px; }
+.seller-page-content .seller-returns-table td { padding:14px 12px; white-space:normal; }
+.seller-page-content .seller-returns-table th { padding:14px 12px; }
+.seller-returns-table th:first-child { min-width:190px; }
+.seller-returns-table th:nth-child(2) { min-width:100px; }
 .seller-returns-table th:nth-child(3) { min-width:110px; }
-.seller-returns-table th:nth-child(4) { min-width:230px; }
-.seller-returns-table th:nth-child(6) { min-width:150px; }
-.seller-returns-table th:last-child { min-width:160px; }
+.seller-returns-table th:nth-child(4) { min-width:150px; }
+.seller-returns-table th:nth-child(5) { min-width:120px; }
+.seller-returns-table th:nth-child(6) { min-width:165px; }
+.seller-returns-table th:last-child { min-width:260px; }
+@supports selector(::-webkit-scrollbar) {
+  .seller-returns [data-slot=table-container] { scrollbar-width:auto; scrollbar-color:auto; }
+  .seller-returns [data-slot=table-container]::-webkit-scrollbar { width:10px; height:10px; }
+  .seller-returns [data-slot=table-container]::-webkit-scrollbar-track { background:#f2f2f2; }
+  .seller-returns [data-slot=table-container]::-webkit-scrollbar-thumb { background:#b5b5b5; border:2px solid #f2f2f2; border-radius:999px; }
+  .seller-returns [data-slot=table-container]::-webkit-scrollbar-thumb:hover { background:#8f8f8f; }
+}
 .seller-page-content td :is(.text-sm,.text-xs) { font-size:11px; }
 .seller-page-content .overflow-x-auto { scrollbar-width:thin; }
 .seller-page-content .text-2xl { font-weight:500; }
@@ -69,16 +83,16 @@ body:has(.seller-desktop-frame) { overflow:hidden; background:#dedfdf; }
 .seller-status[data-seller-status=BUYER_SHIPPED_ITEM] { color:#447bb0; background:#ebf3fd; }
 .seller-status:is([data-seller-status$='_SUCCESS'],[data-seller-status$='_COMPLETE']) { color:#39825c; background:#eaf5ee; }
 .seller-status:is([data-seller-status=REFUND_OR_RETURN_REQUEST_REJECT],[data-seller-status=REJECT_RECEIVE_PACKAGE]) { color:#ad5e65; background:#fbeeee; }
-.seller-page-content [aria-label='To-do list'] a { background:#f6f6f6; border-radius:12px; padding:16px 12px; }
-.seller-page-content [aria-label='To-do list'] a:hover { background:#eee; }
-.seller-page-content [aria-label='To-do list'] a > span:first-child { font-size:25px; font-weight:500; color:#333; }
-.seller-page-content [aria-label='To-do list'] a > span:last-child { font-size:10px; color:#888; }
+.seller-page-content [aria-label='Việc cần làm'] a { background:#f6f6f6; border-radius:12px; padding:16px 12px; }
+.seller-page-content [aria-label='Việc cần làm'] a:hover { background:#eee; }
+.seller-page-content [aria-label='Việc cần làm'] a > span:first-child { font-size:25px; font-weight:500; color:#333; }
+.seller-page-content [aria-label='Việc cần làm'] a > span:last-child { font-size:10px; color:#888; }
 .seller-business-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; }
 .seller-business-metrics > div { min-width:0; padding:8px 4px; }
 .seller-business-metrics > div > span { display:block; margin-bottom:14px; color:#999; font-size:10px; }
 .seller-business-metrics strong { display:block; font-size:21px; font-weight:500; letter-spacing:-.7px; overflow-wrap:anywhere; }
 .seller-metric-scope { color:#999; font-size:10px; }
-.seller-page-content [aria-label=Conversations] button[aria-pressed=true] { border-color:#171717; background:#f0f0f0; }
+.seller-page-content [aria-label='Cuộc trò chuyện'] button[aria-pressed=true] { border-color:#171717; background:#f0f0f0; }
 .seller-page-content .chat-thread-header { padding:18px 22px; font-size:12px; font-weight:500; }
 .seller-page-content .chat-message-area { background:#f8f8f8; min-height:300px; }
 .seller-page-content .chat-bubble-mine { background:#272727; color:#fff; }
@@ -118,7 +132,7 @@ body:has(.seller-desktop-frame) { overflow:hidden; background:#dedfdf; }
 .seller-listing-classification { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:24px; align-items:start; }
 .seller-listing-classification .flex.flex-wrap > select { flex:1; min-width:140px; }
 .seller-listing-brand { display:flex; flex-direction:column; gap:10px; }
-.seller-listing-grid [aria-label=Attributes] .grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:24px; }
+.seller-listing-grid [aria-label='Thuộc tính'] .grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:24px; }
 .seller-listing-images { display:grid; grid-template-columns:repeat(auto-fill,minmax(100px,1fr)); gap:12px; }
 .seller-listing-images > [role=listitem],.seller-listing-images > button { width:100%; height:auto; aspect-ratio:1; }
 .seller-listing-images img { object-fit:contain; padding:8px; background:#fafafa; }
@@ -138,8 +152,8 @@ body:has(.seller-desktop-frame) { overflow:hidden; background:#dedfdf; }
 .seller-listing-existing-skus li:last-child { border-bottom:0; padding-bottom:0; }
 .seller-listing-existing-skus li > div { display:flex; flex-direction:column; gap:7px; overflow-wrap:anywhere; }
 .seller-listing-existing-skus strong { color:#555; font-weight:500; }
-@media(max-width:1100px) { .seller-listing-grid [aria-label=Attributes] .grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-@media(max-width:650px) { .seller-listing-classification { grid-template-columns:minmax(0,1fr); } .seller-listing-grid [aria-label=Attributes] .grid { grid-template-columns:minmax(0,1fr); } .seller-listing-shipping { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:1100px) { .seller-listing-grid [aria-label='Thuộc tính'] .grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:650px) { .seller-listing-classification { grid-template-columns:minmax(0,1fr); } .seller-listing-grid [aria-label='Thuộc tính'] .grid { grid-template-columns:minmax(0,1fr); } .seller-listing-shipping { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:480px) { .seller-listing-section-body { padding:16px; } .seller-listing-variant { grid-template-columns:minmax(0,1fr) 28px; } .seller-listing-variant label { grid-column:1; } .seller-listing-variant > button { grid-column:2; grid-row:1; } .seller-listing-actions > span { max-width:80px; overflow:hidden; text-overflow:ellipsis; } .seller-listing-existing-skus li { grid-template-columns:minmax(0,1fr) auto; } .seller-listing-existing-skus li > span { grid-column:1 / -1; } }
 .seller-catalog { overflow:hidden; border:1px solid #e2e2e2; border-radius:16px; background:white; }
 .seller-catalog-statuses { display:flex; gap:22px; padding:0 22px; border-bottom:1px solid #ececec; overflow-x:auto; }
@@ -179,7 +193,7 @@ body:has(.seller-desktop-frame) { overflow:hidden; background:#dedfdf; }
 .seller-product-summary:hover { background:#fcfcfc; }
 .seller-product-card.is-expanded .seller-product-summary { background:#fafafa; }
 .seller-product-info { display:flex; align-items:center; gap:14px; min-width:0; }
-.seller-product-info > img,.seller-product-info > [aria-label='No image'] { flex-shrink:0; width:48px; height:56px; object-fit:contain; border:1px solid #efefef; border-radius:8px; background:#fafafa; padding:3px; box-shadow:none; }
+.seller-product-info > img,.seller-product-info > [aria-label='Không có ảnh'] { flex-shrink:0; width:48px; height:56px; object-fit:contain; border:1px solid #efefef; border-radius:8px; background:#fafafa; padding:3px; box-shadow:none; }
 .seller-product-identity { display:flex; min-width:0; flex-direction:column; gap:5px; }
 .seller-page-content .seller-product-identity h2 { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; color:#333; font-size:12px; line-height:1.5; font-weight:500; }
 .seller-product-identity > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:10px; color:#999; }
@@ -233,7 +247,7 @@ body:has(.seller-desktop-frame) { overflow:hidden; background:#dedfdf; }
 @media(max-width:1150px) {
   .seller-catalog-columns,.seller-product-summary { grid-template-columns:minmax(170px,1fr) 120px 75px 80px 85px; gap:10px; padding-inline:16px; }
   .seller-product-info { gap:10px; }
-  .seller-product-info > img,.seller-product-info > [aria-label='No image'] { width:48px; height:58px; }
+  .seller-product-info > img,.seller-product-info > [aria-label='Không có ảnh'] { width:48px; height:58px; }
 }
 @media(max-width:950px) {
   .seller-catalog-columns { display:none; }

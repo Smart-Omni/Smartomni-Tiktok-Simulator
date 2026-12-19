@@ -1,5 +1,5 @@
 import { ShopFooter } from '@/components/shop/ShopFooter';
-import { BuyerAftersaleRequests } from '@/components/shop/BuyerAftersaleRequests';
+import { BuyerAftersaleRequests, isReturnInProgress } from '@/components/shop/BuyerAftersaleRequests';
 import { useId, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { PackageSearch, Store, Truck, RotateCcw, CreditCard, Package, ChevronDown, ChevronUp } from 'lucide-react';
@@ -74,8 +74,10 @@ export type OrderAction = 'pay' | 'cancel' | 'request-cancel' | 'receive' | 'tra
  * Buyer actions per status (same rules as the former /buyer Orders and Returns tabs):
  * UNPAID cancels at once (paid orders are AWAITING_SHIPMENT right away, DECISIONS H7); AWAITING_SHIPMENT asks the seller (aftersale cancellation) unless already asked;
  * shipped orders can be tracked; DELIVERED can be confirmed as received (Shopee-style, opens rating); DELIVERED/COMPLETED can request a return.
+ * While a return is being handled only tracking is left (the return itself offers its cancel button).
  */
-export function actionsFor(order: Pick<Order, 'status' | 'buyerRequestedCancel'>): OrderAction[] {
+export function actionsFor(order: Pick<Order, 'status' | 'buyerRequestedCancel'>, returning = false): OrderAction[] {
+  if (returning) return ['track'];
   switch (order.status) {
     case 'UNPAID':
       return ['cancel', 'pay'];
@@ -414,7 +416,8 @@ function OrderCard({
 }) {
   const [expanded, setExpanded] = useState(true);
   const detailsId = useId();
-  const actions = actionsFor(order);
+  const returning = requests.some(isReturnInProgress);
+  const actions = actionsFor(order, returning);
   const button = (a: OrderAction): ReactNode => {
     switch (a) {
       case 'pay':
@@ -482,7 +485,7 @@ function OrderCard({
       </div>
       <footer className="mt-3 flex flex-wrap items-center gap-3">
         <div className="flex min-w-0 flex-1 flex-col text-sm">
-          <span className="text-muted-foreground">{hint(order)}</span>
+          <span className="text-muted-foreground">{returning ? 'Yêu cầu trả hàng đang được xử lý.' : hint(order)}</span>
           {request && request.kind !== 'RETURN' ? (
             <span className="text-xs text-muted-2">
               {request.kind === 'RETURN' ? 'Yêu cầu trả hàng' : 'Yêu cầu hủy'}: {labelOf(request.status)}
@@ -490,7 +493,7 @@ function OrderCard({
           ) : null}
         </div>
         <div className="flex gap-2">
-          {rating?.pending ? (
+          {returning ? null : rating?.pending ? (
             <Button size="sm" className="!bg-[#171717] px-4 text-white hover:!bg-[#333333] !rounded-lg" onClick={onRate}>
               Đánh giá
             </Button>
