@@ -357,23 +357,13 @@ export const paths: PathsFragment = {
     post: op({
       tag: 'Demo Aftersale',
       summary: 'Buyer Dispute Trigger',
+      description: 'The buyer opens a dispute on their own return request (NO_ARBITRATION to IN_ARBITRATION). Repeating it changes nothing. The return status does not change.',
       handler: 'DemoAftersaleController.raiseDispute',
       pathParams: [{ name: 'shopId', description: 'Shop ID' }, { name: 'id', description: 'Aftersale request ID' }],
       security: ['DemoSession'],
       errorShape: 'nest',
       ok: { description: 'Dispute raised result', schema: obj({ changed: str() }) },
-    }),
-  },
-
-  '/demo/shops/{shopId}/aftersale/{id}/arbitrate': {
-    post: op({
-      tag: 'Demo Aftersale',
-      summary: 'Admin / Operator Arbitrate Trigger',
-      handler: 'DemoAftersaleController.arbitrate',
-      pathParams: [{ name: 'shopId', description: 'Shop ID' }, { name: 'id', description: 'Aftersale request ID' }],
-      security: ['DemoSession'],
-      errorShape: 'nest',
-      ok: { description: 'Arbitration result', schema: obj({ changed: str() }) },
+      errors: { 400: 'Code `dispute_not_allowed`: the request was withdrawn or already refunded. Code `invalid_arbitration_transition`: the dispute was already ruled on.', 403: 'Not a buyer session.', 404: 'Unknown request, or it belongs to another buyer.' },
     }),
   },
 
@@ -381,6 +371,7 @@ export const paths: PathsFragment = {
     post: op({
       tag: 'Test Admin Aftersale',
       summary: 'Test Admin Arbitrate',
+      description: 'Opens or rules on a dispute. Opening is refused with 400 `dispute_not_allowed` once the request was withdrawn or refunded. A ruling changes arbitration_status only: it never changes the return status or refunds anything.',
       handler: 'TestAdminController.arbitrateAftersale',
       pathParams: [{ name: 'ref', description: 'Aftersale Request ID or external ID' }],
       security: ['TestAdminToken'],

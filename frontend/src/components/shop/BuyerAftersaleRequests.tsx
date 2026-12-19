@@ -22,13 +22,16 @@ const RETURN_STATUS: Record<string, { label: string; tone: string }> = {
   RETURN_OR_REFUND_REQUEST_COMPLETE: { label: 'Return completed', tone: 'success' },
 };
 
+/** No dispute once the request was withdrawn or refunded (DECISIONS AF-1). */
+const DISPUTE_CLOSED = ['RETURN_OR_REFUND_REQUEST_CANCEL', 'RETURN_OR_REFUND_REQUEST_SUCCESS', 'RETURN_OR_REFUND_REQUEST_COMPLETE'];
+
 /** Mirrors buyerCancelReturn, buyerShipBack and arbitrate in the existing backend. */
 export function buyerReturnActions(request: Aftersale): ReturnAction[] {
   if (request.kind !== 'RETURN') return [];
   const actions: ReturnAction[] = [];
   if (['RETURN_OR_REFUND_REQUEST_PENDING', 'AWAITING_BUYER_SHIP', 'AWAITING_BUYER_RESPONSE'].includes(request.status)) actions.push('cancel');
   if (request.status === 'AWAITING_BUYER_SHIP') actions.push('ship-back');
-  if (request.arbitrationStatus === 'NO_ARBITRATION') actions.push('dispute');
+  if (request.arbitrationStatus === 'NO_ARBITRATION' && !DISPUTE_CLOSED.includes(request.status)) actions.push('dispute');
   return actions;
 }
 

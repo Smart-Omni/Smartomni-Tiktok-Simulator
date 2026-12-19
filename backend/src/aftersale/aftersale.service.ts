@@ -35,6 +35,9 @@ export const RETURN = {
 export const RETURN_TYPES = ['REFUND', 'RETURN_AND_REFUND', 'EXCHANGE', 'REPLACEMENT'] as const;
 export type ReturnType = (typeof RETURN_TYPES)[number];
 
+/** A dispute can no longer be opened here: the buyer withdrew the request, or the refund was granted (DECISIONS AF-1). */
+const DISPUTE_CLOSED: readonly string[] = [RETURN.CANCEL, RETURN.SUCCESS, RETURN.COMPLETE];
+
 export const ARBITRATION_STATUSES = [
   'NO_ARBITRATION',
   'IN_ARBITRATION',
@@ -309,11 +312,17 @@ export class AftersaleService implements OnModuleInit {
 
   // ---- dispute & arbitration state machine ---------------------------------------------------------------------
 
+  /** Buyer opens a dispute on their OWN return request; someone else's request is a 404. */
+  async buyerDispute(buyer: Buyer, externalId: string, requestId?: string): Promise<{ request: AftersaleRow; changed: boolean }> {
+    const req = await this.ownedByBuyer(buyer, externalId, 'RETURN');
+    return this.arbitrate(buyer.shopId, req.externalId, 'IN_ARBITRATION', 'BUYER', { requestId });
+  }
+
   /**
    * Transitions arbitration_status for a return request:
    * NO_ARBITRATION -> IN_ARBITRATION (buyer dispute)
    * IN_ARBITRATION -> ARBITRATION_WIN | ARBITRATION_LOSS (TikTok admin adjudication)
-   * Automatically emits REVERSE_STATUS_UPDATE webhook.
+   * The return status never changes here, whatever the ruling: no refund is made. Emits the return webhooks.
    */
   async arbitrate(
     shopId: string,
@@ -330,6 +339,7 @@ export class AftersaleService implements OnModuleInit {
       if (toStatus !== 'IN_ARBITRATION') {
         throw new OrderRuleError('invalid_arbitration_transition', `cannot jump from NO_ARBITRATION to ${toStatus}; must move to IN_ARBITRATION first`);
       }
+      if (DISPUTE_CLOSED.includes(req.status)) throw new OrderRuleError('dispute_not_allowed', `a return in ${req.status} cannot be disputed`);
     } else if (current === 'IN_ARBITRATION') {
       if (toStatus !== 'ARBITRATION_WIN' && toStatus !== 'ARBITRATION_LOSS') {
         throw new OrderRuleError('invalid_arbitration_transition', `invalid arbitration transition from IN_ARBITRATION to ${toStatus}`);
@@ -344,8 +354,9 @@ export class AftersaleService implements OnModuleInit {
         where: { id: req.id },
         data: { arbitrationStatus: toStatus, updatedAt: now },
       });
-      const note = opts.note ?? (toStatus === 'IN_ARBITRATION' ? 'Buyer raised arbitration dispute' : `TikTok admin adjudicated arbitration: ${toStatus}`);
-      await this.record(tx, req.id, current, req.status, actor, note, now);
+      // from/to are return statuses, which an arbitration does not change; the arbitration change itself goes in the note
+      const note = `arbitration: ${current} -> ${toStatus}${opts.note ? ` (${opts.note})` : ''}`;
+      await this.record(tx, req.id, req.status, req.status, actor, note, now);
       await this.emit(tx, req, now, opts.requestId);
       return { request: await this.mustFind(tx, req.id), changed: true };
     }, TX_OPTIONS);

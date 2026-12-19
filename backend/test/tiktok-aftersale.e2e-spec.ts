@@ -172,6 +172,50 @@ describe('Phase 07b: cancellations, returns/refunds and aftersale', () => {
       expect((await prisma.aftersaleRequest.findFirstOrThrow({ where: { externalId: rid } })).status).toBe('RETURN_OR_REFUND_REQUEST_SUCCESS');
     });
 
+    it('only the owning buyer opens a dispute; only test-admin rules on it; the history keeps return statuses apart', async () => {
+      const buyer = await t.buyerSession(0);
+      const other = await t.buyerSession(1);
+      const seller = await t.sellerSession(0);
+      const id = await deliveredOrder(buyer, 'key-ret-dispown', 1);
+      const rid = (await askReturn(buyer, id, 1).expect(201)).body.request.id as string;
+      const demo = (path: string, token: string) => http.post(`/demo/shops/${buyer.shopId}/aftersale/${rid}/${path}`).set('x-demo-session', token).send({ decision: 'WIN' });
+      await demo('dispute', other.token).expect(404);
+      await demo('dispute', seller.token).expect(403);
+      await demo('arbitrate', buyer.token).expect(404); // the route is gone
+      expect((await demo('dispute', buyer.token).expect(201)).body.changed).toBe(true);
+      expect((await demo('dispute', buyer.token).expect(201)).body.changed).toBe(false);
+      await http.post(`/test-admin/aftersale/${rid}/arbitration`).set(admin).send({ decision: 'WIN', note: 'photos accepted' }).expect(201);
+      const row = await prisma.aftersaleRequest.findFirstOrThrow({ where: { externalId: rid }, include: { records: { orderBy: { createdAt: 'asc' } } } });
+      const PENDING = 'RETURN_OR_REFUND_REQUEST_PENDING';
+      expect(row).toMatchObject({ status: PENDING, arbitrationStatus: 'ARBITRATION_WIN' });
+      expect(row.records.slice(1).map((r) => [r.fromStatus, r.toStatus, r.actor, r.note])).toEqual([
+        [PENDING, PENDING, 'BUYER', 'arbitration: NO_ARBITRATION -> IN_ARBITRATION'],
+        [PENDING, PENDING, 'OPERATOR', 'arbitration: IN_ARBITRATION -> ARBITRATION_WIN (photos accepted)'],
+      ]);
+    });
+
+    it('a dispute can be opened after a rejection but not once the request is withdrawn or refunded', async () => {
+      const a = await t.connect(0);
+      const buyer = await t.buyerSession(0);
+      const id = await deliveredOrder(buyer, 'key-ret-dispst', 3);
+      const ask = async () => (await askReturn(buyer, id, 1).expect(201)).body.request.id as string;
+      const dispute = (rid: string) => http.post(`/demo/shops/${buyer.shopId}/aftersale/${rid}/dispute`).set('x-demo-session', buyer.token).send({});
+      const decide = (rid: string, path: string, body: unknown) => t.call('POST', `/return_refund/202309/returns/${rid}/${path}`, a.accessToken, { body }).expect(200);
+      const rejected = await ask();
+      await decide(rejected, 'reject', { reject_reason: 'OTHER' });
+      await dispute(rejected).expect(201);
+      const withdrawn = await ask();
+      await http.post(`/demo/shops/${buyer.shopId}/aftersale/${withdrawn}/cancel`).set('x-demo-session', buyer.token).send({}).expect(201);
+      const refunded = await ask();
+      await decide(refunded, 'approve', {});
+      const records = await prisma.aftersaleRecord.count();
+      expect((await dispute(withdrawn).expect(400)).body.code).toBe('dispute_not_allowed');
+      expect((await dispute(refunded).expect(400)).body.code).toBe('dispute_not_allowed');
+      await http.post(`/test-admin/aftersale/${refunded}/complete`).set(admin).expect(201);
+      await http.post(`/test-admin/aftersale/${refunded}/arbitration`).set(admin).send({ decision: 'IN_ARBITRATION' }).expect(400);
+      expect(await prisma.aftersaleRecord.count()).toBe(records + 1); // only the completion was recorded
+    });
+
     it('a buyer can withdraw a pending return (units freed); a rejected REFUND request ends in REFUND_OR_RETURN_REQUEST_REJECT', async () => {
       const a = await t.connect(0);
       const buyer = await t.buyerSession(0);

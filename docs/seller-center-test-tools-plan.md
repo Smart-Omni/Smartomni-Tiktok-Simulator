@@ -115,7 +115,7 @@ Ký hiệu cột "Thành phần":
 | `POST /test-admin/reset/prepare` | Đã chốt: không đưa Reset vào Seller Center vì ảnh hưởng mọi shop | Chỉ còn ở `/console` |
 | `POST /test-admin/reset` | Như trên | Chỉ còn ở `/console` |
 | `GET /demo/shops/:shopId/products` | API cũ, đã được thay bằng `/catalog` | Không dùng; đề xuất xóa ở một việc riêng |
-| `POST /demo/shops/:shopId/aftersale/:id/arbitrate` | Trùng với `/test-admin/aftersale/:ref/arbitration` (bước 3) | Không dùng; đề xuất xóa ở một việc riêng |
+| `POST /demo/shops/:shopId/aftersale/:id/arbitrate` | Trùng với `/test-admin/aftersale/:ref/arbitration` (bước 3) | Đã xóa (DECISIONS AF-1) |
 
 **Kiểm tra độ phủ:** 41 API `/test-admin` + 3 API dispute + 1 API media upload = 45 API.
 - 39 API có chỗ trong Seller Center (mục 3.1 và 3.2).

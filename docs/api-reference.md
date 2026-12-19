@@ -4013,23 +4013,9 @@ Buyer: khiếu nại (mở tranh chấp). _(Buyer Dispute Trigger)_
 **Phản hồi**:
 
 - `200`: Dispute raised result
-
-#### `POST /demo/shops/{shopId}/aftersale/{id}/arbitrate`
-
-Phân xử tranh chấp (gọi bằng phiên demo, không phải token admin). _(Admin / Operator Arbitrate Trigger)_
-
-- Xác thực: Header `x-demo-session`
-
-**Tham số**:
-
-| Tên | Vị trí | Bắt buộc | Kiểu | Mô tả |
-|---|---|---|---|---|
-| `shopId` | path | có | string | Shop ID |
-| `id` | path | có | string | Aftersale request ID |
-
-**Phản hồi**:
-
-- `200`: Arbitration result
+- `400`: Code `dispute_not_allowed`: the request was withdrawn or already refunded. Code `invalid_arbitration_transition`: the dispute was already ruled on.
+- `403`: Not a buyer session.
+- `404`: Unknown request, or it belongs to another buyer.
 
 ### 8.6. Chat
 

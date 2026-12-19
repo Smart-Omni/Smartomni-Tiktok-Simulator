@@ -34344,7 +34344,7 @@
           "Demo Aftersale"
         ],
         "summary": "Buyer Dispute Trigger",
-        "description": "Handler: `DemoAftersaleController.raiseDispute`.",
+        "description": "The buyer opens a dispute on their own return request (NO_ARBITRATION to IN_ARBITRATION). Repeating it changes nothing. The return status does not change.\n\nHandler: `DemoAftersaleController.raiseDispute`.",
         "operationId": "DemoAftersaleController_raiseDispute",
         "security": [
           {
@@ -34366,55 +34366,33 @@
                 }
               }
             }
-          }
-        },
-        "parameters": [
-          {
-            "name": "shopId",
-            "in": "path",
-            "required": true,
-            "description": "Shop ID",
-            "schema": {
-              "type": "string"
-            }
           },
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "description": "Aftersale request ID",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ]
-      }
-    },
-    "/demo/shops/{shopId}/aftersale/{id}/arbitrate": {
-      "post": {
-        "tags": [
-          "Demo Aftersale"
-        ],
-        "summary": "Admin / Operator Arbitrate Trigger",
-        "description": "Handler: `DemoAftersaleController.arbitrate`.",
-        "operationId": "DemoAftersaleController_arbitrate",
-        "security": [
-          {
-            "DemoSession": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Arbitration result",
+          "400": {
+            "description": "Code `dispute_not_allowed`: the request was withdrawn or already refunded. Code `invalid_arbitration_transition`: the dispute was already ruled on.",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "changed": {
-                      "type": "string"
-                    }
-                  }
+                  "$ref": "#/components/schemas/NestError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not a buyer session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NestError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown request, or it belongs to another buyer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NestError"
                 }
               }
             }
@@ -34448,7 +34426,7 @@
           "Test Admin Aftersale"
         ],
         "summary": "Test Admin Arbitrate",
-        "description": "Handler: `TestAdminController.arbitrateAftersale`.",
+        "description": "Opens or rules on a dispute. Opening is refused with 400 `dispute_not_allowed` once the request was withdrawn or refunded. A ruling changes arbitration_status only: it never changes the return status or refunds anything.\n\nHandler: `TestAdminController.arbitrateAftersale`.",
         "operationId": "TestAdminController_arbitrateAftersale",
         "security": [
           {
