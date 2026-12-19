@@ -323,6 +323,21 @@ describe('OrdersPage', () => {
     expect(buttons('o4')).toEqual(['Đã nhận hàng', 'Theo dõi', 'Yêu cầu trả hàng']);
   });
 
+  it.each(['RETURN_OR_REFUND_REQUEST_SUCCESS', 'RETURN_OR_REFUND_REQUEST_COMPLETE'])('leaves only tracking when every unit is refunded (%s)', async (status) => {
+    returns = [returnRequest('r1', status), returnRequest('r2', status)]; // 1 unit each, o4 has 2
+    renderOrders();
+    await screen.findByRole('group', { name: 'Yêu cầu trả hàng r1' });
+    expect(buttons('o4')).toEqual(['Theo dõi']);
+    expect(within(card('o4')).getByText('Toàn bộ sản phẩm đã được chấp nhận hoàn tiền.')).toBeTruthy();
+  });
+
+  it('keeps the normal actions for the units that were not refunded', async () => {
+    returns = [returnRequest('r1', 'RETURN_OR_REFUND_REQUEST_SUCCESS'), returnRequest('r2', 'RETURN_OR_REFUND_REQUEST_CANCEL')];
+    renderOrders();
+    await screen.findByRole('group', { name: 'Yêu cầu trả hàng r1' });
+    expect(buttons('o4')).toEqual(['Đã nhận hàng', 'Theo dõi', 'Yêu cầu trả hàng']);
+  });
+
   it('cancels one return after confirmation, in the order shop, and keeps the others', async () => {
     returns = [returnRequest('r1', 'RETURN_OR_REFUND_REQUEST_PENDING'), returnRequest('r2', 'AWAITING_BUYER_SHIP')];
     returnFailure = true;
