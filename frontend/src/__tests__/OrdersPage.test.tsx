@@ -129,16 +129,11 @@ describe('OrdersPage', () => {
         }
         const f = /\/orders\/(o\d)\/fulfillment$/.exec(url);
         if (f) return json(fulfillment(f[1], `SIM-${f[1]}`));
-        const returnAction = /\/aftersale\/(r\d+)\/(cancel|ship-back|dispute)$/.exec(url);
-        if (returnAction && method === 'POST') {
+        const cancelled = /\/aftersale\/(r\d+)\/cancel$/.exec(url);
+        if (cancelled && method === 'POST') {
           if (returnFailure) return json({ code: 'invalid_transition', message: 'The request changed. Refresh and try again.' }, 400);
-          returns = returns.map((r) => r.id !== returnAction[1] ? r : {
-            ...r,
-            status: returnAction[2] === 'cancel' ? 'RETURN_OR_REFUND_REQUEST_CANCEL' : returnAction[2] === 'ship-back' ? 'BUYER_SHIPPED_ITEM' : r.status,
-            arbitrationStatus: returnAction[2] === 'dispute' ? 'IN_ARBITRATION' : r.arbitrationStatus,
-            returnTrackingNumber: returnAction[2] === 'ship-back' ? 'SIMRET123' : r.returnTrackingNumber,
-          });
-          return json({ request: returns.find((r) => r.id === returnAction[1]), changed: true }, 201);
+          returns = returns.map((r) => (r.id === cancelled[1] ? { ...r, status: 'RETURN_OR_REFUND_REQUEST_CANCEL' } : r));
+          return json({ request: returns.find((r) => r.id === cancelled[1]) }, 201);
         }
         if (method === 'POST') return json({}, 201);
         return json({ message: 'nope' }, 404);
@@ -304,38 +299,44 @@ describe('OrdersPage', () => {
       }),
     );
   });
-  it('keeps every return visible and scopes confirmed actions to the order shop', async () => {
-    returns = [returnRequest('r1', 'RETURN_OR_REFUND_REQUEST_PENDING'), returnRequest('r2', 'AWAITING_BUYER_SHIP')];
+  const buttons = (id: string) => within(card(id)).queryAllByRole('button').filter((b) => !b.hasAttribute('aria-controls')).map((b) => b.textContent);
+
+  it('leaves only tracking and cancelling while a return is being handled', async () => {
+    returns = [returnRequest('r1', 'AWAITING_BUYER_SHIP')];
     renderOrders();
-    const shipped = await screen.findByRole('group', { name: 'Yêu cầu trả hàng r2' });
-    expect(screen.getByRole('group', { name: 'Yêu cầu trả hàng r1' })).toBeTruthy();
-    fireEvent.click(within(shipped).getByRole('button', { name: 'Tôi đã gửi hàng trả' }));
-    expect(calls.filter((c) => c.method === 'POST')).toHaveLength(0);
-    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Xác nhận đã gửi hàng trả?' })).getByRole('button', { name: 'Xác nhận đã gửi' }));
-    await waitFor(() => expect(calls).toContainEqual({ url: '/demo/shops/shop-2/aftersale/r2/ship-back', method: 'POST', body: undefined }));
-    await screen.findByText('SIMRET123');
-    expect(within(screen.getByRole('group', { name: 'Yêu cầu trả hàng r2' })).queryByRole('button', { name: 'Tôi đã gửi hàng trả' })).toBeNull();
-    const pending = screen.getByRole('group', { name: 'Yêu cầu trả hàng r1' });
-    fireEvent.click(within(pending).getByRole('button', { name: 'Rút yêu cầu trả hàng' }));
-    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Rút yêu cầu trả hàng?' })).getByRole('button', { name: 'Rút yêu cầu trả hàng' }));
-    await waitFor(() => expect(calls).toContainEqual({ url: '/demo/shops/shop-2/aftersale/r1/cancel', method: 'POST', body: undefined }));
-    await waitFor(() => expect(within(screen.getByRole('group', { name: 'Yêu cầu trả hàng r1' })).queryByRole('button', { name: 'Rút yêu cầu trả hàng' })).toBeNull());
+    await screen.findByRole('group', { name: 'Yêu cầu trả hàng r1' });
+    expect(buttons('o4')).toEqual(['Theo dõi', 'Hủy hoàn trả']);
+    expect(within(card('o4')).getByText('Yêu cầu trả hàng đang được xử lý.')).toBeTruthy();
   });
 
-  it('shows API errors without changing the return, then displays arbitration progress after success', async () => {
+  it('leaves only tracking once the return parcel is on its way', async () => {
+    returns = [returnRequest('r1', 'BUYER_SHIPPED_ITEM')];
+    renderOrders();
+    await screen.findByRole('group', { name: 'Yêu cầu trả hàng r1' });
+    expect(buttons('o4')).toEqual(['Theo dõi']);
+  });
+
+  it('offers the normal order actions again after the return is over', async () => {
     returns = [returnRequest('r1', 'REFUND_OR_RETURN_REQUEST_REJECT')];
+    renderOrders();
+    await screen.findByRole('group', { name: 'Yêu cầu trả hàng r1' });
+    expect(buttons('o4')).toEqual(['Đã nhận hàng', 'Theo dõi', 'Yêu cầu trả hàng']);
+  });
+
+  it('cancels one return after confirmation, in the order shop, and keeps the others', async () => {
+    returns = [returnRequest('r1', 'RETURN_OR_REFUND_REQUEST_PENDING'), returnRequest('r2', 'AWAITING_BUYER_SHIP')];
     returnFailure = true;
     renderOrders();
-    fireEvent.click(within(await screen.findByRole('group', { name: 'Yêu cầu trả hàng r1' })).getByRole('button', { name: 'Mở khiếu nại' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Mở khiếu nại?' });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Mở khiếu nại' }));
+    const first = await screen.findByRole('group', { name: 'Yêu cầu trả hàng r1' });
+    fireEvent.click(within(first).getByRole('button', { name: 'Hủy hoàn trả' }));
+    expect(calls.filter((c) => c.method === 'POST')).toHaveLength(0);
+    const dialog = await screen.findByRole('dialog', { name: 'Hủy hoàn trả?' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Hủy hoàn trả' }));
     expect(await within(dialog).findByRole('alert')).toHaveProperty('textContent', 'Không thể thực hiện thao tác này ở trạng thái hiện tại. Hãy tải lại trang.');
-    expect(screen.queryByText('Khiếu nại đang phân xử')).toBeNull();
     returnFailure = false;
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Mở khiếu nại' }));
-    await screen.findByText('Khiếu nại đang phân xử');
-    expect(within(screen.getByRole('group', { name: 'Yêu cầu trả hàng r1' })).queryByRole('button', { name: 'Mở khiếu nại' })).toBeNull();
-    expect(calls).toContainEqual({ url: '/demo/shops/shop-2/aftersale/r1/dispute', method: 'POST', body: undefined });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Hủy hoàn trả' }));
+    await waitFor(() => expect(within(screen.getByRole('group', { name: 'Yêu cầu trả hàng r1' })).getByText('Đã hủy hoàn trả')).toBeTruthy());
+    expect(calls).toContainEqual({ url: '/demo/shops/shop-2/aftersale/r1/cancel', method: 'POST', body: undefined });
+    await waitFor(() => expect(buttons('o4')).toEqual(['Theo dõi', 'Hủy hoàn trả'])); // r2 is still being handled
   });
-
 });

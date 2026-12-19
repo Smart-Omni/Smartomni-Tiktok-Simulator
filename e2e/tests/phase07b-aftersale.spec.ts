@@ -90,14 +90,33 @@ test('buyer requests a partial return (1 of 2 units); seller approves; the order
   await shot(page, 'phase07b-second-unit');
 });
 
-test('a unit cannot be requested twice: a third request for the same order/item is refused with a visible message', async ({ page }) => {
+test('while a return is being handled the buyer only has Track and Cancel return, and the API refuses a unit twice', async ({ page, baseURL }) => {
   await signInAs(page, 'BUYER', BUYER_A, '/account/orders');
-  const dialog = await requestReturn(page, deliveredOrder, 1);
-  await expect(dialog.getByRole('alert')).toBeVisible();
-  await expect(dialog.getByRole('alert')).not.toBeEmpty();
-  await shot(page, 'phase07b-refused');
+  const order = card(page, deliveredOrder);
+  await expect(order.getByRole('button', { name: 'Hủy hoàn trả' })).toHaveCount(1); // only the pending request can be cancelled
+  await expect(order.getByRole('button', { name: 'Theo dõi' })).toBeVisible();
+  await expect(order.getByRole('button', { name: 'Yêu cầu trả hàng', exact: true })).toHaveCount(0);
+  await expect(order.getByRole('button', { name: 'Đã nhận hàng' })).toHaveCount(0);
+  await shot(page, 'phase07b-return-in-progress');
+
+  const api = await pwRequest.newContext({ baseURL });
+  const buyer = await demoSession(api, 'BUYER', BUYER_A);
+  const headers = { 'x-demo-session': buyer.token };
+  const listed = (await (await api.get(`/demo/shops/${buyer.shopId}/aftersale`, { headers })).json()).items.find((r: { orderId: string }) => r.orderId === deliveredOrder);
+  const third = await api.post(`/demo/shops/${buyer.shopId}/aftersale/returns`, { headers, data: { orderId: deliveredOrder, items: [{ skuId: listed.items[0].skuId, quantity: 1 }], returnType: 'REFUND', reason: 'CHANGED_MIND' } });
+  expect(third.status()).toBe(400);
+  expect((await third.json()).code).toBe('units_unavailable');
+  await api.dispose();
+
   await signInAs(page, 'SELLER', SELLER_A, '/seller-center/returns?status=all');
   await expect(requestRows(page, deliveredOrder)).toHaveCount(2); // no third request was created
+
+  // cancelling the pending return brings the normal actions back
+  await page.goto('/account/orders');
+  await order.getByRole('button', { name: 'Hủy hoàn trả' }).click();
+  await page.getByRole('dialog', { name: 'Hủy hoàn trả?' }).getByRole('button', { name: 'Hủy hoàn trả' }).click();
+  await expect(order.getByRole('button', { name: 'Yêu cầu trả hàng', exact: true })).toBeVisible();
+  await expect(order.getByRole('button', { name: 'Hủy hoàn trả' })).toHaveCount(0);
 });
 
 test('a buyer cancellation request on a paid AWAITING_SHIPMENT order is approved by the seller and the order becomes CANCELLED', async ({ page }) => {
