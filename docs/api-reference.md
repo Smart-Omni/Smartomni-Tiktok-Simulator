@@ -1948,7 +1948,7 @@ Tính số tiền hoàn. _(Calculate Refund (202309))_
 
 <details><summary>Ghi chú kỹ thuật (trích OpenAPI)</summary>
 
-Pure read: refund_subtotal = sum of what was paid per free unit; shipping refunded for CANCEL or the whole order; tax 0 (VN). Amounts are strings.
+Pure read: refund_subtotal = sum of what was paid per free unit; shipping refunded for CANCEL only (returns never refund it); tax 0 (VN). Amounts are strings.
 
 </details>
 

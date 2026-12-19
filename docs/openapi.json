@@ -8804,7 +8804,7 @@
           "TikTok Aftersale"
         ],
         "summary": "Calculate Refund (202309)",
-        "description": "Pure read: refund_subtotal = sum of what was paid per free unit; shipping refunded for CANCEL or the whole order; tax 0 (VN). Amounts are strings.\n\nHandler: `AftersaleController.calculateRefund`.\n\nRequired scope (simulator placeholder): `sim.aftersale.read`.",
+        "description": "Pure read: refund_subtotal = sum of what was paid per free unit; shipping refunded for CANCEL only (returns never refund it); tax 0 (VN). Amounts are strings.\n\nHandler: `AftersaleController.calculateRefund`.\n\nRequired scope (simulator placeholder): `sim.aftersale.read`.",
         "operationId": "AftersaleController_calculateRefund",
         "security": [
           {

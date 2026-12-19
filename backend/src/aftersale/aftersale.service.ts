@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Inject, Injectable, NotFoundExc
 import { Prisma } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import { BusinessClock } from '../clock/clock';
+import { distribute } from '../common/distribute';
 import { APP_CONFIG, AppConfig } from '../config/config';
 import { OrderRuleError, OrdersService, TransitionContext } from '../orders/orders.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -261,7 +262,7 @@ export class AftersaleService implements OnModuleInit {
     }
   }
 
-  /** Calculate Refund (OAS CalculateRefund): a pure read using the same numbers a request would store. */
+  /** Calculate Refund (OAS CalculateRefund): a pure read using the same numbers a request would store (shipping is refunded by a cancellation only). */
   async calculateRefund(shopId: string, orderExternalId: string, input: { requestType: string; lineIds?: string[]; items?: { skuId: string; quantity: number }[] }) {
     const order = await this.prisma.order.findFirst({ where: { shopId, externalId: orderExternalId }, include: { lines: { orderBy: { externalId: 'asc' }, include: { aftersaleLines: { where: { active: true } } } } } });
     if (!order) throw new NotFoundException('Unknown order');
@@ -283,8 +284,7 @@ export class AftersaleService implements OnModuleInit {
       }
     }
     const subtotal = chosen.reduce((n, l) => n + unitPaid(l), 0);
-    const wholeOrder = chosen.length === order.lines.length;
-    const shipping = input.requestType === 'CANCEL' || wholeOrder ? Math.max(0, order.originalShippingFee - order.shippingFeeDiscount) : 0;
+    const shipping = input.requestType === 'CANCEL' ? Math.max(0, order.originalShippingFee - order.shippingFeeDiscount) : 0;
     return { currency: order.currency, refund_subtotal: String(subtotal), refund_shipping_fee: String(shipping), refund_tax: '0', refund_total: String(subtotal + shipping) };
   }
 
@@ -525,6 +525,8 @@ export class AftersaleService implements OnModuleInit {
     },
   ) {
     const id = randomUUID();
+    // a partial refund_total (or the 0 of an unpaid cancel) is spread over the units, so the lines always add up to the request
+    const shares = distribute(a.refundSubtotal, a.lines.map(unitPaid));
     await tx.aftersaleRequest.create({
       data: {
         id,
@@ -544,7 +546,7 @@ export class AftersaleService implements OnModuleInit {
         refundTotal: a.refundSubtotal + a.refundShipping,
         createdAt: a.now,
         updatedAt: a.now,
-        lines: { create: a.lines.map((l) => ({ id: randomUUID(), orderLineId: l.id, externalId: numericId('5791', `aline:${id}:${l.id}`), refundSubtotal: unitPaid(l), active: true })) },
+        lines: { create: a.lines.map((l, i) => ({ id: randomUUID(), orderLineId: l.id, externalId: numericId('5791', `aline:${id}:${l.id}`), refundSubtotal: shares[i], active: true })) },
       },
     });
     return { id, kind: a.kind };
