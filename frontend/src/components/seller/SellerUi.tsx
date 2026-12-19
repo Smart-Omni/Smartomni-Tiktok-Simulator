@@ -18,7 +18,7 @@ export function SellerCard({ children, className, label }: { children: ReactNode
 export function Loaded<T>({ result, what, children }: { result: AsyncResult<T>; what: string; children: (data: T) => ReactNode }) {
   if (result.loading && result.data === undefined) {
     return (
-      <div className="flex flex-col gap-2 p-4" role="status" aria-label={`Loading ${what}`}>
+      <div className="flex flex-col gap-2 p-4" role="status" aria-label={`Đang tải ${what}`}>
         {[0, 1, 2].map((i) => <Skeleton key={i} className="h-14" />)}
       </div>
     );
@@ -29,10 +29,10 @@ export function Loaded<T>({ result, what, children }: { result: AsyncResult<T>; 
         <Alert variant="destructive">
           <AlertDescription>
             <p>
-              Could not load {what}: {result.error.message}
+              Không tải được {what}: {result.error.message}
             </p>
             <Button variant="outline" size="sm" className="mt-1" onClick={result.reload}>
-              Try again
+              Thử lại
             </Button>
           </AlertDescription>
         </Alert>
@@ -46,5 +46,3 @@ export function Loaded<T>({ result, what, children }: { result: AsyncResult<T>; 
 export function NativeSelect({ className, ...props }: ComponentProps<'select'>) {
   return <select className={cn('h-8 rounded-md border border-input bg-white px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/40', className)} {...props} />;
 }
-
-export const humanize = (s: string) => s.charAt(0) + s.slice(1).toLowerCase().replace(/_/g, ' ');

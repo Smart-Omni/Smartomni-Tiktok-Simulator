@@ -3,7 +3,8 @@ import { FlaskConical } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { ORDER_NEXT, orderStatusLabel } from '@/lib/orderNext';
+import { labelOf } from '@/lib/labels';
+import { ORDER_NEXT } from '@/lib/orderNext';
 import { transitionOrder } from '@/pages/console/adminEndpoints';
 
 /**
@@ -18,11 +19,11 @@ export function ForceStatusMenu({ shopId, orderId, status, onChanged, className 
     setBusy(true);
     try {
       const r = await transitionOrder(shopId, orderId, to);
-      if (r.transitioned) toast.success(`${orderId}: ${orderStatusLabel(r.from)} → ${orderStatusLabel(r.status)}`);
-      else toast.info(`${orderId} stays ${orderStatusLabel(r.status)}`);
+      if (r.transitioned) toast.success(`${orderId}: ${labelOf(r.from)} → ${labelOf(r.status)}`);
+      else toast.info(`${orderId} giữ nguyên trạng thái ${labelOf(r.status)}`);
       onChanged();
     } catch (e) {
-      toast.error(`Refused: ${(e as Error).message}`);
+      toast.error(`Bị từ chối: ${(e as Error).message}`);
     } finally {
       setBusy(false);
     }
@@ -30,15 +31,15 @@ export function ForceStatusMenu({ shopId, orderId, status, onChanged, className 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button type="button" size="sm" variant="outline" disabled={busy} className={className ?? 'seller-test-button'} aria-label={`Force status of ${orderId}`}>
-          <FlaskConical aria-hidden="true" />Force status
+        <Button type="button" size="sm" variant="outline" disabled={busy} className={className ?? 'seller-test-button'} aria-label={`Ép trạng thái của ${orderId}`}>
+          <FlaskConical aria-hidden="true" />Ép trạng thái
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="theme-seller min-w-48">
-        <DropdownMenuLabel className="text-xs">TEST · simulator state machine</DropdownMenuLabel>
-        <DropdownMenuItem onSelect={() => void go()}>Next step</DropdownMenuItem>
+        <DropdownMenuLabel className="text-xs">TEST · máy trạng thái của simulator</DropdownMenuLabel>
+        <DropdownMenuItem onSelect={() => void go()}>Bước tiếp theo</DropdownMenuItem>
         <DropdownMenuSeparator />
-        {next.map((to) => <DropdownMenuItem key={to} onSelect={() => void go(to)}>{to === 'CANCELLED' ? 'Cancel order' : orderStatusLabel(to)}</DropdownMenuItem>)}
+        {next.map((to) => <DropdownMenuItem key={to} onSelect={() => void go(to)}>{to === 'CANCELLED' ? 'Hủy đơn hàng' : labelOf(to)}</DropdownMenuItem>)}
       </DropdownMenuContent>
     </DropdownMenu>
   );

@@ -21,14 +21,14 @@ export function ArbitrationPanel({ shopId, initialRef = '' }: { shopId: string; 
   return (
     <div className="admin-arbitration-layout">
       <form onSubmit={submit} className="admin-surface admin-form">
-        <label>Aftersale request ID<input required value={ref} disabled={busy} onChange={(e) => { setRef(e.target.value); setResult(undefined); }} placeholder="Request ID from Returns & refunds" /></label>
-        <label>Target arbitration status<select value={decision} disabled={busy} onChange={(e) => setDecision(e.target.value as ArbitrationDecision)}><option value="IN_ARBITRATION">Open dispute — IN_ARBITRATION</option><option value="ARBITRATION_WIN">Resolve — ARBITRATION_WIN</option><option value="ARBITRATION_LOSS">Resolve — ARBITRATION_LOSS</option></select></label>
-        <label>Operator note <span className="muted">Optional · up to 300 characters</span><textarea maxLength={300} value={note} disabled={busy} onChange={(e) => setNote(e.target.value)} /></label>
-        <button data-tone={statusTone(decision)} type="submit" disabled={!ref.trim() || busy}>{busy ? 'Applying decision…' : 'Apply arbitration decision'}</button>
+        <label>Mã yêu cầu hoàn/hủy<input required value={ref} disabled={busy} onChange={(e) => { setRef(e.target.value); setResult(undefined); }} placeholder="Mã yêu cầu ở mục Trả hàng & hoàn tiền" /></label>
+        <label>Trạng thái phân xử<select value={decision} disabled={busy} onChange={(e) => setDecision(e.target.value as ArbitrationDecision)}><option value="IN_ARBITRATION">Mở khiếu nại — IN_ARBITRATION</option><option value="ARBITRATION_WIN">Kết luận — ARBITRATION_WIN</option><option value="ARBITRATION_LOSS">Kết luận — ARBITRATION_LOSS</option></select></label>
+        <label>Ghi chú của nhân viên vận hành <span className="muted">Không bắt buộc · tối đa 300 ký tự</span><textarea maxLength={300} value={note} disabled={busy} onChange={(e) => setNote(e.target.value)} /></label>
+        <button data-tone={statusTone(decision)} type="submit" disabled={!ref.trim() || busy}>{busy ? 'Đang áp dụng…' : 'Áp dụng kết quả phân xử'}</button>
         {error && <div className="state state-error" role="alert">{error}</div>}
-        {result && <div className="state state-empty" role="status"><div><strong>{result.changed ? 'Decision applied' : 'Already in this state'}</strong><p>Request {result.id}</p><span className="pill" data-tone={statusTone(result.arbitration_status)}>{result.arbitration_status}</span></div></div>}
+        {result && <div className="state state-empty" role="status"><div><strong>{result.changed ? 'Đã áp dụng kết quả' : 'Đã ở trạng thái này'}</strong><p>Yêu cầu {result.id}</p><span className="pill" data-tone={statusTone(result.arbitration_status)}>{result.arbitration_status}</span></div></div>}
       </form>
-      <aside className="admin-callout"><Scale size={20} /><div><strong>Dispute lifecycle</strong><ol><li>NO_ARBITRATION</li><li>IN_ARBITRATION</li><li>ARBITRATION_WIN or ARBITRATION_LOSS</li></ol></div></aside>
+      <aside className="admin-callout"><Scale size={20} /><div><strong>Vòng đời khiếu nại</strong><ol><li>NO_ARBITRATION</li><li>IN_ARBITRATION</li><li>ARBITRATION_WIN hoặc ARBITRATION_LOSS</li></ol></div></aside>
     </div>
   );
 }

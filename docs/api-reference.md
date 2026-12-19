@@ -1948,7 +1948,7 @@ Tính số tiền hoàn. _(Calculate Refund (202309))_
 
 <details><summary>Ghi chú kỹ thuật (trích OpenAPI)</summary>
 
-Pure read: refund_subtotal = sum of what was paid per free unit; shipping refunded for CANCEL or the whole order; tax 0 (VN). Amounts are strings.
+Pure read: refund_subtotal = sum of what was paid per free unit; shipping refunded for CANCEL only (returns never refund it); tax 0 (VN). Amounts are strings.
 
 </details>
 
@@ -4013,23 +4013,9 @@ Buyer: khiếu nại (mở tranh chấp). _(Buyer Dispute Trigger)_
 **Phản hồi**:
 
 - `200`: Dispute raised result
-
-#### `POST /demo/shops/{shopId}/aftersale/{id}/arbitrate`
-
-Phân xử tranh chấp (gọi bằng phiên demo, không phải token admin). _(Admin / Operator Arbitrate Trigger)_
-
-- Xác thực: Header `x-demo-session`
-
-**Tham số**:
-
-| Tên | Vị trí | Bắt buộc | Kiểu | Mô tả |
-|---|---|---|---|---|
-| `shopId` | path | có | string | Shop ID |
-| `id` | path | có | string | Aftersale request ID |
-
-**Phản hồi**:
-
-- `200`: Arbitration result
+- `400`: Code `dispute_not_allowed`: the request was withdrawn or already refunded. Code `invalid_arbitration_transition`: the dispute was already ruled on.
+- `403`: Not a buyer session.
+- `404`: Unknown request, or it belongs to another buyer.
 
 ### 8.6. Chat
 
@@ -5251,6 +5237,32 @@ Lịch sử trạng thái của một yêu cầu hậu mãi. _(Status history of
 <details><summary>Ghi chú kỹ thuật (trích OpenAPI)</summary>
 
 Looks up the request by row id or external id (pass `shopId` when the external id could exist in several shops) and returns its transition records oldest first.
+
+</details>
+
+#### `POST /test-admin/aftersale/{ref}/ship-back`
+
+Gửi trả hàng thay buyer cho yêu cầu đã được duyệt. _(Ship an approved return back for the buyer)_
+
+- Xác thực: Header `x-test-admin-token`
+
+**Tham số**:
+
+| Tên | Vị trí | Bắt buộc | Kiểu | Mô tả |
+|---|---|---|---|---|
+| `ref` | path | có | string | Aftersale row id or external id |
+| `shopId` | query |  | string | Internal shop id (UUID, the `id` returned by GET /test-admin/shops). |
+
+**Phản hồi**:
+
+- `201`: Resulting request (201 Created): `id`, `status`, `returnTrackingNumber`.
+- `400`: Id ambiguous across shops, or Business rule violated. Code `invalid_decision`: the request is not in AWAITING_BUYER_SHIP.
+- `401`: Missing or invalid `x-test-admin-token` header (`Missing or invalid x-test-admin-token`).
+- `404`: Unknown aftersale request.
+
+<details><summary>Ghi chú kỹ thuật (trích OpenAPI)</summary>
+
+Stands in for the buyer: moves a RETURN_AND_REFUND request from AWAITING_BUYER_SHIP to BUYER_SHIPPED_ITEM, sets a simulated tracking number, writes an OPERATOR record and emits the return webhooks, like the buyer's own ship-back. A request that is already BUYER_SHIPPED_ITEM is returned as is (idempotent). From any other status, or for a cancellation, it is refused with 400 `invalid_decision`. No body.
 
 </details>
 

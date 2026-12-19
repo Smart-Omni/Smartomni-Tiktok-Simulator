@@ -34,53 +34,53 @@ test.afterAll(async ({ baseURL }) => {
   await api.dispose();
 });
 
-const card = (page: Page, orderId: string) => page.getByRole('article', { name: `Order ${orderId}` });
-const requestRows = (page: Page, orderId: string) => page.getByRole('row', { name: /^Request / }).filter({ hasText: orderId });
+const card = (page: Page, orderId: string) => page.getByRole('article', { name: `Đơn hàng ${orderId}` });
+const requestRows = (page: Page, orderId: string) => page.getByRole('row', { name: /^Yêu cầu / }).filter({ hasText: orderId });
 
 /** Opens "Request return" on the order card, picks the (only) item and `units`, Refund only, first reason, and submits. */
 async function requestReturn(page: Page, orderId: string, units: number) {
-  await card(page, orderId).getByRole('button', { name: 'Request return' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Request return' });
-  await dialog.getByRole('checkbox', { name: /^Return / }).click();
-  for (let i = 1; i < units; i++) await dialog.getByRole('button', { name: 'Increase quantity' }).click();
-  await dialog.getByRole('radio', { name: 'Refund only' }).click();
-  await dialog.getByRole('radiogroup', { name: 'Reason' }).getByRole('radio').first().click();
-  await dialog.getByRole('button', { name: 'Submit request' }).click();
+  await card(page, orderId).getByRole('button', { name: 'Yêu cầu trả hàng', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Yêu cầu trả hàng' });
+  await dialog.getByRole('checkbox', { name: /^Trả / }).click();
+  for (let i = 1; i < units; i++) await dialog.getByRole('button', { name: 'Tăng số lượng' }).click();
+  await dialog.getByRole('radio', { name: 'Chỉ hoàn tiền' }).click();
+  await dialog.getByRole('radiogroup', { name: 'Lý do' }).getByRole('radio').first().click();
+  await dialog.getByRole('button', { name: 'Gửi yêu cầu' }).click();
   return dialog;
 }
 
 test('buyer requests a partial return (1 of 2 units); seller approves; the order stays DELIVERED and the other unit is still returnable', async ({ page }) => {
   await signInAs(page, 'BUYER', BUYER_A, '/account/orders');
   // the units stepper stops at the 2 units bought
-  await card(page, deliveredOrder).getByRole('button', { name: 'Request return' }).click();
-  const probe = page.getByRole('dialog', { name: 'Request return' });
-  await probe.getByRole('checkbox', { name: /^Return / }).click();
-  await probe.getByRole('button', { name: 'Increase quantity' }).click();
-  await expect(probe.getByRole('button', { name: 'Increase quantity' })).toBeDisabled();
-  await probe.getByRole('button', { name: 'Cancel' }).click();
+  await card(page, deliveredOrder).getByRole('button', { name: 'Yêu cầu trả hàng', exact: true }).click();
+  const probe = page.getByRole('dialog', { name: 'Yêu cầu trả hàng' });
+  await probe.getByRole('checkbox', { name: /^Trả / }).click();
+  await probe.getByRole('button', { name: 'Tăng số lượng' }).click();
+  await expect(probe.getByRole('button', { name: 'Tăng số lượng' })).toBeDisabled();
+  await probe.getByRole('button', { name: 'Hủy' }).click();
 
   const dialog = await requestReturn(page, deliveredOrder, 1);
   await expect(dialog).toHaveCount(0);
   // the new order card lists returns in its own "Return requests" section with a buyer-facing status label
-  await expect(card(page, deliveredOrder).getByRole('region', { name: 'Return requests' })).toContainText('Awaiting seller review');
+  await expect(card(page, deliveredOrder).getByRole('region', { name: 'Yêu cầu trả hàng' })).toContainText('Chờ người bán duyệt');
   await shot(page, 'phase07b-buyer-requested');
 
   await signInAs(page, 'SELLER', SELLER_A, '/seller-center/returns?status=open');
   const sellerRow = requestRows(page, deliveredOrder);
   await expect(sellerRow.getByText('1× ')).toBeVisible();
-  await sellerRow.getByRole('button', { name: 'Approve' }).click();
+  await sellerRow.getByRole('button', { name: 'Duyệt' }).click();
   await expect(sellerRow).toHaveCount(0); // decided: no longer open
   await page.goto('/seller-center/returns?status=all');
   const decided = requestRows(page, deliveredOrder);
   await expect(decided).toHaveCount(1);
-  await expect(decided).not.toContainText(/pending/i);
-  await expect(decided).not.toContainText(/returned/i);
+  await expect(decided).not.toContainText(/Chờ người bán duyệt/i);
+  await expect(decided).not.toContainText(/đã trả hàng/i);
   await shot(page, 'phase07b-seller-approved');
 
   // order status is unchanged: DELIVERED (the OAS has no RETURNED order status)
   await page.goto('/account/orders');
-  await expect(card(page, deliveredOrder).getByText('Delivered', { exact: true })).toBeVisible();
-  await expect(page.getByText(/returned/i)).toHaveCount(0);
+  await expect(card(page, deliveredOrder).getByText('Đã giao', { exact: true })).toBeVisible();
+  await expect(page.getByText(/đã trả hàng/i)).toHaveCount(0);
 
   // the remaining unit is still offered: a 2nd request for 1 unit is accepted
   const second = await requestReturn(page, deliveredOrder, 1);
@@ -102,20 +102,20 @@ test('a unit cannot be requested twice: a third request for the same order/item 
 
 test('a buyer cancellation request on a paid AWAITING_SHIPMENT order is approved by the seller and the order becomes CANCELLED', async ({ page }) => {
   await signInAs(page, 'BUYER', BUYER_A, '/account/orders');
-  await expect(card(page, cancelOrder).getByText('To ship', { exact: true })).toBeVisible();
-  await card(page, cancelOrder).getByRole('button', { name: 'Cancel' }).click();
-  await page.getByRole('dialog', { name: 'Request cancellation' }).getByRole('button', { name: 'Send request' }).click();
-  await expect(card(page, cancelOrder)).toContainText('Cancellation requested, waiting for the seller.');
+  await expect(card(page, cancelOrder).getByText('Chờ giao hàng', { exact: true })).toBeVisible();
+  await card(page, cancelOrder).getByRole('button', { name: 'Hủy' }).click();
+  await page.getByRole('dialog', { name: 'Yêu cầu hủy đơn' }).getByRole('button', { name: 'Gửi yêu cầu' }).click();
+  await expect(card(page, cancelOrder)).toContainText('Đã yêu cầu hủy, đang chờ người bán.');
 
   await signInAs(page, 'SELLER', SELLER_A, '/seller-center/returns?status=open');
   const row = requestRows(page, cancelOrder);
-  await expect(row).toContainText('Cancellation request pending');
+  await expect(row).toContainText('Chờ duyệt hủy');
   await shot(page, 'phase07b-cancel-pending');
-  await row.getByRole('button', { name: 'Approve' }).click();
+  await row.getByRole('button', { name: 'Duyệt' }).click();
   await expect(row).toHaveCount(0);
 
   await page.goto('/account/orders');
-  await expect(card(page, cancelOrder).getByText('Cancelled', { exact: true })).toBeVisible();
+  await expect(card(page, cancelOrder).getByText('Đã hủy', { exact: true })).toBeVisible();
   await shot(page, 'phase07b-cancelled');
 });
 

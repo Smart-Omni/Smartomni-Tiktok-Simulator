@@ -28,19 +28,19 @@ export function ClockPanel() {
     <AsyncState {...clock} onRetry={clock.reload}>
       {(c) => (
         <div className="card admin-clock-card">
-          <p>Now: <code>{c.now}</code> {c.frozen ? <span className="pill warn">frozen</span> : null}</p>
-          <p className="muted">System time: {c.systemNow}</p>
+          <p>Hiện tại: <code>{c.now}</code> {c.frozen ? <span className="pill warn">đang dừng</span> : null}</p>
+          <p className="muted">Giờ hệ thống: {c.systemNow}</p>
           {msg ? <div className="state state-error" role="alert">{msg}</div> : null}
           <div className="row-wrap">
-            {[['+1 hour', 3_600_000], ['+1 day', 86_400_000], ['+7 days', 604_800_000]].map(([label, ms]) => (
+            {[['+1 giờ', 3_600_000], ['+1 ngày', 86_400_000], ['+7 ngày', 604_800_000]].map(([label, ms]) => (
               <button key={String(label)} onClick={() => put({ advanceMs: ms })}>{label}</button>
             ))}
-            <button onClick={() => put({ reset: true })}>Reset to real time</button>
+            <button onClick={() => put({ reset: true })}>Về giờ thực</button>
           </div>
           <div className="admin-log-filters admin-clock-form">
-            <label>Set to <input type="datetime-local" value={target} onChange={(e) => setTarget(e.target.value)} /></label>
-            <label className="admin-check"><input type="checkbox" checked={freeze} onChange={(e) => setFreeze(e.target.checked)} /> freeze</label>
-            <button className="admin-primary" disabled={!target} onClick={() => put({ setTo: new Date(target).toISOString(), freeze })}>Apply</button>
+            <label>Đặt thành <input type="datetime-local" value={target} onChange={(e) => setTarget(e.target.value)} /></label>
+            <label className="admin-check"><input type="checkbox" checked={freeze} onChange={(e) => setFreeze(e.target.checked)} /> dừng đồng hồ</label>
+            <button className="admin-primary" disabled={!target} onClick={() => put({ setTo: new Date(target).toISOString(), freeze })}>Áp dụng</button>
           </div>
         </div>
       )}

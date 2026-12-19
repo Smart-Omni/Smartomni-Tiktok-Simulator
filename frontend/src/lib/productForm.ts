@@ -104,25 +104,25 @@ const positive = (v: string) => v.trim() !== '' && Number.isFinite(Number(v)) &&
 
 export function validateProductForm(f: ProductFormState, leaf: boolean, attributes: CategoryAttribute[], rules: CategoryRules | undefined): FormErrors {
   const e: FormErrors = {};
-  if (!f.title.trim()) e.title = 'Enter a product title';
-  else if (f.title.trim().length > 500) e.title = 'The title can have at most 500 characters';
-  if (f.description.length > 10000) e.description = 'Description can have at most 10,000 characters.';
-  if (f.pendingImages > 0) e.images = 'Wait for the images to finish uploading (or remove the failed ones)';
-  else if (f.imageUris.length === 0) e.images = 'Add at least one image';
-  else if (f.imageUris.length > MAX_IMAGES) e.images = `At most ${MAX_IMAGES} images`;
-  if (!f.categoryId) e.category = 'Choose a category';
-  else if (!leaf) e.category = 'Choose a category down to the last level';
+  if (!f.title.trim()) e.title = 'Nhập tên sản phẩm';
+  else if (f.title.trim().length > 500) e.title = 'Tên sản phẩm tối đa 500 ký tự';
+  if (f.description.length > 10000) e.description = 'Mô tả tối đa 10.000 ký tự.';
+  if (f.pendingImages > 0) e.images = 'Chờ ảnh tải lên xong (hoặc gỡ ảnh bị lỗi)';
+  else if (f.imageUris.length === 0) e.images = 'Thêm ít nhất một ảnh';
+  else if (f.imageUris.length > MAX_IMAGES) e.images = `Tối đa ${MAX_IMAGES} ảnh`;
+  if (!f.categoryId) e.category = 'Chọn danh mục';
+  else if (!leaf) e.category = 'Chọn danh mục đến cấp cuối cùng';
   for (const a of attributes) {
     const values = f.attributes[a.id] ?? [];
-    if (a.isRequired && !values.length) e[`attr:${a.id}`] = `${a.name} is required`;
-    else if (values.length > 50 || (!a.isMultipleSelection && values.length > 1)) e[`attr:${a.id}`] = `${a.name}: too many values.`;
-    else if (values.some((v) => !v.trim() || v.trim().length > 200)) e[`attr:${a.id}`] = `${a.name}: each value must contain 1–200 characters.`;
+    if (a.isRequired && !values.length) e[`attr:${a.id}`] = `${a.name} là bắt buộc`;
+    else if (values.length > 50 || (!a.isMultipleSelection && values.length > 1)) e[`attr:${a.id}`] = `${a.name}: quá nhiều giá trị.`;
+    else if (values.some((v) => !v.trim() || v.trim().length > 200)) e[`attr:${a.id}`] = `${a.name}: mỗi giá trị phải có 1–200 ký tự.`;
   }
-  if (f.weightKg.trim() !== '' && !positive(f.weightKg)) e.weight = 'Weight must be greater than 0 and at most 1,000,000.';
+  if (f.weightKg.trim() !== '' && !positive(f.weightKg)) e.weight = 'Khối lượng phải lớn hơn 0 và không quá 1.000.000.';
   const dims = [f.length, f.width, f.height];
   const anyDim = dims.some((d) => d.trim() !== '');
   if ((anyDim || rules?.packageDimensionsRequired) && !dims.every(positive)) {
-    e.dimensions = rules?.packageDimensionsRequired ? 'This category requires valid package length, width and height (0–1,000,000, excluding 0).' : 'Length, width and height must all be positive numbers no greater than 1,000,000.';
+    e.dimensions = rules?.packageDimensionsRequired ? 'Danh mục này bắt buộc có chiều dài, rộng và cao hợp lệ (lớn hơn 0, không quá 1.000.000).' : 'Chiều dài, rộng và cao đều phải là số dương không quá 1.000.000.';
   }
   return e;
 }
@@ -143,8 +143,8 @@ export function listingBody(f: ProductFormState, attributes: CategoryAttribute[]
 
 /** Client-side pre-check of a picked file (the server checks the bytes again). */
 export function imageFileProblem(file: File): string | undefined {
-  if (!IMAGE_TYPES.includes(file.type)) return `${file.name}: only JPEG, PNG or WebP images`;
-  if (file.size > MAX_IMAGE_MB * 1024 * 1024) return `${file.name}: larger than ${MAX_IMAGE_MB} MB`;
+  if (!IMAGE_TYPES.includes(file.type)) return `${file.name}: chỉ nhận ảnh JPEG, PNG hoặc WebP`;
+  if (file.size > MAX_IMAGE_MB * 1024 * 1024) return `${file.name}: lớn hơn ${MAX_IMAGE_MB} MB`;
   return undefined;
 }
 

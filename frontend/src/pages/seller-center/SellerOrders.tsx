@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { labelOf } from '@/lib/labels';
 import { useAuth } from '@/lib/auth';
 import { getFulfillment, listOrders } from '@/lib/endpoints';
 import { shopPrice } from '@/lib/format';
@@ -34,18 +35,18 @@ function OrderRow({ seller, order, onChanged }: { seller: DemoSession; order: Or
   const pkg = f.data?.package ?? null;
   const [first, ...rest] = order.items;
   return (
-    <TableRow aria-label={`Order ${order.id}`} className="align-top">
+    <TableRow aria-label={`Đơn hàng ${order.id}`} className="align-top">
       <TableCell className="max-w-[320px] whitespace-normal py-3 pl-4">
         <div className="flex flex-col gap-1">
           <span className="line-clamp-1 font-medium">
             {first ? `${first.productName} · ${first.skuName} × ${first.quantity}` : '—'}
-            {rest.length ? <span className="text-muted-foreground"> +{rest.length} more</span> : null}
+            {rest.length ? <span className="text-muted-foreground"> +{rest.length} sản phẩm khác</span> : null}
           </span>
           <Link to={`/seller-center/orders/${encodeURIComponent(order.id)}`} className="w-fit font-mono text-xs text-teal hover:underline">
             {order.id}
           </Link>
           <span className="text-xs text-muted-foreground">
-            {order.buyer.name} · {new Date(order.createdAt).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' })}
+            {order.buyer.name} · {new Date(order.createdAt).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })}
           </span>
         </div>
       </TableCell>
@@ -60,7 +61,7 @@ function OrderRow({ seller, order, onChanged }: { seller: DemoSession; order: Or
           <Skeleton className="h-4 w-24" />
         ) : pkg ? (
           <div className="flex flex-col gap-0.5">
-            <span>{pkg.status.charAt(0) + pkg.status.slice(1).toLowerCase().replace(/_/g, ' ')}</span>
+            <span>{labelOf(pkg.status)}</span>
             {pkg.trackingNumber ? <span className="font-mono text-muted-foreground">{pkg.trackingNumber}</span> : null}
           </div>
         ) : (
@@ -100,12 +101,12 @@ function Orders({ seller }: { seller: DemoSession }) {
     <div className="flex flex-col gap-4">
       <TestToolbar>
         <TestToolsButton
-          title="Order test tools"
-          description="Create test orders for this shop. Use Force status on an order to move it through the simulator state machine."
+          title="Công cụ test đơn hàng"
+          description="Tạo đơn test cho shop này. Dùng Ép trạng thái trên một đơn để chuyển đơn qua máy trạng thái của simulator."
           onClose={orders.reload}
           tabs={[
-            { label: 'Create test orders', scope: 'shop', render: () => <SandboxPanel shopId={seller.shopId} /> },
-            { label: 'Loyalty orders', scope: 'shop', render: () => <LoyaltyOrdersForm shopId={seller.shopId} /> },
+            { label: 'Tạo đơn test', scope: 'shop', render: () => <SandboxPanel shopId={seller.shopId} /> },
+            { label: 'Đơn loyalty', scope: 'shop', render: () => <LoyaltyOrdersForm shopId={seller.shopId} /> },
           ]}
         />
       </TestToolbar>
@@ -126,39 +127,39 @@ function Orders({ seller }: { seller: DemoSession }) {
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Order ID / Buyer name"
-              aria-label="Filter by order ID or buyer name"
+              placeholder="Mã đơn / Tên người mua"
+              aria-label="Lọc theo mã đơn hoặc tên người mua"
               className="h-full w-full bg-transparent text-sm outline-none placeholder:text-muted-2"
             />
           </label>
         </div>
 
         {orders.loading && !orders.data ? (
-          <div className="flex flex-col gap-2 p-4 pt-0" role="status" aria-label="Loading orders">
+          <div className="flex flex-col gap-2 p-4 pt-0" role="status" aria-label="Đang tải đơn hàng">
             {[0, 1, 2].map((i) => <Skeleton key={i} className="h-16" />)}
           </div>
         ) : orders.error && !orders.data ? (
           <div className="p-4 pt-0">
             <Alert variant="destructive">
               <AlertDescription>
-                <p>Could not load orders: {orders.error.message}</p>
+                <p>Không tải được đơn hàng: {orders.error.message}</p>
                 <Button variant="outline" size="sm" className="mt-1" onClick={orders.reload}>
-                  Try again
+                  Thử lại
                 </Button>
               </AlertDescription>
             </Alert>
           </div>
         ) : shown.length === 0 ? (
-          <p className="px-4 pb-10 pt-6 text-center text-sm text-muted-foreground">{q ? `No orders match “${q}”.` : 'No orders in this tab.'}</p>
+          <p className="px-4 pb-10 pt-6 text-center text-sm text-muted-foreground">{q ? `Không có đơn hàng phù hợp với “${q}”.` : 'Không có đơn hàng trong mục này.'}</p>
         ) : (
           <Table>
             <TableHeader>
               <TableRow className="bg-surface-2 hover:bg-surface-2">
-                <TableHead className="pl-4">Product</TableHead>
-                <TableHead>Total</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Package</TableHead>
-                <TableHead>Actions</TableHead>
+                <TableHead className="pl-4">Sản phẩm</TableHead>
+                <TableHead>Tổng cộng</TableHead>
+                <TableHead>Trạng thái</TableHead>
+                <TableHead>Kiện hàng</TableHead>
+                <TableHead>Thao tác</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

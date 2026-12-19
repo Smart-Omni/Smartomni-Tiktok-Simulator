@@ -22,7 +22,7 @@ function Location() {
 }
 
 const field = (label: string) => screen.getByLabelText(label) as HTMLInputElement;
-const typePassword = (value = '123') => fireEvent.change(field('Password'), { target: { value } });
+const typePassword = (value = '123') => fireEvent.change(field('Mật khẩu'), { target: { value } });
 
 const renderLogin = (path = '/login') =>
   render(
@@ -65,23 +65,23 @@ describe('LoginPage', () => {
 
   it('lists buyers with shop and city, and names the sign-in button after the selected account', async () => {
     renderLogin();
-    expect(await screen.findByRole('button', { name: 'Sign in as Trần Văn An' })).toBeTruthy();
-    expect(screen.getByText('Ho Chi Minh City')).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Đăng nhập với Trần Văn An' })).toBeTruthy();
+    expect(screen.getByText('TP. Hồ Chí Minh')).toBeTruthy();
     expect(screen.queryByText(/Demo Shop VN/)).toBeNull();
   });
 
   it('renames the button when switching to the Seller tab and picking another seller', async () => {
     renderLogin();
-    await screen.findByRole('button', { name: 'Sign in as Trần Văn An' });
-    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Seller' }));
-    expect(await screen.findByRole('button', { name: 'Sign in as Seller One' })).toBeTruthy();
+    await screen.findByRole('button', { name: 'Đăng nhập với Trần Văn An' });
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Người bán' }));
+    expect(await screen.findByRole('button', { name: 'Đăng nhập với Seller One' })).toBeTruthy();
     fireEvent.click(screen.getByRole('radio', { name: /Seller Two/ }));
-    expect(screen.getByRole('button', { name: 'Sign in as Seller Two' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Đăng nhập với Seller Two' })).toBeTruthy();
   });
 
   it('signs a seller in through POST /demo/sessions and opens Seller Center', async () => {
     renderLogin('/login?role=seller');
-    const button = (await screen.findByRole('button', { name: 'Sign in as Seller One' })) as HTMLButtonElement;
+    const button = (await screen.findByRole('button', { name: 'Đăng nhập với Seller One' })) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
     typePassword();
     fireEvent.click(button);
@@ -92,8 +92,8 @@ describe('LoginPage', () => {
 
   it('returns a buyer to ?next after signing in, with a banner naming where they go back to', async () => {
     renderLogin('/login?next=%2Fcart');
-    expect(screen.getByText(/You will return to/).textContent).toBe('Sign in to continue. You will return to your cart after signing in.');
-    const button = await screen.findByRole('button', { name: 'Sign in as Trần Văn An' });
+    expect(screen.getByText(/Bạn sẽ quay lại/).textContent).toBe('Đăng nhập để tiếp tục. Bạn sẽ quay lại giỏ hàng sau khi đăng nhập.');
+    const button = await screen.findByRole('button', { name: 'Đăng nhập với Trần Văn An' });
     typePassword();
     fireEvent.click(button);
     await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/cart'));
@@ -103,23 +103,23 @@ describe('LoginPage', () => {
   it('follows the picked account in the email field and shows the API error for a wrong password', async () => {
     vi.stubGlobal('fetch', vi.fn(async (url: string) => (url === '/demo/identities' ? json(ids) : json({ message: 'Wrong email or password' }, 401))));
     renderLogin('/login?role=seller');
-    await screen.findByRole('button', { name: 'Sign in as Seller One' });
+    await screen.findByRole('button', { name: 'Đăng nhập với Seller One' });
     fireEvent.change(field('Email'), { target: { value: 'someone@gmail.com' } });
-    expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Đăng nhập' })).toBeTruthy();
     fireEvent.click(screen.getByRole('radio', { name: /Seller Two/ }));
     expect(field('Email').value).toBe('sellertwo.ttsim@gmail.com');
     typePassword('nope');
-    fireEvent.click(screen.getByRole('button', { name: 'Sign in as Seller Two' }));
-    expect(await screen.findByText('Wrong email or password')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Đăng nhập với Seller Two' }));
+    expect(await screen.findByText('Sai email hoặc mật khẩu.')).toBeTruthy();
     expect(screen.getByTestId('location').textContent).toBe('/login?role=seller');
   });
 
   it('points to the Test Console when there are no accounts', async () => {
     ids = { sellers: [], buyers: [] };
     renderLogin();
-    const link = await screen.findByRole('link', { name: 'Open Test Console and run Seed' });
+    const link = await screen.findByRole('link', { name: 'Mở Test Console và chạy Seed' });
     expect(link.getAttribute('href')).toBe('/console');
-    expect((screen.getByRole('button', { name: 'Sign in' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'Đăng nhập' }) as HTMLButtonElement).disabled).toBe(true);
   });
 });
 
@@ -153,11 +153,11 @@ describe('preselected buyer', () => {
   it('is checked on the sign-in page', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => json(seedIds)));
     renderLogin('/login?next=%2Fproduct%2Fmock-4');
-    expect(await screen.findByRole('button', { name: 'Sign in as Hoàng Đức Long' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Đăng nhập với Hoàng Đức Long' })).toBeTruthy();
     expect(screen.getByRole('radio', { name: /Hoàng Đức Long/ }).getAttribute('aria-checked')).toBe('true');
     cleanup();
     renderLogin('/login');
-    expect(await screen.findByRole('button', { name: 'Sign in as Trần Văn An' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Đăng nhập với Trần Văn An' })).toBeTruthy();
     cleanup();
     vi.unstubAllGlobals();
   });

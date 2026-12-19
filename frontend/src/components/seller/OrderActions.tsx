@@ -6,11 +6,13 @@ import { NativeSelect } from '@/components/seller/SellerUi';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { cancelReasonLabel } from '@/lib/labels';
 import { advanceShipment, arrangeShipment, cancelOrder, getShippingLabel } from '@/lib/endpoints';
 import { advanceHint, sellerActionsFor, type SellerAction } from '@/lib/sellerOrders';
 import type { DemoSession, OrderStatus, ShippingDocumentType } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
+/** Sent to the API as they are; only the label is translated. */
 const CANCEL_REASONS = ['Out of stock', 'Buyer asked to cancel', 'Other'];
 
 function CancelDialog({ orderId, onClose, onConfirm }: { orderId: string; onClose: () => void; onConfirm: (reason: string) => Promise<void> }) {
@@ -21,19 +23,19 @@ function CancelDialog({ orderId, onClose, onConfirm }: { orderId: string; onClos
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="font-sans sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Cancel order</DialogTitle>
+          <DialogTitle>Hủy đơn hàng</DialogTitle>
           <DialogDescription>
-            Order <span className="font-mono">{orderId}</span> is cancelled and its stock released.
+            Đơn hàng <span className="font-mono">{orderId}</span> sẽ bị hủy và tồn kho được trả lại.
           </DialogDescription>
         </DialogHeader>
         <span id="seller-cancel-reason" className="text-sm font-semibold">
-          Reason
+          Lý do
         </span>
         <RadioGroup value={reason} onValueChange={setReason} aria-labelledby="seller-cancel-reason" className="gap-2">
           {CANCEL_REASONS.map((r) => (
             <Label key={r} className="flex cursor-pointer items-center gap-2.5 font-normal">
               <RadioGroupItem value={r} />
-              {r}
+              {cancelReasonLabel(r)}
             </Label>
           ))}
         </RadioGroup>
@@ -44,7 +46,7 @@ function CancelDialog({ orderId, onClose, onConfirm }: { orderId: string; onClos
         ) : null}
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Keep order
+            Giữ đơn hàng
           </Button>
           <Button
             variant="destructive"
@@ -60,7 +62,7 @@ function CancelDialog({ orderId, onClose, onConfirm }: { orderId: string; onClos
               }
             }}
           >
-            Cancel order
+            Hủy đơn hàng
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -110,7 +112,7 @@ export function OrderActions({
     try {
       const doc = await getShippingLabel(seller, orderId, documentType);
       if (tab) tab.location.href = doc.url;
-      else toast('Shipping document ready', { action: { label: 'Open PDF', onClick: () => window.open(doc.url, '_blank', 'noopener') } });
+      else toast('Chứng từ vận chuyển đã sẵn sàng', { action: { label: 'Mở PDF', onClick: () => window.open(doc.url, '_blank', 'noopener') } });
     } catch (e) {
       tab?.close();
       toast.error((e as Error).message);
@@ -123,21 +125,21 @@ export function OrderActions({
   return (
     <div className={cn('flex flex-wrap items-center gap-2', className)}>
       {actions.includes('arrange') ? (
-        <Button size="sm" disabled={busy !== null} onClick={() => run('arrange', () => arrangeShipment(seller, orderId), 'Shipment arranged')}>
-          Arrange shipment
+        <Button size="sm" disabled={busy !== null} onClick={() => run('arrange', () => arrangeShipment(seller, orderId), 'Đã sắp xếp vận chuyển')}>
+          Sắp xếp vận chuyển
         </Button>
       ) : null}
       {actions.includes('label') ? (
-        <div className="seller-document-actions"><NativeSelect aria-label={`Document type for ${orderId}`} value={documentType} disabled={busy !== null} onChange={(e) => setDocumentType(e.target.value as ShippingDocumentType)}><option value="SHIPPING_LABEL">Shipping label</option><option value="PACKING_SLIP">Packing slip</option><option value="SHIPPING_LABEL_AND_PACKING_SLIP">Label & packing slip</option></NativeSelect><Button size="sm" variant="outline" disabled={busy !== null} onClick={printLabel}>{documentType === 'SHIPPING_LABEL' ? 'Print label' : documentType === 'PACKING_SLIP' ? 'Print packing slip' : 'Print documents'}</Button></div>
+        <div className="seller-document-actions"><NativeSelect aria-label={`Loại chứng từ của ${orderId}`} value={documentType} disabled={busy !== null} onChange={(e) => setDocumentType(e.target.value as ShippingDocumentType)}><option value="SHIPPING_LABEL">Nhãn vận chuyển</option><option value="PACKING_SLIP">Phiếu đóng gói</option><option value="SHIPPING_LABEL_AND_PACKING_SLIP">Nhãn & phiếu đóng gói</option></NativeSelect><Button size="sm" variant="outline" disabled={busy !== null} onClick={printLabel}>{documentType === 'SHIPPING_LABEL' ? 'In nhãn' : documentType === 'PACKING_SLIP' ? 'In phiếu đóng gói' : 'In chứng từ'}</Button></div>
       ) : null}
       {actions.includes('advance') ? (
         <Button size="sm" variant="outline" title={advanceHint(status)} disabled={busy !== null} onClick={() => run('advance', () => advanceShipment(seller, orderId), advanceHint(status))}>
-          Simulate carrier
+          Giả lập vận chuyển
         </Button>
       ) : null}
       {actions.includes('cancel') ? (
         <Button size="sm" variant="ghost" className="text-muted-foreground hover:text-destructive" disabled={busy !== null} onClick={() => setCancelling(true)}>
-          Cancel order
+          Hủy đơn hàng
         </Button>
       ) : null}
       {cancelling ? (
@@ -146,7 +148,7 @@ export function OrderActions({
           onClose={() => setCancelling(false)}
           onConfirm={async (reason) => {
             await cancelOrder(seller, orderId, reason);
-            toast.success('Order cancelled');
+            toast.success('Đã hủy đơn hàng');
             setCancelling(false);
             onChanged();
           }}

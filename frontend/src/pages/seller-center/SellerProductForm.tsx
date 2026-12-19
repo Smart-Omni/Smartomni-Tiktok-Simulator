@@ -69,7 +69,7 @@ function ImagesField({ seller, slots, setSlots, error }: { seller: DemoSession; 
 
   const add = (files: File[]) => {
     const room = MAX_IMAGES - slots.length;
-    if (files.length > room) toast.error(`At most ${MAX_IMAGES} images; ${files.length - Math.max(room, 0)} not added`);
+    if (files.length > room) toast.error(`Tối đa ${MAX_IMAGES} ảnh; ${files.length - Math.max(room, 0)} ảnh chưa được thêm`);
     for (const file of files.slice(0, Math.max(room, 0))) {
       const key = nextKey();
       const problem = imageFileProblem(file);
@@ -94,25 +94,25 @@ function ImagesField({ seller, slots, setSlots, error }: { seller: DemoSession; 
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="seller-listing-images" role="list" aria-label="Product images">
+      <div className="seller-listing-images" role="list" aria-label="Ảnh sản phẩm">
         {slots.map((s, i) => (
-          <div key={s.key} role="listitem" aria-label={`Image ${i + 1}${i === 0 ? ' (main)' : ''}`} className={cn('relative flex size-28 flex-col overflow-hidden rounded-lg ring-1', s.status === 'error' ? 'ring-destructive' : 'ring-line-soft')}>
-            {s.src ? <img src={s.src} alt={`Product image ${i + 1}`} className="size-full object-cover" /> : <div className="size-full bg-surface" />}
-            {i === 0 && s.status !== 'error' ? <span className="absolute left-1 top-1 rounded bg-teal px-1.5 text-[10px] font-semibold text-white">Main</span> : null}
+          <div key={s.key} role="listitem" aria-label={`Ảnh ${i + 1}${i === 0 ? ' (chính)' : ''}`} className={cn('relative flex size-28 flex-col overflow-hidden rounded-lg ring-1', s.status === 'error' ? 'ring-destructive' : 'ring-line-soft')}>
+            {s.src ? <img src={s.src} alt={`Ảnh sản phẩm ${i + 1}`} className="size-full object-cover" /> : <div className="size-full bg-surface" />}
+            {i === 0 && s.status !== 'error' ? <span className="absolute left-1 top-1 rounded bg-teal px-1.5 text-[10px] font-semibold text-white">Chính</span> : null}
             {s.status === 'uploading' ? (
-              <div className="absolute inset-0 flex items-center justify-center bg-white/70" role="status" aria-label="Uploading">
+              <div className="absolute inset-0 flex items-center justify-center bg-white/70" role="status" aria-label="Đang tải lên">
                 <Loader2 className="size-5 animate-spin" />
               </div>
             ) : null}
-            {s.status === 'error' ? <div className="absolute inset-x-0 bottom-6 bg-destructive/90 px-1 text-[10px] text-white">Upload failed</div> : null}
+            {s.status === 'error' ? <div className="absolute inset-x-0 bottom-6 bg-destructive/90 px-1 text-[10px] text-white">Tải lên thất bại</div> : null}
             <div className="absolute inset-x-0 bottom-0 flex justify-between bg-black/40 text-white">
-              <button type="button" aria-label={`Move image ${i + 1} left`} disabled={i === 0} className="px-1 disabled:opacity-30" onClick={() => setSlots((x) => move(x, i, i - 1))}>
+              <button type="button" aria-label={`Chuyển ảnh ${i + 1} sang trái`} disabled={i === 0} className="px-1 disabled:opacity-30" onClick={() => setSlots((x) => move(x, i, i - 1))}>
                 <ChevronLeft className="size-4" />
               </button>
-              <button type="button" aria-label={`Remove image ${i + 1}`} className="px-1" onClick={() => setSlots((x) => x.filter((y) => y.key !== s.key))}>
+              <button type="button" aria-label={`Gỡ ảnh ${i + 1}`} className="px-1" onClick={() => setSlots((x) => x.filter((y) => y.key !== s.key))}>
                 <Trash2 className="size-4" />
               </button>
-              <button type="button" aria-label={`Move image ${i + 1} right`} disabled={i === slots.length - 1} className="px-1 disabled:opacity-30" onClick={() => setSlots((x) => move(x, i, i + 1))}>
+              <button type="button" aria-label={`Chuyển ảnh ${i + 1} sang phải`} disabled={i === slots.length - 1} className="px-1 disabled:opacity-30" onClick={() => setSlots((x) => move(x, i, i + 1))}>
                 <ChevronRight className="size-4" />
               </button>
             </div>
@@ -121,7 +121,7 @@ function ImagesField({ seller, slots, setSlots, error }: { seller: DemoSession; 
         {slots.length < MAX_IMAGES ? (
           <button
             type="button"
-            aria-label="Add images"
+            aria-label="Thêm ảnh"
             onClick={() => input.current?.click()}
             onDragOver={(e) => {
               e.preventDefault();
@@ -132,7 +132,7 @@ function ImagesField({ seller, slots, setSlots, error }: { seller: DemoSession; 
             className={cn('flex size-28 flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed text-xs text-muted-foreground', dragging ? 'border-teal bg-teal-soft' : 'border-line-soft')}
           >
             <ImagePlus className="size-5" />
-            Add images
+            Thêm ảnh
             <span>
               {slots.length}/{MAX_IMAGES}
             </span>
@@ -175,10 +175,10 @@ function CategoryField({ tree, value, onChange, error }: { tree: CategoryNode[];
 
   return (
     <div className="flex flex-col gap-3">
-      <Input aria-label="Search categories" placeholder="Search a category by name" value={search} onChange={(e) => setSearch(e.target.value)} className="max-w-md" />
+      <Input aria-label="Tìm danh mục" placeholder="Tìm danh mục theo tên" value={search} onChange={(e) => setSearch(e.target.value)} className="max-w-md" />
       {q ? (
-        <ul aria-label="Matching categories" className="max-h-56 max-w-xl overflow-y-auto rounded-md ring-1 ring-line-soft">
-          {matches.length === 0 ? <li className="px-3 py-2 text-sm text-muted-foreground">No category matches.</li> : null}
+        <ul aria-label="Danh mục phù hợp" className="max-h-56 max-w-xl overflow-y-auto rounded-md ring-1 ring-line-soft">
+          {matches.length === 0 ? <li className="px-3 py-2 text-sm text-muted-foreground">Không có danh mục phù hợp.</li> : null}
           {matches.map((m) => (
             <li key={m.id}>
               <button
@@ -199,12 +199,12 @@ function CategoryField({ tree, value, onChange, error }: { tree: CategoryNode[];
         {levels.map((nodes, depth) => (
           <NativeSelect
             key={depth}
-            aria-label={`Category level ${depth + 1}`}
+            aria-label={`Danh mục cấp ${depth + 1}`}
             value={path[depth]?.id ?? ''}
             onChange={(e) => onChange(e.target.value || (path[depth - 1]?.id ?? ''))}
             className="h-9 min-w-48"
           >
-            <option value="">Select…</option>
+            <option value="">Chọn…</option>
             {nodes.map((n) => (
               <option key={n.id} value={n.id}>
                 {n.name}
@@ -214,7 +214,7 @@ function CategoryField({ tree, value, onChange, error }: { tree: CategoryNode[];
           </NativeSelect>
         ))}
       </div>
-      {path.length ? <p className="text-sm">Selected: {path.map((n) => n.name).join(' > ')}</p> : null}
+      {path.length ? <p className="text-sm">Đã chọn: {path.map((n) => n.name).join(' > ')}</p> : null}
       <FieldError id="category-error" message={error} />
     </div>
   );
@@ -243,7 +243,7 @@ function AttributeInput({ attr, value, onChange }: { attr: CategoryAttribute; va
       <div className="flex flex-col gap-1">
         <Label htmlFor={id}>{label}</Label>
         <NativeSelect id={id} value={value[0] ?? ''} onChange={(e) => onChange(e.target.value ? [e.target.value] : [])} className="h-9">
-          <option value="">Select…</option>
+          <option value="">Chọn…</option>
           {attr.values.map((v) => (
             <option key={v.id} value={v.name}>
               {v.name}
@@ -260,7 +260,7 @@ function AttributeInput({ attr, value, onChange }: { attr: CategoryAttribute; va
       <Input
         id={id}
         list={listId}
-        placeholder={attr.isMultipleSelection ? 'Values separated by commas' : attr.values.length ? 'Pick or type a value' : 'Type a value'}
+        placeholder={attr.isMultipleSelection ? 'Các giá trị cách nhau bằng dấu phẩy' : attr.values.length ? 'Chọn hoặc nhập giá trị' : 'Nhập giá trị'}
         value={value.join(', ')}
         onChange={(e) => onChange(attr.isMultipleSelection ? splitValues(e.target.value) : e.target.value.trim() ? [e.target.value] : [])}
       />
@@ -321,7 +321,7 @@ function ProductForm({ seller, product, warehouses }: { seller: DemoSession; pro
         setRules(r);
         setAttrValues((v) => reconcileAttributes(v, a.attributes));
       },
-      (e: Error) => live && toast.error(`Could not load the category attributes: ${e.message}`),
+      (e: Error) => live && toast.error(`Không tải được thuộc tính của danh mục: ${e.message}`),
     );
     return () => {
       live = false;
@@ -356,10 +356,10 @@ function ProductForm({ seller, product, warehouses }: { seller: DemoSession; pro
     try {
       if (product) {
         await patchProduct(seller, product.id, { title: title.trim(), description, ...listing, ...(notForSale !== product.isNotForSale ? { isNotForSale: notForSale } : {}) });
-        toast.success('Product saved');
+        toast.success('Đã lưu sản phẩm');
       } else {
         await createProduct(seller, { title: title.trim(), description, ...listing, skus: variants.map(variantBody) });
-        toast.success('Product created');
+        toast.success('Đã tạo sản phẩm');
       }
       navigate('/seller-center/products');
     } catch (err) {
@@ -369,48 +369,48 @@ function ProductForm({ seller, product, warehouses }: { seller: DemoSession; pro
   };
 
   return (
-    <form onSubmit={submit} noValidate className="seller-listing-form" aria-label={editing ? 'Edit product' : 'New product'}>
+    <form onSubmit={submit} noValidate className="seller-listing-form" aria-label={editing ? 'Sửa sản phẩm' : 'Thêm sản phẩm'}>
       <div className="seller-listing-actions">
         {product ? <span className="font-mono text-xs text-muted-foreground">#{product.externalId}</span> : null}
         <div className="seller-listing-save">
-          <Button asChild type="button" variant="outline"><Link to="/seller-center/products">Cancel</Link></Button>
-          <Button type="submit" disabled={busy}>{busy ? <Loader2 className="animate-spin" /> : <Save size={14} />}{editing ? 'Save product' : 'Create product'}</Button>
+          <Button asChild type="button" variant="outline"><Link to="/seller-center/products">Hủy</Link></Button>
+          <Button type="submit" disabled={busy}>{busy ? <Loader2 className="animate-spin" /> : <Save size={14} />}{editing ? 'Lưu sản phẩm' : 'Tạo sản phẩm'}</Button>
         </div>
       </div>
 
       <div className="seller-listing-grid">
-      <Section title="Basic info">
+      <Section title="Thông tin cơ bản">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="product-title">Title *</Label>
+          <Label htmlFor="product-title">Tên sản phẩm *</Label>
           <Input id="product-title" value={title} maxLength={500} onChange={(e) => setTitle(e.target.value)} aria-invalid={Boolean(shown(errors.title))} />
           <FieldError id="title-error" message={shown(errors.title)} />
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="product-description">Description</Label>
+          <Label htmlFor="product-description">Mô tả</Label>
           <Textarea id="product-description" rows={5} maxLength={10000} value={description} onChange={(e) => setDescription(e.target.value)} />
           <FieldError id="description-error" message={shown(errors.description)} />
         </div>
-        {editing && <label className="flex items-center gap-2"><input type="checkbox" checked={notForSale} onChange={(e) => setNotForSale(e.target.checked)} />Not for sale</label>}
+        {editing && <label className="flex items-center gap-2"><input type="checkbox" checked={notForSale} onChange={(e) => setNotForSale(e.target.checked)} />Không bán</label>}
       </Section>
 
-      <Section title="Images *">
+      <Section title="Ảnh *">
         <ImagesField seller={seller} slots={slots} setSlots={setSlots} error={shown(errors.images)} />
       </Section>
 
-      <Section title="Category & brand">
+      <Section title="Danh mục & thương hiệu">
         <div className="seller-listing-classification"><div>
-        <Loaded result={categories} what="categories">
+        <Loaded result={categories} what="danh mục">
           {() => <CategoryField tree={tree} value={categoryId} onChange={setCategoryId} error={shown(errors.category)} />}
         </Loaded>
-              </div><div className="seller-listing-brand"><Label>Brand</Label>
-        <Loaded result={brands} what="brands">
+              </div><div className="seller-listing-brand"><Label>Thương hiệu</Label>
+        <Loaded result={brands} what="thương hiệu">
           {(d) => (
-            <NativeSelect aria-label="Brand" value={brandId} onChange={(e) => setBrandId(e.target.value)} className="h-9 w-64">
-              <option value="">No brand selected</option>
+            <NativeSelect aria-label="Thương hiệu" value={brandId} onChange={(e) => setBrandId(e.target.value)} className="h-9 w-64">
+              <option value="">Chưa chọn thương hiệu</option>
               {d.brands.map((b: Brand) => (
                 <option key={b.id} value={b.id}>
                   {b.name}
-                  {b.authorized ? '' : ' (not authorized)'}
+                  {b.authorized ? '' : ' (chưa được cấp quyền)'}
                 </option>
               ))}
             </NativeSelect>
@@ -419,9 +419,9 @@ function ProductForm({ seller, product, warehouses }: { seller: DemoSession; pro
               </div></div>
       </Section>
 
-      <Section title="Attributes">
-        {!leaf ? <p className="text-sm text-muted-foreground">Select a category first.</p> : null}
-        {leaf && attributes.length === 0 ? <p className="text-sm text-muted-foreground">This category has no attributes.</p> : null}
+      <Section title="Thuộc tính">
+        {!leaf ? <p className="text-sm text-muted-foreground">Hãy chọn danh mục trước.</p> : null}
+        {leaf && attributes.length === 0 ? <p className="text-sm text-muted-foreground">Danh mục này không có thuộc tính.</p> : null}
         <div className="grid gap-4 sm:grid-cols-2">
           {attributes.map((a) => (
             <div key={a.id} className="flex flex-col gap-1">
@@ -432,17 +432,17 @@ function ProductForm({ seller, product, warehouses }: { seller: DemoSession; pro
         </div>
       </Section>
 
-      <Section title="Shipping">
-        <div className="seller-listing-shipping"><label className="flex flex-col gap-2"><span>Weight unit</span><NativeSelect aria-label="Weight unit" value={weightUnit} onChange={(e) => setWeightUnit(e.target.value as typeof weightUnit)}><option value="KILOGRAM">Kilogram</option><option value="POUND">Pound</option></NativeSelect></label><label className="flex flex-col gap-2"><span>Dimensions unit</span><NativeSelect aria-label="Dimensions unit" value={dimensionsUnit} onChange={(e) => setDimensionsUnit(e.target.value as typeof dimensionsUnit)}><option value="CENTIMETER">Centimeter</option><option value="INCH">Inch</option></NativeSelect></label></div>
+      <Section title="Vận chuyển">
+        <div className="seller-listing-shipping"><label className="flex flex-col gap-2"><span>Đơn vị khối lượng</span><NativeSelect aria-label="Đơn vị khối lượng" value={weightUnit} onChange={(e) => setWeightUnit(e.target.value as typeof weightUnit)}><option value="KILOGRAM">Kilôgam</option><option value="POUND">Pound</option></NativeSelect></label><label className="flex flex-col gap-2"><span>Đơn vị kích thước</span><NativeSelect aria-label="Đơn vị kích thước" value={dimensionsUnit} onChange={(e) => setDimensionsUnit(e.target.value as typeof dimensionsUnit)}><option value="CENTIMETER">Xentimét</option><option value="INCH">Inch</option></NativeSelect></label></div>
         <div className="seller-listing-shipping">
           <div className="flex flex-col gap-1">
-            <Label htmlFor="package-weight">Weight ({weightUnit === 'KILOGRAM' ? 'kg' : 'lb'})</Label>
+            <Label htmlFor="package-weight">Khối lượng ({weightUnit === 'KILOGRAM' ? 'kg' : 'lb'})</Label>
             <Input id="package-weight" inputMode="decimal" value={weightKg} onChange={(e) => setWeightKg(e.target.value)} className="w-32" />
           </div>
           {(['length', 'width', 'height'] as const).map((k) => (
             <div key={k} className="flex flex-col gap-1">
               <Label htmlFor={`package-${k}`}>
-                {k.charAt(0).toUpperCase() + k.slice(1)} ({dimensionsUnit === 'CENTIMETER' ? 'cm' : 'in'}){rules?.packageDimensionsRequired ? ' *' : ''}
+                {{ length: 'Dài', width: 'Rộng', height: 'Cao' }[k]} ({dimensionsUnit === 'CENTIMETER' ? 'cm' : 'in'}){rules?.packageDimensionsRequired ? ' *' : ''}
               </Label>
               <Input id={`package-${k}`} inputMode="decimal" value={dims[k]} onChange={(e) => setDims({ ...dims, [k]: e.target.value })} className="w-28" />
             </div>
@@ -452,28 +452,28 @@ function ProductForm({ seller, product, warehouses }: { seller: DemoSession; pro
         <FieldError id="dimensions-error" message={shown(errors.dimensions)} />
       </Section>
 
-      <Section title="Variants">
+      <Section title="Phân loại">
         {product ? (
           <ul className="seller-listing-existing-skus">
             {product.skus.map((s) => (
               <li key={s.id}>
-                <div><strong>{s.sellerSku}</strong><span>{s.name}</span></div><strong>{shopPrice(s.priceVnd)}</strong><span>{s.totalStock} in stock</span>
+                <div><strong>{s.sellerSku}</strong><span>{s.name}</span></div><strong>{shopPrice(s.priceVnd)}</strong><span>{s.totalStock} trong kho</span>
               </li>
             ))}
           </ul>
         ) : (
           <div className="flex flex-col gap-2">
             {variants.map((v, i) => (
-              <div key={i} className="seller-listing-variant" aria-label={`Variant ${i + 1}`} role="group">
-                <label><span>Seller SKU *</span>
-                <Input aria-label={`Seller SKU ${i + 1}`} placeholder="Seller SKU" maxLength={100} value={v.sellerSku} onChange={(e) => setVariants(variants.map((x, j) => (j === i ? { ...x, sellerSku: e.target.value } : x)))} className="h-8 w-40" />
-                </label><label><span>Variant *</span>
-                <Input aria-label={`Variant name ${i + 1}`} placeholder="Variant" maxLength={200} value={v.name} onChange={(e) => setVariants(variants.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} className="h-8 w-40" />
-                </label><label><span>Price (VND) *</span>
-                <Input aria-label={`Price ${i + 1}`} placeholder="Price VND" inputMode="numeric" value={v.price} onChange={(e) => setVariants(variants.map((x, j) => (j === i ? { ...x, price: e.target.value } : x)))} className="h-8 w-32" />
+              <div key={i} className="seller-listing-variant" aria-label={`Phân loại ${i + 1}`} role="group">
+                <label><span>SKU người bán *</span>
+                <Input aria-label={`SKU người bán ${i + 1}`} placeholder="SKU người bán" maxLength={100} value={v.sellerSku} onChange={(e) => setVariants(variants.map((x, j) => (j === i ? { ...x, sellerSku: e.target.value } : x)))} className="h-8 w-40" />
+                </label><label><span>Phân loại *</span>
+                <Input aria-label={`Tên phân loại ${i + 1}`} placeholder="Phân loại" maxLength={200} value={v.name} onChange={(e) => setVariants(variants.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} className="h-8 w-40" />
+                </label><label><span>Giá (VND) *</span>
+                <Input aria-label={`Giá ${i + 1}`} placeholder="Giá VND" inputMode="numeric" value={v.price} onChange={(e) => setVariants(variants.map((x, j) => (j === i ? { ...x, price: e.target.value } : x)))} className="h-8 w-32" />
                 </label>
                 {variants.length > 1 ? (
-                  <Button type="button" size="icon" variant="ghost" aria-label={`Remove variant ${i + 1}`} onClick={() => setVariants(variants.filter((_, j) => j !== i))}>
+                  <Button type="button" size="icon" variant="ghost" aria-label={`Xóa phân loại ${i + 1}`} onClick={() => setVariants(variants.filter((_, j) => j !== i))}>
                     <X />
                   </Button>
                 ) : null}
@@ -482,7 +482,7 @@ function ProductForm({ seller, product, warehouses }: { seller: DemoSession; pro
               </div>
             ))}
             <Button type="button" size="sm" variant="outline" className="w-fit" disabled={variants.length >= MAX_SKUS} onClick={() => setVariants([...variants, emptyVariant()])}>
-              <Plus /> Add variant
+              <Plus /> Thêm phân loại
             </Button>
           </div>
         )}
@@ -494,7 +494,7 @@ function ProductForm({ seller, product, warehouses }: { seller: DemoSession; pro
           <AlertDescription>{serverError}</AlertDescription>
         </Alert>
       ) : null}
-      {touched && !valid ? <p className="text-sm text-destructive">Fix the highlighted fields before saving.</p> : null}
+      {touched && !valid ? <p className="text-sm text-destructive">Sửa các ô được đánh dấu trước khi lưu.</p> : null}
     </form>
   );
 }
@@ -502,16 +502,16 @@ function ProductForm({ seller, product, warehouses }: { seller: DemoSession; pro
 export function SellerProductForm() {
   const { seller } = useAuth();
   const { id } = useParams();
-  const catalog = useAsync(() => (seller ? getCatalog(seller) : Promise.reject(new Error('Not signed in'))), [seller?.sessionToken, seller?.shopId]);
+  const catalog = useAsync(() => (seller ? getCatalog(seller) : Promise.reject(new Error('Chưa đăng nhập'))), [seller?.sessionToken, seller?.shopId]);
   if (!seller) return null;
   return (
-    <Loaded result={catalog} what="the product">
+    <Loaded result={catalog} what="sản phẩm">
       {(d) => {
         const product = id ? d.items.find((p) => p.id === id) : undefined;
         if (id && (!product || product.status === 'DELETED')) {
           return (
             <SellerCard className="py-12 text-center text-sm text-muted-foreground">
-              This product does not exist or was deleted. <Link to="/seller-center/products" className="text-teal underline">Back to products</Link>
+              Sản phẩm này không tồn tại hoặc đã bị xóa. <Link to="/seller-center/products" className="text-teal underline">Về danh sách sản phẩm</Link>
             </SellerCard>
           );
         }

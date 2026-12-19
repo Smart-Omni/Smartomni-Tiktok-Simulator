@@ -65,6 +65,9 @@ export interface AftersaleRecords {
 }
 export const getAftersaleRecords = (shopId: string, ref: string) =>
   api<AftersaleRecords>(`/test-admin/aftersale/${encodeURIComponent(ref)}/records?shopId=${encodeURIComponent(shopId)}`);
+/** Stands in for the buyer handing an approved return to the carrier: AWAITING_BUYER_SHIP -> BUYER_SHIPPED_ITEM. */
+export const shipBackAftersale = (shopId: string, ref: string) =>
+  api<unknown>(`/test-admin/aftersale/${encodeURIComponent(ref)}/ship-back?shopId=${encodeURIComponent(shopId)}`, { method: 'POST', body: {} });
 /** The refund was paid out: SUCCESS -> COMPLETE (cancellations and returns). */
 export const completeAftersale = (shopId: string, ref: string) =>
   api<unknown>(`/test-admin/aftersale/${encodeURIComponent(ref)}/complete?shopId=${encodeURIComponent(shopId)}`, { method: 'POST', body: {} });

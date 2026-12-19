@@ -19,11 +19,11 @@ export async function resetAll(baseURL: string | undefined): Promise<void> {
  */
 export async function signInAs(page: Page, role: 'BUYER' | 'SELLER', name: string, next: string): Promise<void> {
   await page.goto(`/login?next=${encodeURIComponent(next)}${role === 'SELLER' ? '&role=seller' : ''}`);
-  await page.getByRole('tab', { name: role === 'BUYER' ? 'Buyer' : 'Seller' }).click();
+  await page.getByRole('tab', { name: role === 'BUYER' ? 'Người mua' : 'Người bán' }).click();
   // the radio's accessible name is "<name> <shop · city>"; a string name matches as a substring
   await page.getByRole('radio', { name }).click();
-  await page.getByLabel('Password').fill(DEMO_PASSWORD);
-  await page.getByRole('button', { name: `Sign in as ${name}` }).click();
+  await page.getByLabel('Mật khẩu').fill(DEMO_PASSWORD);
+  await page.getByRole('button', { name: `Đăng nhập với ${name}` }).click();
   await page.waitForURL((url) => url.pathname + url.search === next);
 }
 

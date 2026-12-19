@@ -37,10 +37,10 @@ describe('product form helpers', () => {
     expect(validateProductForm(base, true, [origin, material], { packageDimensionsRequired: false, sizeChartSupported: false, codSupported: true })).toEqual({});
     const e = validateProductForm({ ...base, title: ' ', imageUris: [], attributes: {} }, true, [origin], { packageDimensionsRequired: true, sizeChartSupported: false, codSupported: true });
     expect(Object.keys(e).sort()).toEqual(['attr:a1', 'dimensions', 'images', 'title']);
-    expect(e['attr:a1']).toBe('Country of origin is required');
-    expect(validateProductForm({ ...base, categoryId: '1' }, false, [], undefined).category).toMatch(/last level/);
-    expect(validateProductForm({ ...base, pendingImages: 1 }, true, [], undefined).images).toMatch(/uploading/);
-    expect(validateProductForm({ ...base, length: '10' }, true, [], undefined).dimensions).toMatch(/all be positive/);
+    expect(e['attr:a1']).toBe('Country of origin là bắt buộc');
+    expect(validateProductForm({ ...base, categoryId: '1' }, false, [], undefined).category).toMatch(/cấp cuối cùng/);
+    expect(validateProductForm({ ...base, pendingImages: 1 }, true, [], undefined).images).toMatch(/tải lên xong/);
+    expect(validateProductForm({ ...base, length: '10' }, true, [], undefined).dimensions).toMatch(/đều phải là số dương/);
     expect(validateProductForm({ ...base, weightKg: '-1' }, true, [], undefined).weight).toBeDefined();
   });
 
@@ -66,7 +66,7 @@ describe('product form helpers', () => {
   });
 
   it('pre-checks picked files and reorders images', () => {
-    expect(imageFileProblem(new File(['x'], 'a.gif', { type: 'image/gif' }))).toMatch(/JPEG, PNG or WebP/);
+    expect(imageFileProblem(new File(['x'], 'a.gif', { type: 'image/gif' }))).toMatch(/JPEG, PNG hoặc WebP/);
     expect(imageFileProblem(new File(['x'], 'a.png', { type: 'image/png' }))).toBeUndefined();
     expect(move(['a', 'b', 'c'], 2, 0)).toEqual(['c', 'a', 'b']);
     expect(move(['a', 'b'], 0, -1)).toEqual(['a', 'b']);

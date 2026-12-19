@@ -1,0 +1,80 @@
+/** Vietnamese texts for the errors of the /demo API. The API itself answers in English and is not changed. */
+const BY_CODE: Record<string, string> = {
+  already_reviewed: 'Bạn đã đánh giá sản phẩm này trong đơn hàng.',
+  cancel_not_allowed: 'Không thể hủy đơn hàng ở trạng thái hiện tại.',
+  cannot_send_message: 'Shop không thể gửi tin nhắn trong cuộc trò chuyện này.',
+  coupon_deactivated: 'Voucher đã bị người bán tắt.',
+  coupon_exhausted: 'Voucher đã hết lượt sử dụng.',
+  coupon_expired: 'Voucher đã hết hạn.',
+  coupon_no_discount: 'Voucher không giảm giá cho đơn hàng này.',
+  coupon_not_eligible: 'Voucher chỉ dành cho người mua chưa từng đặt hàng tại shop.',
+  coupon_not_found: 'Mã voucher không tồn tại trong shop này.',
+  coupon_not_started: 'Voucher chưa đến thời gian sử dụng.',
+  dispute_not_allowed: 'Không thể khiếu nại yêu cầu đã rút hoặc đã được hoàn tiền.',
+  duplicate_sku: 'Một sản phẩm bị lặp lại trong yêu cầu.',
+  edit_limit_reached: 'Mỗi đánh giá chỉ được sửa một lần.',
+  edit_window_closed: 'Đã hết thời hạn sửa đánh giá.',
+  empty_order: 'Chọn ít nhất một sản phẩm.',
+  empty_request: 'Chọn ít nhất một sản phẩm.',
+  insufficient_stock: 'Không đủ hàng trong kho cho tất cả sản phẩm.',
+  invalid_arbitration_transition: 'Khiếu nại này đã có kết quả phân xử.',
+  invalid_decision: 'Trạng thái của yêu cầu đã thay đổi. Hãy tải lại trang.',
+  invalid_media: 'Ảnh chưa được tải lên đúng cách.',
+  invalid_quantity: 'Số lượng phải là số nguyên dương.',
+  invalid_reject_reason: 'Lý do từ chối không hợp lệ.',
+  invalid_text: 'Nhập nội dung tin nhắn.',
+  invalid_transition: 'Không thể thực hiện thao tác này ở trạng thái hiện tại. Hãy tải lại trang.',
+  not_for_sale: 'Sản phẩm này hiện không được bán.',
+  nothing_to_advance: 'Đơn hàng không còn bước vận chuyển tiếp theo.',
+  order_cancelled: 'Không thể giao đơn hàng đã hủy.',
+  order_not_completed: 'Chỉ có thể đánh giá đơn hàng đã hoàn thành.',
+  order_not_shippable: 'Không thể giao đơn hàng ở trạng thái hiện tại.',
+  order_unpaid: 'Không thể giao đơn hàng chưa thanh toán.',
+  own_review: 'Bạn không thể bình chọn cho đánh giá của chính mình.',
+  package_finished: 'Kiện hàng đã kết thúc, không thể thay đổi.',
+  package_not_arranged: 'Đơn hàng chưa được sắp xếp vận chuyển.',
+  package_not_in_transit: 'Kiện hàng chưa ở trạng thái đang giao.',
+  product_not_found: 'Sản phẩm không còn tồn tại.',
+  receipt_not_allowed: 'Chỉ có thể xác nhận đã nhận hàng với đơn đã giao.',
+  return_not_allowed: 'Chỉ có thể trả hàng với đơn đã giao hoặc đã hoàn thành.',
+  return_window_closed: 'Đã hết thời hạn trả hàng.',
+  review_window_closed: 'Đã hết thời hạn đánh giá đơn hàng này.',
+  sku_not_in_order: 'Sản phẩm không có trong đơn hàng này.',
+  too_many_media: 'Đánh giá có quá nhiều ảnh.',
+  too_many_units: 'Đơn hàng có quá nhiều sản phẩm.',
+  unit_already_requested: 'Sản phẩm đã nằm trong một yêu cầu trả hàng hoặc hủy khác.',
+  units_unavailable: 'Không còn đủ sản phẩm có thể trả trong đơn hàng.',
+  unknown_sku: 'Sản phẩm không tồn tại trong shop này.',
+};
+
+const BY_MESSAGE: Record<string, string> = {
+  'Wrong email or password': 'Sai email hoặc mật khẩu.',
+  'Validation failed': 'Dữ liệu không hợp lệ.',
+  'Invalid or expired demo session': 'Phiên đăng nhập đã hết hạn.',
+  'This session cannot access another shop': 'Phiên này không có quyền truy cập shop khác.',
+  'Shop is not active or does not exist': 'Shop không hoạt động hoặc không tồn tại.',
+  'Unknown order': 'Không tìm thấy đơn hàng.',
+  'Unknown product': 'Không tìm thấy sản phẩm.',
+  'This product is not available': 'Sản phẩm này hiện không có sẵn.',
+  'Unknown conversation': 'Không tìm thấy cuộc trò chuyện.',
+  'Unknown coupon': 'Không tìm thấy voucher.',
+  'Unknown coupon batch': 'Không tìm thấy lô mã voucher.',
+  'Unknown review': 'Không tìm thấy đánh giá.',
+  'Unknown aftersale request': 'Không tìm thấy yêu cầu hoàn/hủy.',
+  'This order has no package yet': 'Đơn hàng chưa có kiện hàng.',
+  'A deleted product cannot be edited': 'Không thể sửa sản phẩm đã xóa.',
+  'This promo code already exists in the shop': 'Mã voucher này đã tồn tại trong shop.',
+  'The image is larger than 5 MB': 'Ảnh lớn hơn 5 MB.',
+  'Only JPEG, PNG or WebP images are accepted': 'Chỉ chấp nhận ảnh JPEG, PNG hoặc WebP.',
+  'A buyer can upload review photos only to a shop with a completed order': 'Bạn chỉ có thể tải ảnh đánh giá cho shop có đơn đã hoàn thành.',
+  'endAt must be after startAt': 'Thời gian kết thúc phải sau thời gian bắt đầu.',
+};
+
+/** Keeps the API's text when there is no translation, so nothing is hidden. */
+export function errorText(message: string, code?: string): string {
+  if (code === 'coupon_min_spend') {
+    const min = /(\d+) VND/.exec(message)?.[1];
+    return min ? `Đơn hàng phải từ ₫${new Intl.NumberFormat('vi-VN').format(Number(min))} để dùng voucher này.` : 'Đơn hàng chưa đạt giá trị tối thiểu của voucher.';
+  }
+  return (code && BY_CODE[code]) || BY_MESSAGE[message] || message;
+}

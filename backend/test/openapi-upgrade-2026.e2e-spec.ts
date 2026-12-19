@@ -205,14 +205,13 @@ describe('TikTok OpenAPI 202602 / 202309 / 202606 Upgrade & Dispute State Machin
       expect((latestDisputeJob.payload as any).type).toBe(4);
       expect((latestDisputeJob.payload as any).data.arbitration_status).toBe('IN_ARBITRATION');
 
-      // 2. Admin / platform resolves dispute with WIN via demo endpoint
-      const seller = await t.sellerSession(0);
+      // 2. Admin / platform resolves dispute with WIN
       const adminArbitrateRes = await http
-        .post(`/demo/shops/${buyer.shopId}/aftersale/${retId}/arbitrate`)
-        .set('x-demo-session', seller.token)
+        .post(`/test-admin/aftersale/${retId}/arbitration`)
+        .set(admin)
         .send({ decision: 'ARBITRATION_WIN', note: 'Buyer evidence accepted' })
         .expect(201);
-      expect(adminArbitrateRes.body.request.arbitrationStatus).toBe('ARBITRATION_WIN');
+      expect(adminArbitrateRes.body.arbitration_status).toBe('ARBITRATION_WIN');
 
       row = await prisma.aftersaleRequest.findFirstOrThrow({ where: { externalId: retId } });
       expect(row.arbitrationStatus).toBe('ARBITRATION_WIN');

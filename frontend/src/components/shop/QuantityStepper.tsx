@@ -14,13 +14,13 @@ interface Props {
 }
 
 /** − [n] + pill, clamped to 1..max. */
-export function QuantityStepper({ value, max, onChange, disabled = false, label = 'Quantity', size = 'default', className }: Props) {
+export function QuantityStepper({ value, max, onChange, disabled = false, label = 'Số lượng', size = 'default', className }: Props) {
   const clamp = (n: number) => Math.max(1, Math.min(max, n));
   const off = disabled || max < 1;
   const btn = cn('flex cursor-pointer items-center justify-center disabled:cursor-not-allowed disabled:text-muted-2', size === 'sm' ? 'size-8' : 'size-10');
   return (
     <div className={cn('inline-flex items-center rounded-full border border-line bg-white', size === 'sm' ? 'h-8' : 'h-10', className)}>
-      <button type="button" aria-label="Decrease quantity" disabled={off || value <= 1} onClick={() => onChange(clamp(value - 1))} className={btn}>
+      <button type="button" aria-label="Giảm số lượng" disabled={off || value <= 1} onClick={() => onChange(clamp(value - 1))} className={btn}>
         <Minus className="size-4" />
       </button>
       <input
@@ -36,7 +36,7 @@ export function QuantityStepper({ value, max, onChange, disabled = false, label 
           size === 'sm' ? 'w-9' : 'w-12',
         )}
       />
-      <button type="button" aria-label="Increase quantity" disabled={off || value >= max} onClick={() => onChange(clamp(value + 1))} className={btn}>
+      <button type="button" aria-label="Tăng số lượng" disabled={off || value >= max} onClick={() => onChange(clamp(value + 1))} className={btn}>
         <Plus className="size-4" />
       </button>
     </div>

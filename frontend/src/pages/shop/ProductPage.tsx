@@ -20,9 +20,9 @@ import { defaultMockShop, enrichProduct, mockCatalog, normalizeTitle, type Enric
 
 function Breadcrumb({ shop, title }: { shop?: ShopRef; title: string }) {
   return (
-    <nav aria-label="Breadcrumb" className="detail-breadcrumb">
+    <nav aria-label="Đường dẫn trang" className="detail-breadcrumb">
       <Link to="/" className="hover:text-ink">
-        Home
+        Trang chủ
       </Link>
       {shop?.name ? (
         <>
@@ -47,12 +47,12 @@ function Gallery({ product }: { product: EnrichedProduct }) {
   return (
     <div className="detail-gallery">
       <ProductImage product={images[index]} className="rounded-xl" />
-      <div className="flex gap-2" role="group" aria-label="Product images">
+      <div className="flex gap-2" role="group" aria-label="Ảnh sản phẩm">
         {images.map((img, i) => (
           <button
             key={i}
             type="button"
-            aria-label={`Image ${i + 1}`}
+            aria-label={`Ảnh ${i + 1}`}
             aria-pressed={i === index}
             onClick={() => setIndex(i)}
             className="detail-thumbnail"
@@ -67,7 +67,7 @@ function Gallery({ product }: { product: EnrichedProduct }) {
 
 function PageSkeleton() {
   return (
-    <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_400px]" role="status" aria-label="Loading product">
+    <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_400px]" role="status" aria-label="Đang tải sản phẩm">
       <Skeleton className="aspect-square rounded-card" />
       <div className="flex flex-col gap-3">
         <Skeleton className="h-9 w-1/2" />
@@ -122,9 +122,9 @@ export function ProductPage() {
   if (detail.data && 'redirectTo' in detail.data) {
     return (
       <Notice>
-        <p className="text-muted-foreground">This item is not available.</p>
+        <p className="text-muted-foreground">Sản phẩm này hiện không có sẵn.</p>
         <Button asChild variant="outline">
-          <Link to="/">Back to shopping</Link>
+          <Link to="/">Về trang mua sắm</Link>
         </Button>
       </Notice>
     );
@@ -132,9 +132,9 @@ export function ProductPage() {
   if (detail.error instanceof ApiError && detail.error.status === 404) {
     return (
       <Notice>
-        <p className="text-muted-foreground">This product is not available.</p>
+        <p className="text-muted-foreground">Sản phẩm này hiện không có sẵn.</p>
         <Button asChild variant="outline">
-          <Link to="/">Back to shopping</Link>
+          <Link to="/">Về trang mua sắm</Link>
         </Button>
       </Notice>
     );
@@ -143,9 +143,9 @@ export function ProductPage() {
     return (
       <Alert variant="destructive">
         <AlertDescription>
-          <p>Could not load the product: {detail.error.message}</p>
+          <p>Không tải được sản phẩm: {detail.error.message}</p>
           <Button variant="outline" size="sm" className="mt-1" onClick={detail.reload}>
-            Try again
+            Thử lại
           </Button>
         </AlertDescription>
       </Alert>
@@ -170,19 +170,19 @@ export function ProductPage() {
 function DetailInformation({ product, shopId }: { product: EnrichedProduct; shopId?: string }) {
   const [tab, setTab] = useState<'info' | 'reviews'>('info');
   return <section className="detail-information">
-    <div role="tablist" aria-label="Product information" className="detail-tabs" onKeyDown={(event) => {
+    <div role="tablist" aria-label="Thông tin sản phẩm" className="detail-tabs" onKeyDown={(event) => {
       if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
       event.preventDefault();
       const next = event.key === 'Home' ? 'info' : event.key === 'End' ? 'reviews' : tab === 'info' ? 'reviews' : 'info';
       setTab(next);
       event.currentTarget.querySelector<HTMLButtonElement>(`#detail-${next}-tab`)?.focus();
     }}>
-      <button id="detail-info-tab" type="button" role="tab" tabIndex={tab === 'info' ? 0 : -1} aria-selected={tab === 'info'} aria-controls="detail-info-panel" onClick={() => setTab('info')}>Product information</button>
-      <button id="detail-reviews-tab" type="button" role="tab" tabIndex={tab === 'reviews' ? 0 : -1} aria-selected={tab === 'reviews'} aria-controls="detail-reviews-panel" onClick={() => setTab('reviews')}>Ratings & reviews</button>
+      <button id="detail-info-tab" type="button" role="tab" tabIndex={tab === 'info' ? 0 : -1} aria-selected={tab === 'info'} aria-controls="detail-info-panel" onClick={() => setTab('info')}>Thông tin sản phẩm</button>
+      <button id="detail-reviews-tab" type="button" role="tab" tabIndex={tab === 'reviews' ? 0 : -1} aria-selected={tab === 'reviews'} aria-controls="detail-reviews-panel" onClick={() => setTab('reviews')}>Đánh giá & nhận xét</button>
     </div>
     {tab === 'info' ? <div id="detail-info-panel" role="tabpanel" aria-labelledby="detail-info-tab" className="detail-tab-panel">
-      <h2>Product details</h2><p>{product.description || 'No product description available.'}</p>
-      <dl><div><dt>Variants</dt><dd>{product.skus.length}</dd></div><div><dt>Price range</dt><dd>{shopPrice(product.minPriceVnd)}{product.maxPriceVnd !== product.minPriceVnd ? ` – ${shopPrice(product.maxPriceVnd)}` : ''}</dd></div></dl>
-    </div> : <div id="detail-reviews-panel" role="tabpanel" aria-labelledby="detail-reviews-tab" className="detail-tab-panel">{shopId ? <ProductReviews shopId={shopId} productId={product.id} /> : <p>No reviews yet.</p>}</div>}
+      <h2>Chi tiết sản phẩm</h2><p>{product.description || 'Chưa có mô tả sản phẩm.'}</p>
+      <dl><div><dt>Phân loại</dt><dd>{product.skus.length}</dd></div><div><dt>Khoảng giá</dt><dd>{shopPrice(product.minPriceVnd)}{product.maxPriceVnd !== product.minPriceVnd ? ` – ${shopPrice(product.maxPriceVnd)}` : ''}</dd></div></dl>
+    </div> : <div id="detail-reviews-panel" role="tabpanel" aria-labelledby="detail-reviews-tab" className="detail-tab-panel">{shopId ? <ProductReviews shopId={shopId} productId={product.id} /> : <p>Chưa có đánh giá.</p>}</div>}
   </section>;
 }

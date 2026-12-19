@@ -75,7 +75,7 @@ export const paths: PathsFragment = {
     post: sop({
       tag: AF,
       summary: 'Calculate Refund (202309)',
-      description: 'Pure read: refund_subtotal = sum of what was paid per free unit; shipping refunded for CANCEL or the whole order; tax 0 (VN). Amounts are strings.',
+      description: 'Pure read: refund_subtotal = sum of what was paid per free unit; shipping refunded for CANCEL only (returns never refund it); tax 0 (VN). Amounts are strings.',
       handler: 'AftersaleController.calculateRefund',
       scope: 'sim.aftersale.read',
       body: obj({ order_id: str(), request_type: str('CANCEL | REFUND | RETURN_AND_REFUND'), order_line_item_ids: { type: 'array', items: str() }, skus: { type: 'array', items: loose } }),

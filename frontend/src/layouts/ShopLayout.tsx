@@ -19,13 +19,13 @@ import { cn } from '@/lib/utils';
 import tiktokShopLogo from '@/assets/tiktok-shop-logo.svg';
 
 const nav: { to: string; label: string; icon: LucideIcon }[] = [
-  { to: '/', label: 'For you', icon: Compass },
-  { to: '/seller-center', label: 'Sell', icon: Store },
+  { to: '/', label: 'Dành cho bạn', icon: Compass },
+  { to: '/seller-center', label: 'Bán hàng', icon: Store },
 ];
 
 export function Logo({ withName = false, className }: { withName?: boolean; className?: string }) {
   return (
-    <Link to="/" className={cn('flex items-center gap-2.5 font-bold text-ink', className)} aria-label="TikTok Shop home">
+    <Link to="/" className={cn('flex items-center gap-2.5 font-bold text-ink', className)} aria-label="Trang chủ TikTok Shop">
       <span className="flex size-9 items-center justify-center rounded-[10px] bg-ink text-lg text-white">t</span>
       {withName ? <span className="text-lg tracking-tight">TikTok Shop</span> : null}
     </Link>
@@ -60,7 +60,7 @@ function Rail({ className }: { className?: string }) {
       <MoreMenu>
         <button type="button" className={cn(item, 'cursor-pointer text-ink')}>
           <Ellipsis className="size-6" />
-          More
+          Thêm
         </button>
       </MoreMenu>
     </aside>
@@ -86,11 +86,11 @@ function SearchPill({ wide = false }: { wide?: boolean }) {
         type="search"
         value={q}
         onChange={(e) => setQ(e.target.value)}
-        placeholder="Search products"
-        aria-label="Search products"
+        placeholder="Tìm sản phẩm"
+        aria-label="Tìm sản phẩm"
         className="h-full w-full bg-transparent text-sm outline-none placeholder:text-muted-2"
       />
-      {wide && <button type="submit" aria-label="Search" className="buyer-home-search-button"><Search size={20} /></button>}
+      {wide && <button type="submit" aria-label="Tìm kiếm" className="buyer-home-search-button"><Search size={20} /></button>}
     </form>
   );
 }
@@ -99,11 +99,11 @@ function BuyerMenu({ buyer }: { buyer: DemoSession }) {
   const { signOut } = useAuth();
   const navigate = useNavigate();
   const me = useAsync(() => getMe(buyer), [buyer.sessionToken]);
-  const name = me.data?.buyer?.name ?? 'Buyer';
+  const name = me.data?.buyer?.name ?? 'Người mua';
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button type="button" aria-label="Account menu" className="cursor-pointer rounded-full py-1 pl-2 pr-1">
+        <button type="button" aria-label="Menu tài khoản" className="cursor-pointer rounded-full py-1 pl-2 pr-1">
           <Avatar className="size-8">
             <AvatarFallback className="bg-buyer text-xs font-semibold text-white">{name.charAt(0).toUpperCase()}</AvatarFallback>
           </Avatar>
@@ -113,13 +113,13 @@ function BuyerMenu({ buyer }: { buyer: DemoSession }) {
         <DropdownMenuLabel>{name}</DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
-          <Link to="/account/orders">My orders</Link>
+          <Link to="/account/orders">Đơn hàng của tôi</Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
-          <Link to="/account/reviews">My reviews</Link>
+          <Link to="/account/reviews">Đánh giá của tôi</Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
-          <Link to="/account/messages">Messages</Link>
+          <Link to="/account/messages">Tin nhắn</Link>
         </DropdownMenuItem>
         <DropdownMenuItem
           onSelect={async () => {
@@ -127,7 +127,7 @@ function BuyerMenu({ buyer }: { buyer: DemoSession }) {
             navigate('/');
           }}
         >
-          Sign out
+          Đăng xuất
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -141,7 +141,7 @@ function HeaderCart({ buyer }: { buyer: DemoSession | null }) {
     return () => window.removeEventListener('shop-cart-updated', cart.reload);
   }, [cart.reload]);
   const count = buyer ? cart.data?.shops?.reduce((sum, group) => sum + group.items.reduce((n, item) => n + item.quantity, 0), 0) ?? 0 : 0;
-  return <Link to="/cart" className="buyer-header-cart" aria-label={`Cart (${count})`}><ShoppingCart size={23} /><span className="buyer-cart-count">{count > 99 ? '99+' : count}</span></Link>;
+  return <Link to="/cart" className="buyer-header-cart" aria-label={`Giỏ hàng (${count})`}><ShoppingCart size={23} /><span className="buyer-cart-count">{count > 99 ? '99+' : count}</span></Link>;
 }
 
 function AccountPill() {
@@ -153,12 +153,12 @@ function AccountPill() {
       {location.pathname === '/cart' ? (
         <Link to="/account/orders" className="flex h-full items-center gap-1.5 rounded-l-full pl-4 pr-3 hover:bg-surface-2">
           <Package className="size-4" />
-          My orders
+          Đơn hàng của tôi
         </Link>
       ) : (
         <Link to="/cart" className="flex h-full items-center gap-1.5 rounded-l-full pl-4 pr-3 hover:bg-surface-2">
           <ShoppingCart className="size-4" />
-          Cart
+          Giỏ hàng
         </Link>
       )}
       <span className="h-5 w-px bg-line" aria-hidden />
@@ -166,7 +166,7 @@ function AccountPill() {
         <BuyerMenu buyer={buyer} />
       ) : (
         <Link to={loginUrl(location.pathname + location.search)} className="flex h-full items-center rounded-r-full pl-3 pr-4 hover:bg-surface-2">
-          Sign in
+          Đăng nhập
         </Link>
       )}
     </div>
@@ -192,7 +192,7 @@ export function ShopLayout() {
                 <span aria-hidden="true">|</span>
                 <Link to="/seller-center">Seller Center</Link>
                 <span aria-hidden="true">|</span>
-                {buyer ? <BuyerMenu buyer={buyer} /> : <><Link to={loginUrl(pathname + location.search)}>Sign in</Link><span aria-hidden="true">|</span><Link to={loginUrl(pathname + location.search)}>Sign up</Link></>}
+                {buyer ? <BuyerMenu buyer={buyer} /> : <><Link to={loginUrl(pathname + location.search)}>Đăng nhập</Link><span aria-hidden="true">|</span><Link to={loginUrl(pathname + location.search)}>Đăng ký</Link></>}
               </div>
             </div>
             <div className="buyer-home-primary">

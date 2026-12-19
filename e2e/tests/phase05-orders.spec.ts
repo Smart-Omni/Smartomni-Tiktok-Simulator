@@ -28,7 +28,7 @@ test('a marketplace product link opens the right product for a buyer and the SKU
   await expect(page).toHaveURL(/\/product\/[^/]+\/sim-product-a-tee$/);
   await signInAs(page, 'BUYER', BUYER_A, TEE);
   // the selling shop is shown in the breadcrumb (Home > shop > product)
-  await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toContainText('Cửa hàng Mộc Lan');
+  await expect(page.getByRole('navigation', { name: 'Đường dẫn trang' })).toContainText('Cửa hàng Mộc Lan');
   await expect(page.getByRole('heading', { level: 1, name: 'Áo thun cotton basic' })).toBeVisible();
   await page.getByRole('radio', { name: 'Đen / M' }).click();
   await expect(page.getByTestId('price')).toHaveText('₫135.000');
@@ -39,38 +39,38 @@ test('a marketplace product link opens the right product for a buyer and the SKU
 test('buyer adds two units to the cart, checks out and pays with the fake payment', async ({ page }) => {
   await signInAs(page, 'BUYER', BUYER_A, TEE);
   await page.getByRole('radio', { name: 'Trắng / M' }).click();
-  await page.getByRole('spinbutton', { name: 'Quantity' }).fill('2');
-  await page.getByRole('button', { name: 'Add to cart' }).click();
-  await expect(page.getByText('Added to cart')).toBeVisible();
-  await page.getByRole('link', { name: 'Cart', exact: true }).click();
+  await page.getByRole('spinbutton', { name: 'Số lượng' }).fill('2');
+  await page.getByRole('button', { name: 'Thêm vào giỏ hàng' }).click();
+  await expect(page.getByText('Đã thêm vào giỏ hàng')).toBeVisible();
+  await page.getByRole('link', { name: 'Giỏ hàng', exact: true }).click();
   await expect(page.getByTestId('total')).toHaveText('₫258.000');
-  await page.getByRole('button', { name: 'Check out (1)' }).click();
-  await page.getByRole('button', { name: 'Place order' }).click();
-  const placed = page.locator('[role="status"]', { hasText: 'Order placed' });
-  await expect(placed).toContainText('Order placed · UNPAID');
+  await page.getByRole('button', { name: 'Thanh toán (1)' }).click();
+  await page.getByRole('button', { name: 'Đặt hàng' }).click();
+  const placed = page.locator('[role="status"]', { hasText: 'Đã đặt hàng' });
+  await expect(placed).toContainText('Đã đặt hàng · Chờ thanh toán');
   await expect(page.getByTestId('total')).toHaveText('₫283.000'); // 258.000 items + 25.000 shipping
   orderId = (await placed.locator('.font-mono').innerText()).trim();
-  await page.getByRole('button', { name: 'Pay now (simulated)' }).click();
+  await page.getByRole('button', { name: 'Thanh toán ngay (giả lập)' }).click();
   await page.waitForURL('**/account/orders');
-  await expect(page.getByRole('article', { name: `Order ${orderId}` }).getByText('To ship', { exact: true })).toBeVisible(); // paid orders are AWAITING_SHIPMENT at once
+  await expect(page.getByRole('article', { name: `Đơn hàng ${orderId}` }).getByText('Chờ giao hàng', { exact: true })).toBeVisible(); // paid orders are AWAITING_SHIPMENT at once
 });
 
 test('seller can ship the paid order at once; the Test Console refuses to ship an UNPAID order', async ({ page, request }) => {
   await signInAs(page, 'SELLER', SELLER_A, '/seller-center/orders');
-  const sellerRow = page.getByRole('row', { name: `Order ${orderId}` });
-  await expect(sellerRow.getByText('To ship', { exact: true })).toBeVisible();
-  await expect(sellerRow.getByRole('button', { name: 'Arrange shipment' })).toBeVisible();
+  const sellerRow = page.getByRole('row', { name: `Đơn hàng ${orderId}` });
+  await expect(sellerRow.getByText('Chờ giao hàng', { exact: true })).toBeVisible();
+  await expect(sellerRow.getByRole('button', { name: 'Sắp xếp vận chuyển' })).toBeVisible();
   await page.goto(`/seller-center/orders/${orderId}`);
-  await expect(page.getByRole('region', { name: 'Status history' })).toContainText('Unpaid → Awaiting shipment');
+  await expect(page.getByRole('region', { name: 'Lịch sử trạng thái' })).toContainText('Chờ thanh toán → Chờ giao hàng');
 
   // an unpaid order: shipping it is an invalid jump the API refuses, and nothing changes
   const buyer = await demoSession(request, 'BUYER', BUYER_A);
   const unpaid = await placePaidOrder(request, buyer, 'sim-sku-a-BAG-NAT', 1, false);
   await page.goto('/console');
-  await page.getByRole('navigation', { name: 'Test Console navigation' }).getByRole('button', { name: 'Orders', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Điều hướng Test Console' }).getByRole('button', { name: 'Đơn hàng', exact: true }).click();
   const row = page.getByRole('row', { name: new RegExp(unpaid) });
-  await row.getByRole('button', { name: 'Awaiting collection' }).click(); // readable label; the API value is AWAITING_COLLECTION
+  await row.getByRole('button', { name: 'Chờ lấy hàng' }).click(); // readable label; the API value is AWAITING_COLLECTION
   await expect(page.getByRole('status').filter({ hasText: 'UNPAID -> AWAITING_COLLECTION is not allowed' })).toBeVisible(); // the console has more than one status region
-  await expect(row.getByText('Unpaid', { exact: true })).toBeVisible(); // unchanged
+  await expect(row.getByText('Chờ thanh toán', { exact: true })).toBeVisible(); // unchanged
   await expect(page.getByRole('button', { name: 'Release due holds' })).toHaveCount(0);
 });

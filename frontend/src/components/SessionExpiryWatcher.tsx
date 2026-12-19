@@ -25,7 +25,7 @@ export function SessionExpiryWatcher() {
       handled.current.add(token);
       saveSession(role, null);
       window.dispatchEvent(new Event(SESSION_CHANGED));
-      toast.error('Your session has expired. Please sign in again.');
+      toast.error('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
     };
     window.addEventListener(SESSION_EXPIRED, onExpired);
     return () => window.removeEventListener(SESSION_EXPIRED, onExpired);

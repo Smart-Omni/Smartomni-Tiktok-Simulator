@@ -46,7 +46,7 @@ export function ResetPanel({ shops, defaultShopId, onDone }: { shops: ShopSummar
         method: 'POST',
         body: { scope: plan.scope, shopId: plan.shopId ?? undefined, confirmationToken: plan.confirmationToken },
       });
-      setMsg(`Reset ${plan.scope} done. Removed: ${JSON.stringify(r.deleted)}`);
+      setMsg(`Đã xóa phạm vi ${plan.scope}. Đã xóa: ${JSON.stringify(r.deleted)}`);
       setPlan(undefined);
       setTyped('');
       onDone();
@@ -61,7 +61,7 @@ export function ResetPanel({ shops, defaultShopId, onDone }: { shops: ShopSummar
     <div>
       <div className="card">
         <div className="admin-log-filters admin-reset-fields">
-        <label>Scope{' '}
+        <label>Phạm vi{' '}
           <select value={scope} onChange={(e) => { setScope(e.target.value as (typeof SCOPES)[number]); setPlan(undefined); }}>
             {SCOPES.map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
@@ -73,18 +73,18 @@ export function ResetPanel({ shops, defaultShopId, onDone }: { shops: ShopSummar
             </select>
           </label>
         ) : null}{' '}
-        <button className="admin-primary" onClick={prepare} disabled={busy || (scope === 'SHOP' && shops.length === 0)}>Review impact</button></div>
+        <button className="admin-primary" onClick={prepare} disabled={busy || (scope === 'SHOP' && shops.length === 0)}>Xem tác động</button></div>
       </div>
       {msg ? <div className="state state-empty" role="status">{msg}</div> : null}
       {plan ? (
         <div className="card danger admin-reset-confirmation">
-          <h3>Confirm {plan.scope} reset</h3>
+          <h3>Xác nhận xóa {plan.scope}</h3>
           <p>{plan.description}</p>
-          <p className="muted">Database: <code>{plan.database}</code>. Will delete: <code>{JSON.stringify(plan.affects)}</code>. Token valid until {plan.expiresAt}.</p>
-          <label>Type <code>{phrase}</code> to enable{' '}
-            <input value={typed} onChange={(e) => setTyped(e.target.value)} aria-label="Confirmation phrase" />
+          <p className="muted">Cơ sở dữ liệu: <code>{plan.database}</code>. Sẽ xóa: <code>{JSON.stringify(plan.affects)}</code>. Token có hiệu lực đến {plan.expiresAt}.</p>
+          <label>Nhập <code>{phrase}</code> để mở khóa{' '}
+            <input value={typed} onChange={(e) => setTyped(e.target.value)} aria-label="Cụm từ xác nhận" />
           </label>{' '}
-          <button className="danger-btn" disabled={busy || typed !== phrase} onClick={execute}>Execute reset</button>
+          <button className="danger-btn" disabled={busy || typed !== phrase} onClick={execute}>Thực hiện xóa</button>
         </div>
       ) : null}
     </div>

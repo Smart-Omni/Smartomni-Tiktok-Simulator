@@ -19,9 +19,9 @@ const soldOut = (s: Sku) => !s.available || s.stock <= 0;
 function VariantTiles({ label, skus, value, onChange }: { label: string; skus: Sku[]; value: string | undefined; onChange: (id: string) => void }) {
   const selected = skus.find((sku) => sku.id === value);
   return <div className="detail-variant-picker">
-    <div className="detail-variant-heading"><span>{label}</span><strong>{selected?.name ?? 'Out of stock'}</strong></div>
+    <div className="detail-variant-heading"><span>{label}</span><strong>{selected?.name ?? 'Hết hàng'}</strong></div>
     <RadioGroupPrimitive.Root aria-label={label} value={value} onValueChange={onChange} className="detail-variant-grid">
-      {skus.map((sku) => <RadioGroupPrimitive.Item key={sku.id} value={sku.id} disabled={soldOut(sku)} className="detail-variant-option" title={soldOut(sku) ? `${sku.name} — Out of stock` : sku.name}>{sku.name}</RadioGroupPrimitive.Item>)}
+      {skus.map((sku) => <RadioGroupPrimitive.Item key={sku.id} value={sku.id} disabled={soldOut(sku)} className="detail-variant-option" title={soldOut(sku) ? `${sku.name} — Hết hàng` : sku.name}>{sku.name}</RadioGroupPrimitive.Item>)}
     </RadioGroupPrimitive.Root>
   </div>;
 }
@@ -73,11 +73,11 @@ export function ProductPurchase({ product, shop, quick = false }: { product: Enr
           <>
             <Stars value={product.rating} />
             <span>
-              {product.rating.toFixed(1)} / 5 ({compactCount(product.reviewCount)} {product.reviewCount === 1 ? 'rating' : 'ratings'})
+              {product.rating.toFixed(1)} / 5 ({compactCount(product.reviewCount)} đánh giá)
             </span>
           </>
         ) : (
-          <span>No ratings yet</span>
+          <span>Chưa có đánh giá</span>
         )}
       </p>
       <div className="detail-price-row">
@@ -90,18 +90,18 @@ export function ProductPurchase({ product, shop, quick = false }: { product: Enr
       {shop && !quick ? (
         <div className="detail-shop-chat">
             <Link to={buyer ? `/account/messages?shop=${encodeURIComponent(shop.id)}` : loginUrl(shop.id ? `/account/messages?shop=${encodeURIComponent(shop.id)}` : '/account/messages')}>
-              <MessageCircle size={15} aria-hidden="true" />Chat with shop
+              <MessageCircle size={15} aria-hidden="true" />Chat với shop
             </Link>
         </div>
       ) : null}
 
-      <VariantTiles label={product.skus[0]?.attributeName || 'Variant'} skus={product.skus} value={skuId} onChange={pick} />
+      <VariantTiles label={product.skus[0]?.attributeName || 'Phân loại'} skus={product.skus} value={skuId} onChange={pick} />
 
       <div className="detail-quantity">
-        <span className="text-sm font-semibold">Quantity</span>
+        <span className="text-sm font-semibold">Số lượng</span>
         <div className="flex items-center gap-3">
           <QuantityStepper value={qty} max={max} onChange={setQty} className="detail-quantity-stepper !rounded-md" />
-          <span className="detail-stock">{sku ? `${sku.stock} available` : 'Out of stock'}</span>
+          <span className="detail-stock">{sku ? `Còn ${sku.stock} sản phẩm` : 'Hết hàng'}</span>
         </div>
       </div>
 
@@ -114,7 +114,7 @@ export function ProductPurchase({ product, shop, quick = false }: { product: Enr
             if (sku && shop && (await addToCart())) navigate('/checkout', { state: { items: [{ shopId: shop.id, skuId: sku.id, quantity: qty }] } satisfies CheckoutState });
           }}
         >
-          Buy now
+          Mua ngay
         </Button>}
         <Button
           size="lg"
@@ -122,10 +122,10 @@ export function ProductPurchase({ product, shop, quick = false }: { product: Enr
           className="detail-add-cart !bg-white !text-[#222222] hover:!bg-[#f7f7f7]"
           disabled={!sku || busy}
           onClick={async () => {
-            if (await addToCart()) toast.success('Added to cart', { duration: 2500, className: 'shop-cart-toast' });
+            if (await addToCart()) toast.success('Đã thêm vào giỏ hàng', { duration: 2500, className: 'shop-cart-toast' });
           }}
         >
-          Add to cart
+          Thêm vào giỏ hàng
         </Button>
       </div>
     </div>

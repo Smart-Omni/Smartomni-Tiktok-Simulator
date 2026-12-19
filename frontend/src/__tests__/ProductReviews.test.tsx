@@ -83,47 +83,47 @@ describe('ProductReviews', () => {
   it('shows the summary, filter chips with counts, reviews with sub-ratings, photos and the seller response', async () => {
     renderReviews();
     expect((await screen.findByTestId('review-average')).textContent).toContain('4.3');
-    const chips = within(screen.getByRole('group', { name: 'Filter reviews' })).getAllByRole('button').map((b) => b.textContent);
-    expect(chips).toEqual(['All', '5 Star (2)', '4 Star (0)', '3 Star (1)', '2 Star (0)', '1 Star (0)', 'With comments (3)', 'With media (1)']);
-    const first = screen.getByRole('listitem', { name: 'Review by Author r1' });
+    const chips = within(screen.getByRole('group', { name: 'Lọc đánh giá' })).getAllByRole('button').map((b) => b.textContent);
+    expect(chips).toEqual(['Tất cả', '5 sao (2)', '4 sao (0)', '3 sao (1)', '2 sao (0)', '1 sao (0)', 'Có bình luận (3)', 'Có hình ảnh (1)']);
+    const first = screen.getByRole('listitem', { name: 'Đánh giá của Author r1' });
     expect(within(first).getByText('Text of r1')).toBeTruthy();
-    expect(within(first).getByText('Product quality:')).toBeTruthy();
+    expect(within(first).getByText('Chất lượng sản phẩm:')).toBeTruthy();
     expect(within(first).getByText('Thanks a lot!')).toBeTruthy();
-    expect(within(first).getByText(/Variation: White \/ M/)).toBeTruthy();
-    expect(screen.getByRole('listitem', { name: 'Review by L***n' })).toBeTruthy();
-    fireEvent.click(within(first).getByRole('button', { name: 'Open photo 1' }));
-    expect(await screen.findByRole('img', { name: 'Review photo' })).toBeTruthy();
+    expect(within(first).getByText(/Phân loại: White \/ M/)).toBeTruthy();
+    expect(screen.getByRole('listitem', { name: 'Đánh giá của L***n' })).toBeTruthy();
+    fireEvent.click(within(first).getByRole('button', { name: 'Mở ảnh 1' }));
+    expect(await screen.findByRole('img', { name: 'Ảnh đánh giá' })).toBeTruthy();
   });
 
   it('filters by star, loads more pages, and asks guests to sign in before voting', async () => {
     renderReviews();
-    await screen.findByRole('listitem', { name: 'Review by Author r1' });
-    fireEvent.click(screen.getByRole('button', { name: 'Load more reviews' }));
-    expect(await screen.findByRole('listitem', { name: 'Review by Author r3' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Load more reviews' })).toBeNull();
+    await screen.findByRole('listitem', { name: 'Đánh giá của Author r1' });
+    fireEvent.click(screen.getByRole('button', { name: 'Xem thêm đánh giá' }));
+    expect(await screen.findByRole('listitem', { name: 'Đánh giá của Author r3' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Xem thêm đánh giá' })).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: '3 Star (1)' }));
-    await waitFor(() => expect(screen.getAllByRole('listitem', { name: /^Review by/ })).toHaveLength(1));
+    fireEvent.click(screen.getByRole('button', { name: '3 sao (1)' }));
+    await waitFor(() => expect(screen.getAllByRole('listitem', { name: /^Đánh giá của/ })).toHaveLength(1));
     expect(calls.some((c) => c.url.includes('rating=3'))).toBe(true);
     // guest: no vote request is sent
-    fireEvent.click(screen.getByRole('button', { name: /Helpful/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Hữu ích/ }));
     expect(calls.some((c) => c.url.endsWith('/helpful'))).toBe(false);
   });
 
   it('sends the buyer session and toggles a helpful vote', async () => {
     sessionStorage.setItem('sim.demo-session.BUYER', JSON.stringify(buyer));
     renderReviews();
-    const first = await screen.findByRole('listitem', { name: 'Review by Author r1' });
+    const first = await screen.findByRole('listitem', { name: 'Đánh giá của Author r1' });
     expect(calls[0].session).toBe('tok-b');
-    const vote = within(first).getByRole('button', { name: 'Helpful (2)' });
+    const vote = within(first).getByRole('button', { name: 'Hữu ích (2)' });
     fireEvent.click(vote);
-    await waitFor(() => expect(within(first).getByRole('button', { name: 'Helpful (3)' }).getAttribute('aria-pressed')).toBe('true'));
+    await waitFor(() => expect(within(first).getByRole('button', { name: 'Hữu ích (3)' }).getAttribute('aria-pressed')).toBe('true'));
     expect(calls.find((c) => c.url === '/demo/reviews/r1/helpful')).toMatchObject({ method: 'PUT', session: 'tok-b' });
   });
 
   it('shows an empty state when the product has no review', async () => {
     pages['/demo/catalog/shop-2/p1/reviews?pageSize=10'] = { summary: { average: null, total: 0, distribution: { '5': 0, '4': 0, '3': 0, '2': 0, '1': 0 }, withText: 0, withMedia: 0 }, items: [], nextPageToken: '' };
     renderReviews();
-    expect(await screen.findByText(/No reviews yet\./)).toBeTruthy();
+    expect(await screen.findByText(/Chưa có đánh giá\./)).toBeTruthy();
   });
 });

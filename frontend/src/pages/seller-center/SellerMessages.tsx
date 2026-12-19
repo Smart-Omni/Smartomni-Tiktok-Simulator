@@ -18,9 +18,9 @@ import { cn } from '@/lib/utils';
 const preview = (m: ChatMessage | null) => (m ? (m.text ?? `[${m.type}]`) : '');
 
 function ConversationList({ items, current, onSelect }: { items: Conversation[]; current: string | undefined; onSelect: (id: string) => void }) {
-  if (!items.length) return <p className="p-6 text-center text-sm text-muted-foreground">No conversations.</p>;
+  if (!items.length) return <p className="p-6 text-center text-sm text-muted-foreground">Không có cuộc trò chuyện.</p>;
   return (
-    <ul className="flex flex-col" aria-label="Conversations">
+    <ul className="flex flex-col" aria-label="Cuộc trò chuyện">
       {items.map((c) => (
         <li key={c.id}>
           <button
@@ -36,7 +36,7 @@ function ConversationList({ items, current, onSelect }: { items: Conversation[];
               <span className="truncate text-sm font-semibold">{c.buyerNickname}</span>
               <span className="truncate text-xs text-muted-foreground">{preview(c.latest)}</span>
             </span>
-            {c.unread > 0 ? <span className="rounded-full bg-teal px-2 py-0.5 text-[11px] font-semibold text-white">{c.unread} unread</span> : null}
+            {c.unread > 0 ? <span className="rounded-full bg-teal px-2 py-0.5 text-[11px] font-semibold text-white">{c.unread} chưa đọc</span> : null}
           </button>
         </li>
       ))}
@@ -56,19 +56,19 @@ function Messages({ seller }: { seller: DemoSession }) {
     <div className="flex flex-col gap-4">
       <TestToolbar>
         <TestToolsButton
-          title="Chat test tools"
-          description="Simulate buyer messages, lost or duplicated events, agent activity and send faults."
+          title="Công cụ test chat"
+          description="Giả lập tin nhắn người mua, sự kiện bị mất hoặc trùng, hoạt động của nhân viên và lỗi gửi tin."
           onClose={list.reload}
-          tabs={[{ label: 'Chat testing', scope: 'all', render: () => <ChatPanel shopId={seller.shopId} /> }]}
+          tabs={[{ label: 'Test chat', scope: 'all', render: () => <ChatPanel shopId={seller.shopId} /> }]}
         />
       </TestToolbar>
       <SellerCard className="grid overflow-hidden md:grid-cols-[320px_minmax(0,1fr)]">
         <div className="border-b border-line-soft md:border-b-0 md:border-r">
           <label className="flex items-center gap-2 border-b border-line-soft px-4 py-3 text-sm">
             <Checkbox checked={unreadOnly} onCheckedChange={(v) => setParams(v === true ? { filter: 'unread' } : {}, { replace: true })} />
-            Unread only
+            Chỉ chưa đọc
           </label>
-          <Loaded result={list} what="conversations">
+          <Loaded result={list} what="cuộc trò chuyện">
             {(d) => <ConversationList items={unreadOnly ? d.items.filter((c) => c.unread > 0) : d.items} current={selected} onSelect={setSelected} />}
           </Loaded>
         </div>

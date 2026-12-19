@@ -52,9 +52,9 @@ describe('sellerTodo', () => {
   });
 
   it('greets by the time of day', () => {
-    expect(greeting(new Date(2026, 9, 21, 9))).toBe('Good morning');
-    expect(greeting(new Date(2026, 9, 21, 14))).toBe('Good afternoon');
-    expect(greeting(new Date(2026, 9, 21, 20))).toBe('Good evening');
+    expect(greeting(new Date(2026, 9, 21, 9))).toBe('Chào buổi sáng');
+    expect(greeting(new Date(2026, 9, 21, 14))).toBe('Chào buổi chiều');
+    expect(greeting(new Date(2026, 9, 21, 20))).toBe('Chào buổi tối');
   });
 });
 
@@ -106,13 +106,13 @@ describe('SellerHome', () => {
     renderHome();
     expect(await within(screen.getByRole('complementary')).findByText('Nguyễn Thị Lan')).toBeTruthy();
     expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
-    const todo = screen.getByRole('region', { name: 'To-do list' });
+    const todo = screen.getByRole('region', { name: 'Việc cần làm' });
     const expected: [string, string, string][] = [
-      ['2To pay', '/seller-center/orders?tab=unpaid', 'To pay'],
-      ['3To ship', '/seller-center/orders?tab=to-ship', 'To ship'],
-      ['1In transit', '/seller-center/orders?tab=shipped', 'In transit'],
-      ['2Returns', '/seller-center/returns?status=open', 'Returns'],
-      ['4Unread messages', '/seller-center/messages?filter=unread', 'Unread messages'],
+      ['2Chờ thanh toán', '/seller-center/orders?tab=unpaid', 'Chờ thanh toán'],
+      ['3Chờ giao hàng', '/seller-center/orders?tab=to-ship', 'Chờ giao hàng'],
+      ['1Đang giao', '/seller-center/orders?tab=shipped', 'Đang giao'],
+      ['2Hoàn/hủy', '/seller-center/returns?status=open', 'Hoàn/hủy'],
+      ['4Tin nhắn chưa đọc', '/seller-center/messages?filter=unread', 'Tin nhắn chưa đọc'],
     ];
     for (const [text, href, name] of expected) {
       const link = await within(todo).findByRole('link', { name: new RegExp(`${name}$`) });
@@ -125,29 +125,29 @@ describe('SellerHome', () => {
     renderHome();
     const card = await screen.findByRole('region', { name: 'Shop' });
     expect(await within(card).findByText('Mộc Lan')).toBeTruthy();
-    expect(within(card).getByText('Region VN')).toBeTruthy();
-    expect(within(card).getByText('Active')).toBeTruthy();
-    await vi.waitFor(() => expect(within(card).getByRole('link', { name: /Products$/ }).textContent).toBe('2Products'));
-    await vi.waitFor(() => expect(within(card).getByRole('link', { name: /Active vouchers$/ }).textContent).toBe('2Active vouchers'));
-    await vi.waitFor(() => expect(within(card).getByRole('link', { name: /Low stock/ }).textContent).toBe('1Low stock (≤5)'));
+    expect(within(card).getByText('Khu vực VN')).toBeTruthy();
+    expect(within(card).getByText('Đang hoạt động')).toBeTruthy();
+    await vi.waitFor(() => expect(within(card).getByRole('link', { name: /Sản phẩm$/ }).textContent).toBe('2Sản phẩm'));
+    await vi.waitFor(() => expect(within(card).getByRole('link', { name: /Voucher đang chạy$/ }).textContent).toBe('2Voucher đang chạy'));
+    await vi.waitFor(() => expect(within(card).getByRole('link', { name: /Sắp hết hàng/ }).textContent).toBe('1Sắp hết hàng (≤5)'));
     // single vouchers and code batches are counted apart
-    await vi.waitFor(() => expect(within(card).getByRole('link', { name: /Code batches/ }).textContent).toBe('Code batches: 1 active'));
-    expect(within(card).getByRole('link', { name: /Code batches/ }).getAttribute('href')).toBe('/seller-center/vouchers?tab=batches');
+    await vi.waitFor(() => expect(within(card).getByRole('link', { name: /Lô mã/ }).textContent).toBe('Lô mã: 1 đang chạy'));
+    expect(within(card).getByRole('link', { name: /Lô mã/ }).getAttribute('href')).toBe('/seller-center/vouchers?tab=batches');
   });
 
   it('lists the 5 latest orders and derives Business overview from API orders', async () => {
     renderHome();
-    const latest = await screen.findByRole('region', { name: 'Latest orders' });
+    const latest = await screen.findByRole('region', { name: 'Đơn hàng mới nhất' });
     await vi.waitFor(() => expect(within(latest).getAllByRole('listitem')).toHaveLength(5));
     const ids = within(latest).getAllByRole('listitem').map((li) => li.querySelector('.font-mono')?.textContent);
     expect(ids).toEqual(['o7', 'o6', 'o5', 'o4', 'o3']);
     expect(within(latest).getAllByRole('link')[1].getAttribute('href')).toBe('/seller-center/orders/o7');
-    expect(within(latest).getByRole('link', { name: 'View all' }).getAttribute('href')).toBe('/seller-center/orders');
+    expect(within(latest).getByRole('link', { name: 'Xem tất cả' }).getAttribute('href')).toBe('/seller-center/orders');
 
-    const overview = screen.getByRole('region', { name: 'Business overview' });
+    const overview = screen.getByRole('region', { name: 'Tổng quan kinh doanh' });
     expect(overview.closest('[data-mock]')).toBeNull();
-    expect(within(overview).getByText('Total orders')).toBeTruthy();
+    expect(within(overview).getByText('Tổng đơn hàng')).toBeTruthy();
     expect(within(overview).getByText('8')).toBeTruthy();
-    expect(within(overview).getByText('All shop orders')).toBeTruthy();
+    expect(within(overview).getByText('Toàn bộ đơn của shop')).toBeTruthy();
   });
 });

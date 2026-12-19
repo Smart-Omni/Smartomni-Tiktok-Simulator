@@ -16,6 +16,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/lib/auth';
 import { cancelOrder, confirmReceipt, getFulfillment, getMyReviews, getPendingReviews, inShop, listAftersale, listBuyerOrders, payOrder, requestCancellation, requestReturn } from '@/lib/endpoints';
 import { shopPrice } from '@/lib/format';
+import { cancelReasonLabel, labelOf, reasonText, trackingText } from '@/lib/labels';
 import type { Aftersale, AftersaleList, DemoSession, Order, OrderStatus, PendingReviewOrder, ReturnRequest } from '@/lib/types';
 import { RateDialog } from '@/components/shop/RateDialog';
 import { useAsync } from '@/lib/useAsync';
@@ -38,13 +39,13 @@ async function listAftersaleOfShops(buyer: DemoSession, orders: Order[]): Promis
 export type OrderTab = 'all' | 'to-pay' | 'to-ship' | 'shipping' | 'delivered' | 'completed' | 'cancelled';
 
 export const orderTabs: { key: OrderTab; label: string }[] = [
-  { key: 'all', label: 'All' },
-  { key: 'to-pay', label: 'To pay' },
-  { key: 'to-ship', label: 'To ship' },
-  { key: 'shipping', label: 'Shipping' },
-  { key: 'delivered', label: 'Delivered' },
-  { key: 'completed', label: 'Completed' },
-  { key: 'cancelled', label: 'Cancelled' },
+  { key: 'all', label: 'Tất cả' },
+  { key: 'to-pay', label: 'Chờ thanh toán' },
+  { key: 'to-ship', label: 'Chờ giao hàng' },
+  { key: 'shipping', label: 'Đang giao' },
+  { key: 'delivered', label: 'Đã giao' },
+  { key: 'completed', label: 'Hoàn thành' },
+  { key: 'cancelled', label: 'Đã hủy' },
 ];
 
 /** Which tab (other than All) a backend order status belongs to. */
@@ -93,46 +94,32 @@ export function actionsFor(order: Pick<Order, 'status' | 'buyerRequestedCancel'>
   }
 }
 
-const statusLabel: Record<OrderStatus, string> = {
-  UNPAID: 'To pay',
-  AWAITING_SHIPMENT: 'To ship',
-  AWAITING_COLLECTION: 'Packed',
-  PARTIALLY_SHIPPING: 'Partly shipped',
-  IN_TRANSIT: 'In transit',
-  DELIVERED: 'Delivered',
-  COMPLETED: 'Completed',
-  CANCELLED: 'Cancelled',
-};
-
 /** One-line status explanation on the order card. */
 export function hint(o: Order): string {
   switch (o.status) {
     case 'UNPAID':
-      return 'Pay to send your order to the seller.';
+      return 'Thanh toán để gửi đơn tới người bán.';
     case 'AWAITING_SHIPMENT':
-      return o.buyerRequestedCancel ? 'Cancellation requested, waiting for the seller.' : 'The seller is preparing your order.';
+      return o.buyerRequestedCancel ? 'Đã yêu cầu hủy, đang chờ người bán.' : 'Người bán đang chuẩn bị đơn hàng.';
     case 'AWAITING_COLLECTION':
-      return 'Packed and waiting for the carrier.';
+      return 'Đã đóng gói, chờ đơn vị vận chuyển lấy hàng.';
     case 'PARTIALLY_SHIPPING':
     case 'IN_TRANSIT':
-      return 'Your order is on the way.';
+      return 'Đơn hàng đang trên đường giao.';
     case 'DELIVERED':
-      return 'Delivered. Got everything? Confirm you received it, or request a return.';
+      return 'Đã giao. Bạn đã nhận đủ hàng chưa? Hãy xác nhận đã nhận hàng hoặc yêu cầu trả hàng.';
     case 'COMPLETED':
-      return 'Order completed.';
+      return 'Đơn hàng đã hoàn thành.';
     case 'CANCELLED':
-      return o.cancelReason ? `Cancelled: ${o.cancelReason}` : 'Cancelled.';
+      return o.cancelReason ? `Đã hủy: ${cancelReasonLabel(o.cancelReason)}` : 'Đã hủy.';
   }
 }
-
-/** DAMAGED_ITEM -> "Damaged item". */
-export const humanize = (code: string) => code.charAt(0) + code.slice(1).toLowerCase().replace(/_/g, ' ');
 
 const CANCEL_REASONS = ['CHANGED_MIND', 'ORDERED_BY_MISTAKE', 'WRONG_ADDRESS', 'OTHER'];
 const FALLBACK_RETURN_REASONS = ['CHANGED_MIND', 'DAMAGED_ITEM', 'NOT_AS_DESCRIBED', 'WRONG_ITEM', 'OTHER'];
 
 function StatusBadge({ status }: { status: OrderStatus }) {
-  return <span className="buyer-order-status" data-status={status}><span />{statusLabel[status] ?? status}</span>;
+  return <span className="buyer-order-status" data-status={status}><span />{labelOf(status)}</span>;
 }
 
 function ReasonList({ id, reasons, value, onChange }: { id: string; reasons: string[]; value: string; onChange: (v: string) => void }) {
@@ -141,7 +128,7 @@ function ReasonList({ id, reasons, value, onChange }: { id: string; reasons: str
       {reasons.map((r) => (
         <Label key={r} className="flex cursor-pointer items-center gap-2.5 font-normal">
           <RadioGroupItem value={r} />
-          {humanize(r)}
+          {labelOf(r)}
         </Label>
       ))}
     </RadioGroup>
@@ -156,8 +143,8 @@ function ReceiveDialog({ order, onClose, onConfirm }: { order: Order; onClose: (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="font-sans sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Confirm you received order #{order.id}?</DialogTitle>
-          <DialogDescription>Only confirm once you have checked every item. The order is then completed and you can rate the products.</DialogDescription>
+          <DialogTitle>Xác nhận đã nhận đơn hàng #{order.id}?</DialogTitle>
+          <DialogDescription>Chỉ xác nhận khi bạn đã kiểm tra từng sản phẩm. Đơn hàng sẽ hoàn thành và bạn có thể đánh giá sản phẩm.</DialogDescription>
         </DialogHeader>
         {error ? (
           <Alert variant="destructive">
@@ -166,7 +153,7 @@ function ReceiveDialog({ order, onClose, onConfirm }: { order: Order; onClose: (
         ) : null}
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Not yet
+            Chưa
           </Button>
           <Button
             className="!bg-[#171717] text-white hover:!bg-[#333333] !rounded-lg"
@@ -182,7 +169,7 @@ function ReceiveDialog({ order, onClose, onConfirm }: { order: Order; onClose: (
               }
             }}
           >
-            Confirm
+            Xác nhận
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -199,11 +186,11 @@ function CancelDialog({ order, onClose, onConfirm }: { order: Order; onClose: ()
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="font-sans sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{asks ? 'Request cancellation' : 'Cancel this order?'}</DialogTitle>
-          <DialogDescription>{asks ? 'The seller has to approve the cancellation.' : 'The order is cancelled right away.'}</DialogDescription>
+          <DialogTitle>{asks ? 'Yêu cầu hủy đơn' : 'Hủy đơn hàng này?'}</DialogTitle>
+          <DialogDescription>{asks ? 'Người bán cần duyệt yêu cầu hủy.' : 'Đơn hàng sẽ bị hủy ngay.'}</DialogDescription>
         </DialogHeader>
         <span id="cancel-reason" className="text-sm font-semibold">
-          Reason
+          Lý do
         </span>
         <ReasonList id="cancel-reason" reasons={CANCEL_REASONS} value={reason} onChange={setReason} />
         {error ? (
@@ -213,7 +200,7 @@ function CancelDialog({ order, onClose, onConfirm }: { order: Order; onClose: ()
         ) : null}
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Keep order
+            Giữ đơn hàng
           </Button>
           <Button
             className="!bg-[#171717] text-white hover:!bg-[#333333] !rounded-lg"
@@ -229,7 +216,7 @@ function CancelDialog({ order, onClose, onConfirm }: { order: Order; onClose: ()
               }
             }}
           >
-            {asks ? 'Send request' : 'Cancel order'}
+            {asks ? 'Gửi yêu cầu' : 'Hủy đơn hàng'}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -250,35 +237,35 @@ function ReturnDialog({ order, reasons, onClose, onSubmit }: { order: Order; rea
       <DialogContent className="buyer-return-dialog font-sans !flex !flex-col !gap-0 !p-0 !w-[calc(100vw-32px)] !max-w-[640px] !max-h-[calc(100dvh-40px)] !overflow-hidden !rounded-[18px]">
         <DialogHeader className="buyer-return-dialog-heading !text-left">
           <span className="buyer-return-dialog-icon"><RotateCcw size={21} /></span>
-          <DialogTitle>Request return</DialogTitle>
+          <DialogTitle>Yêu cầu trả hàng</DialogTitle>
           <DialogDescription>
-            Order <span className="font-mono">{order.id}</span>
+            Đơn hàng <span className="font-mono">{order.id}</span>
           </DialogDescription>
         </DialogHeader>
         <div className="buyer-return-dialog-body" aria-busy={busy}>
         <fieldset disabled={busy} className="buyer-return-dialog-fields">
         <div className="buyer-return-field">
           <span id="return-type" className="text-sm font-semibold">
-            <small>01</small> Return type
+            <small>01</small> Hình thức
           </span>
           <RadioGroup disabled={busy} value={type} onValueChange={(v) => setType(v as ReturnRequest['returnType'])} aria-labelledby="return-type" className="buyer-return-type-options">
             <Label className="buyer-return-type-option" data-selected={type === 'REFUND'}>
-              <CreditCard size={20} aria-hidden /><span>Refund only<small>Request a refund without returning items.</small></span><RadioGroupItem value="REFUND" aria-label="Refund only" />
+              <CreditCard size={20} aria-hidden /><span>Chỉ hoàn tiền<small>Yêu cầu hoàn tiền mà không cần trả hàng.</small></span><RadioGroupItem value="REFUND" aria-label="Chỉ hoàn tiền" />
             </Label>
             <Label className="buyer-return-type-option" data-selected={type === 'RETURN_AND_REFUND'}>
-              <Package size={20} aria-hidden /><span>Return and refund<small>Send the items back to the shop.</small></span><RadioGroupItem value="RETURN_AND_REFUND" aria-label="Return and refund" />
+              <Package size={20} aria-hidden /><span>Trả hàng và hoàn tiền<small>Gửi hàng trả lại cho shop.</small></span><RadioGroupItem value="RETURN_AND_REFUND" aria-label="Trả hàng và hoàn tiền" />
             </Label>
           </RadioGroup>
         </div>
         <div className="buyer-return-field buyer-return-reasons">
           <span id="return-reason" className="text-sm font-semibold">
-            <small>02</small> Reason for your request
+            <small>02</small> Lý do yêu cầu
           </span>
           <ReasonList id="return-reason" reasons={reasons} value={reason} onChange={setReason} />
         </div>
         <div className="buyer-return-field">
-          <span className="text-sm font-semibold"><small>03</small> Select items to return</span>
-          <p className="buyer-return-field-hint">Choose the items and quantities included in this request.</p>
+          <span className="text-sm font-semibold"><small>03</small> Chọn sản phẩm cần trả</span>
+          <p className="buyer-return-field-hint">Chọn sản phẩm và số lượng trong yêu cầu này.</p>
           <ul className="buyer-return-item-list">
             {order.items.map((i) => {
               const name = `${i.productName} (${i.skuName})`;
@@ -287,7 +274,7 @@ function ReturnDialog({ order, reasons, onClose, onSubmit }: { order: Order; rea
                 <li key={i.skuId} className="buyer-return-item" data-selected={on}>
                   <Checkbox
                     checked={on}
-                    aria-label={`Return ${name}`}
+                    aria-label={`Trả ${name}`}
                     onCheckedChange={(v) =>
                       setPicked((p) => {
                         const next = { ...p };
@@ -297,14 +284,14 @@ function ReturnDialog({ order, reasons, onClose, onSubmit }: { order: Order; rea
                       })
                     }
                   />
-                  <div className="buyer-return-product"><strong>{i.productName}</strong><span>{i.skuName}</span><small>{shopPrice(i.unitPriceVnd)} each · {i.quantity} purchased</small></div>
-                  <div className="buyer-return-quantity"><span>Quantity</span>
+                  <div className="buyer-return-product"><strong>{i.productName}</strong><span>{i.skuName}</span><small>{shopPrice(i.unitPriceVnd)} mỗi sản phẩm · đã mua {i.quantity}</small></div>
+                  <div className="buyer-return-quantity"><span>Số lượng</span>
                   <QuantityStepper
                     size="sm"
                     value={picked[i.skuId] ?? 1}
                     max={i.quantity}
                     disabled={!on}
-                    label={`Units of ${name} to return`}
+                    label={`Số lượng ${name} cần trả`}
                     onChange={(n) => setPicked((p) => ({ ...p, [i.skuId]: n }))}
                   />
                   </div>
@@ -321,9 +308,9 @@ function ReturnDialog({ order, reasons, onClose, onSubmit }: { order: Order; rea
         ) : null}
         </div>
         <DialogFooter className="buyer-return-dialog-footer !flex-row !flex-wrap !items-center">
-          <span className="buyer-return-selected" role="status">{units} {units === 1 ? 'unit' : 'units'} selected</span>
+          <span className="buyer-return-selected" role="status">Đã chọn {units} sản phẩm</span>
           <Button variant="outline" disabled={busy} onClick={onClose}>
-            Cancel
+            Hủy
           </Button>
           <Button
             className="!bg-[#171717] text-white hover:!bg-[#333333] !rounded-lg"
@@ -340,7 +327,7 @@ function ReturnDialog({ order, reasons, onClose, onSubmit }: { order: Order; rea
               }
             }}
           >
-            {busy ? 'Submitting…' : 'Submit request'}
+            {busy ? 'Đang gửi…' : 'Gửi yêu cầu'}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -355,11 +342,11 @@ function TrackingPanel({ buyer, order }: { buyer: DemoSession; order: Order | un
       <div className="flex items-center gap-2">
         <Truck className="size-5 text-teal" aria-hidden />
         <h2 id="tracking" className="text-lg font-bold">
-          Tracking
+          Theo dõi vận chuyển
         </h2>
       </div>
       {!order ? (
-        <p className="text-sm text-muted-foreground">Choose Track on an order to follow its delivery.</p>
+        <p className="text-sm text-muted-foreground">Chọn Theo dõi ở một đơn hàng để xem hành trình giao hàng.</p>
       ) : f.loading && !f.data ? (
         <Skeleton className="h-32" />
       ) : f.error && !f.data ? (
@@ -369,27 +356,27 @@ function TrackingPanel({ buyer, order }: { buyer: DemoSession; order: Order | un
       ) : f.data ? (
         <>
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
-            <dt className="text-muted-foreground">Order</dt>
+            <dt className="text-muted-foreground">Đơn hàng</dt>
             <dd className="font-mono">{order.id}</dd>
-            <dt className="text-muted-foreground">Carrier</dt>
+            <dt className="text-muted-foreground">Đơn vị vận chuyển</dt>
             <dd>{f.data.package?.provider ?? '—'}</dd>
-            <dt className="text-muted-foreground">Tracking no.</dt>
+            <dt className="text-muted-foreground">Mã vận đơn</dt>
             <dd className="font-mono">{f.data.package?.trackingNumber ?? '—'}</dd>
-            <dt className="text-muted-foreground">Package</dt>
-            <dd>{f.data.package?.status ? humanize(f.data.package.status) : '—'}</dd>
+            <dt className="text-muted-foreground">Kiện hàng</dt>
+            <dd>{f.data.package?.status ? labelOf(f.data.package.status) : '—'}</dd>
           </dl>
           {f.data.tracking.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              {f.data.blockedReason === 'order_unpaid' ? 'Pay to send your order to the seller.' : 'The seller has not shipped this order yet.'}
+              {f.data.blockedReason === 'order_unpaid' ? 'Thanh toán để gửi đơn tới người bán.' : 'Người bán chưa giao đơn hàng này.'}
             </p>
           ) : (
-            <ol className="flex flex-col" aria-label="Tracking timeline">
+            <ol className="flex flex-col" aria-label="Hành trình vận chuyển">
               {[...f.data.tracking].reverse().map((e, i) => (
                 <li key={`${e.at}-${i}`} className="relative flex gap-3 pb-4 last:pb-0">
                   <span className={cn('mt-1 size-2.5 shrink-0 rounded-full', i === 0 ? 'bg-teal ring-4 ring-teal-soft' : 'bg-line')} aria-hidden />
                   <div className="flex flex-col">
-                    <span className={cn('text-sm', i === 0 ? 'font-semibold' : 'text-muted-foreground')}>{e.description}</span>
-                    <span className="text-xs text-muted-2">{new Date(e.at).toLocaleString('en-GB')}</span>
+                    <span className={cn('text-sm', i === 0 ? 'font-semibold' : 'text-muted-foreground')}>{trackingText(e.description)}</span>
+                    <span className="text-xs text-muted-2">{new Date(e.at).toLocaleString('vi-VN')}</span>
                   </div>
                 </li>
               ))}
@@ -433,38 +420,38 @@ function OrderCard({
       case 'pay':
         return (
           <Button key={a} size="sm" className="!bg-[#171717] px-4 text-white hover:!bg-[#333333] !rounded-lg" onClick={() => onAction(a)}>
-            Pay now
+            Thanh toán ngay
           </Button>
         );
       case 'cancel':
       case 'request-cancel':
         return (
           <Button key={a} size="sm" variant="outline" onClick={() => onAction(a)}>
-            Cancel
+            Hủy
           </Button>
         );
       case 'receive':
         return (
           <Button key={a} size="sm" className="!bg-[#171717] px-4 text-white hover:!bg-[#333333] !rounded-lg" onClick={() => onAction(a)}>
-            Order received
+            Đã nhận hàng
           </Button>
         );
       case 'track':
         return (
           <Button key={a} size="sm" variant="outline" aria-pressed={tracked} className={cn(tracked && 'border-teal text-teal')} onClick={() => onAction(a)}>
-            Track
+            Theo dõi
           </Button>
         );
       case 'return':
         return (
           <Button key={a} size="sm" variant="outline" onClick={() => onAction(a)}>
-            Request return
+            Yêu cầu trả hàng
           </Button>
         );
     }
   };
   return (
-    <article aria-label={`Order ${order.id}`} data-expanded={expanded} className={cn('buyer-order-card rounded-card bg-white p-5 shadow-xs ring-1', tracked ? 'ring-teal' : 'ring-line-soft')}>
+    <article aria-label={`Đơn hàng ${order.id}`} data-expanded={expanded} className={cn('buyer-order-card rounded-card bg-white p-5 shadow-xs ring-1', tracked ? 'ring-teal' : 'ring-line-soft')}>
       <header className="buyer-order-card-heading flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line-soft pb-3">
         <Store className="size-4" aria-hidden />
         <span className="text-sm font-semibold">{shopName}</span>
@@ -473,7 +460,7 @@ function OrderCard({
           <StatusBadge status={order.status} />
         </span>
         {!expanded && <strong className="buyer-order-collapsed-total">{shopPrice(order.amounts.totalVnd)}</strong>}
-        <button type="button" className="buyer-order-toggle" aria-expanded={expanded} aria-controls={detailsId} aria-label={`${expanded ? 'Collapse' : 'Expand'} order ${order.id}`} title={expanded ? 'Collapse order' : 'Expand order'} onClick={() => setExpanded(!expanded)}>{expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}</button>
+        <button type="button" className="buyer-order-toggle" aria-expanded={expanded} aria-controls={detailsId} aria-label={`${expanded ? 'Thu gọn' : 'Mở rộng'} đơn hàng ${order.id}`} title={expanded ? 'Thu gọn đơn hàng' : 'Mở rộng đơn hàng'} onClick={() => setExpanded(!expanded)}>{expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}</button>
       </header>
       <div id={detailsId} hidden={!expanded} className="buyer-order-details">
       <ul className="divide-y divide-line-soft">
@@ -490,7 +477,7 @@ function OrderCard({
         ))}
       </ul>
       <div className="flex justify-end gap-2 border-t border-line-soft pt-3 text-sm">
-        <span className="text-muted-foreground">Total</span>
+        <span className="text-muted-foreground">Tổng cộng</span>
         <span className="orders-total">{shopPrice(order.amounts.totalVnd)}</span>
       </div>
       <footer className="mt-3 flex flex-wrap items-center gap-3">
@@ -498,18 +485,18 @@ function OrderCard({
           <span className="text-muted-foreground">{hint(order)}</span>
           {request && request.kind !== 'RETURN' ? (
             <span className="text-xs text-muted-2">
-              {request.kind === 'RETURN' ? 'Return request' : 'Cancellation request'}: {humanize(request.status)}
+              {request.kind === 'RETURN' ? 'Yêu cầu trả hàng' : 'Yêu cầu hủy'}: {labelOf(request.status)}
             </span>
           ) : null}
         </div>
         <div className="flex gap-2">
           {rating?.pending ? (
             <Button size="sm" className="!bg-[#171717] px-4 text-white hover:!bg-[#333333] !rounded-lg" onClick={onRate}>
-              Rate
+              Đánh giá
             </Button>
           ) : rating?.rated ? (
             <Button asChild size="sm" variant="outline">
-              <Link to="/account/reviews?tab=mine">View rating</Link>
+              <Link to="/account/reviews?tab=mine">Xem đánh giá</Link>
             </Button>
           ) : null}
           {actions.map(button)}
@@ -545,7 +532,7 @@ function Orders({ buyer }: { buyer: DemoSession }) {
 
   if (orders.loading && !orders.data) {
     return (
-      <div className="flex flex-col gap-4" role="status" aria-label="Loading orders">
+      <div className="flex flex-col gap-4" role="status" aria-label="Đang tải đơn hàng">
         <Skeleton className="h-10 w-96 rounded-full" />
         {[0, 1].map((i) => <Skeleton key={i} className="h-44 rounded-card" />)}
       </div>
@@ -555,9 +542,9 @@ function Orders({ buyer }: { buyer: DemoSession }) {
     return (
       <Alert variant="destructive">
         <AlertDescription>
-          <p>Could not load your orders: {orders.error.message}</p>
+          <p>Không tải được đơn hàng của bạn: {orders.error.message}</p>
           <Button variant="outline" size="sm" className="mt-1" onClick={orders.reload}>
-            Try again
+            Thử lại
           </Button>
         </AlertDescription>
       </Alert>
@@ -583,7 +570,7 @@ function Orders({ buyer }: { buyer: DemoSession }) {
     if (a === 'receive') return setDialog({ kind: 'receive', order });
     try {
       await payOrder(inOrderShop(buyer, order), order.id);
-      toast.success('Payment successful (simulated)');
+      toast.success('Thanh toán thành công (giả lập)');
       refresh();
     } catch (e) {
       toast.error((e as Error).message);
@@ -592,12 +579,12 @@ function Orders({ buyer }: { buyer: DemoSession }) {
 
   return (
     <div>
-      <h1 className="mb-4 text-2xl font-bold">My orders</h1>
-      {!!aftersale.data?.unavailableShopIds.length && <Alert variant="destructive" className="mb-4"><AlertDescription>Could not load return requests for some shops. Your orders are still available.<Button variant="outline" size="sm" className="ml-3" onClick={refresh}>Retry returns</Button></AlertDescription></Alert>}
+      <h1 className="mb-4 text-2xl font-bold">Đơn hàng của tôi</h1>
+      {!!aftersale.data?.unavailableShopIds.length && <Alert variant="destructive" className="mb-4"><AlertDescription>Không tải được yêu cầu trả hàng của một số shop. Đơn hàng của bạn vẫn hiển thị.<Button variant="outline" size="sm" className="ml-3" onClick={refresh}>Tải lại yêu cầu trả hàng</Button></AlertDescription></Alert>}
       <div className="orders-workspace">
       <Tabs orientation="vertical" className="orders-status-sidebar !flex !flex-col !gap-0" value={tab} onValueChange={(v) => setParams(v === 'all' ? {} : { tab: v }, { replace: true })}>
-        <h2>Order status</h2>
-        <TabsList aria-label="Order status" className="orders-status-tabs !flex !h-auto !w-full !flex-col !items-stretch !justify-start !rounded-none !bg-transparent !p-0">
+        <h2>Trạng thái đơn hàng</h2>
+        <TabsList aria-label="Trạng thái đơn hàng" className="orders-status-tabs !flex !h-auto !w-full !flex-col !items-stretch !justify-start !rounded-none !bg-transparent !p-0">
           {orderTabs.map((t) => (
             <TabsTrigger
               key={t.key}
@@ -615,9 +602,9 @@ function Orders({ buyer }: { buyer: DemoSession }) {
           {shown.length === 0 ? (
             <div className="flex flex-col items-center gap-3 rounded-card border border-dashed border-line py-14 text-center">
               <PackageSearch className="size-8 text-muted-2" aria-hidden />
-              <p className="text-muted-foreground">No orders here yet.</p>
+              <p className="text-muted-foreground">Chưa có đơn hàng nào.</p>
               <Button asChild variant="outline" className="bg-white">
-                <Link to="/">Continue shopping</Link>
+                <Link to="/">Tiếp tục mua sắm</Link>
               </Button>
             </div>
           ) : (
@@ -639,10 +626,10 @@ function Orders({ buyer }: { buyer: DemoSession }) {
           onConfirm={async (reason) => {
             if (dialog.order.status === 'AWAITING_SHIPMENT') {
               await requestCancellation(inOrderShop(buyer, dialog.order), dialog.order.id, reason);
-              toast.success('Cancellation requested');
+              toast.success('Đã gửi yêu cầu hủy');
             } else {
-              await cancelOrder(inOrderShop(buyer, dialog.order), dialog.order.id, humanize(reason));
-              toast.success('Order cancelled');
+              await cancelOrder(inOrderShop(buyer, dialog.order), dialog.order.id, reasonText(reason));
+              toast.success('Đã hủy đơn hàng');
             }
             setDialog(null);
             refresh();
@@ -656,7 +643,7 @@ function Orders({ buyer }: { buyer: DemoSession }) {
           order={rateOrder}
           onClose={() => setRateOrder(null)}
           onDone={(created) => {
-            toast.success(created.length > 1 ? 'Thanks! Your reviews were posted.' : 'Thanks! Your review was posted.');
+            toast.success(created.length > 1 ? 'Cảm ơn bạn! Các đánh giá đã được đăng.' : 'Cảm ơn bạn! Đánh giá đã được đăng.');
             setRateOrder(null);
             refresh();
           }}
@@ -668,7 +655,7 @@ function Orders({ buyer }: { buyer: DemoSession }) {
           onClose={() => setDialog(null)}
           onConfirm={async () => {
             await confirmReceipt(inOrderShop(buyer, dialog.order), dialog.order.id);
-            toast.success('Order completed. You can rate it now.');
+            toast.success('Đơn hàng đã hoàn thành. Bạn có thể đánh giá ngay.');
             setDialog(null);
             refresh();
           }}
@@ -681,7 +668,7 @@ function Orders({ buyer }: { buyer: DemoSession }) {
           onClose={() => setDialog(null)}
           onSubmit={async (body) => {
             await requestReturn(inOrderShop(buyer, dialog.order), body);
-            toast.success('Return requested');
+            toast.success('Đã gửi yêu cầu trả hàng');
             setDialog(null);
             refresh();
           }}
@@ -694,5 +681,5 @@ function Orders({ buyer }: { buyer: DemoSession }) {
 export function OrdersPage() {
   const { buyer } = useAuth();
   // the route is guarded by RequireRole BUYER
-  return buyer ? <div className="buyer-transaction-page buyer-orders-page"><nav className="transaction-breadcrumb" aria-label="Breadcrumb"><Link to="/">Home</Link><span>/</span><span aria-current="page">My orders</span></nav><div className="transaction-content"><Orders key={buyer.sessionToken} buyer={buyer} /></div><ShopFooter /></div> : null;
+  return buyer ? <div className="buyer-transaction-page buyer-orders-page"><nav className="transaction-breadcrumb" aria-label="Đường dẫn trang"><Link to="/">Trang chủ</Link><span>/</span><span aria-current="page">Đơn hàng của tôi</span></nav><div className="transaction-content"><Orders key={buyer.sessionToken} buyer={buyer} /></div><ShopFooter /></div> : null;
 }

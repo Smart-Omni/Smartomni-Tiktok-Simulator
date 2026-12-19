@@ -39,30 +39,30 @@ function Catalog({ items, q, category }: { items: EnrichedProduct[]; q: string; 
   const pageNumbers = Array.from({ length: Math.min(3, pages) }, (_, i) => firstPage + i);
   const start = (currentPage - 1) * pageSize;
   const visible = sorted.slice(start, start + pageSize);
-  return <section id="catalog" aria-label="Products" className="buyer-catalog">
+  return <section id="catalog" aria-label="Sản phẩm" className="buyer-catalog">
     <div className="buyer-catalog-toolbar">
-      <div className="buyer-catalog-view"><div className="buyer-layout-toggle" role="group" aria-label="Product layout">{([4, 6] as const).map((count) => <button key={count} type="button" aria-label={`${count} products per row`} title={`${count} products per row`} aria-pressed={columns === count} onClick={() => { setColumns(count); setPage(1); }}><span className={`buyer-layout-icon buyer-layout-icon-${count}`} aria-hidden="true">{Array.from({ length: count }, (_, i) => <i key={i} />)}</span></button>)}</div><span role="status">{found.length ? `${start + 1}–${Math.min(start + pageSize, found.length)} of ${found.length} products` : '0 products'}</span></div>
-      <label>Sort by<select value={sort} onChange={(e) => { setSort(e.target.value); setPage(1); }} aria-label="Sort products">
-        <option value="recommended">Recommended</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option><option value="discount">Biggest discount</option>
+      <div className="buyer-catalog-view"><div className="buyer-layout-toggle" role="group" aria-label="Cách hiển thị sản phẩm">{([4, 6] as const).map((count) => <button key={count} type="button" aria-label={`${count} sản phẩm mỗi hàng`} title={`${count} sản phẩm mỗi hàng`} aria-pressed={columns === count} onClick={() => { setColumns(count); setPage(1); }}><span className={`buyer-layout-icon buyer-layout-icon-${count}`} aria-hidden="true">{Array.from({ length: count }, (_, i) => <i key={i} />)}</span></button>)}</div><span role="status">{found.length ? `${start + 1}–${Math.min(start + pageSize, found.length)} trong ${found.length} sản phẩm` : '0 products'}</span></div>
+      <label>Sắp xếp<select value={sort} onChange={(e) => { setSort(e.target.value); setPage(1); }} aria-label="Sắp xếp sản phẩm">
+        <option value="recommended">Đề xuất</option><option value="price-low">Giá: thấp đến cao</option><option value="price-high">Giá: cao đến thấp</option><option value="discount">Giảm giá nhiều nhất</option>
       </select></label>
     </div>
-    {visible.length ? <div className={`buyer-product-grid buyer-product-grid-${columns}`}>{visible.map((product) => <ProductCard key={productPath(product)} product={product} compact />)}</div> : <div className="buyer-catalog-empty"><p>{q ? `No products match “${q}”.` : 'No products in this category yet.'}</p><Link to="/">{q ? 'Clear search' : 'Back to all products'}</Link></div>}
-    {pages > 1 && <nav className="buyer-pagination" aria-label="Product pages">
-      <button type="button" aria-label="Previous page" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}><ChevronLeft size={16} /></button>
-      {pageNumbers.map((number) => <button key={number} type="button" aria-label={`Page ${number}`} aria-current={currentPage === number ? 'page' : undefined} onClick={() => setPage(number)}>{number}</button>)}
-      <button type="button" aria-label="Next page" disabled={currentPage === pages} onClick={() => setPage(currentPage + 1)}><ChevronRight size={16} /></button>
+    {visible.length ? <div className={`buyer-product-grid buyer-product-grid-${columns}`}>{visible.map((product) => <ProductCard key={productPath(product)} product={product} compact />)}</div> : <div className="buyer-catalog-empty"><p>{q ? `Không có sản phẩm phù hợp với “${q}”.` : 'Danh mục này chưa có sản phẩm.'}</p><Link to="/">{q ? 'Xóa tìm kiếm' : 'Về tất cả sản phẩm'}</Link></div>}
+    {pages > 1 && <nav className="buyer-pagination" aria-label="Trang sản phẩm">
+      <button type="button" aria-label="Trang trước" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}><ChevronLeft size={16} /></button>
+      {pageNumbers.map((number) => <button key={number} type="button" aria-label={`Trang ${number}`} aria-current={currentPage === number ? 'page' : undefined} onClick={() => setPage(number)}>{number}</button>)}
+      <button type="button" aria-label="Trang sau" disabled={currentPage === pages} onClick={() => setPage(currentPage + 1)}><ChevronRight size={16} /></button>
     </nav>}
   </section>;
 }
 
 const actions = [
-  { label: 'Orders', description: 'Track your orders', icon: Package, to: '/account/orders' },
-  { label: 'Messages', description: 'Chat with shops', icon: MessageCircle, to: '/account/messages' },
-  { label: 'Returns', description: 'Requests & refunds', icon: RotateCcw, to: '/account/orders' },
-  { label: 'Seller Center', description: 'Manage your shop', icon: Store, to: '/seller-center' },
+  { label: 'Đơn hàng', description: 'Theo dõi đơn hàng', icon: Package, to: '/account/orders' },
+  { label: 'Tin nhắn', description: 'Chat với các shop', icon: MessageCircle, to: '/account/messages' },
+  { label: 'Trả hàng', description: 'Yêu cầu & hoàn tiền', icon: RotateCcw, to: '/account/orders' },
+  { label: 'Seller Center', description: 'Quản lý shop của bạn', icon: Store, to: '/seller-center' },
 ];
 function HomeNavigation() {
-  return <section className="buyer-home-section" aria-label="Quick actions">
+  return <section className="buyer-home-section" aria-label="Thao tác nhanh">
     <div className="buyer-actions-row">{actions.map(({ label, description, icon: Icon, to }) => <Link key={label} to={to} className="buyer-action-tile" aria-label={label}>
       <span className="buyer-action-icon"><Icon size={21} strokeWidth={1.7} aria-hidden="true" /></span>
       <span className="buyer-action-copy"><span className="buyer-tile-label">{label}</span><span className="buyer-action-description">{description}</span></span>
@@ -76,16 +76,16 @@ function FlashSaleBanner({ items }: { items: EnrichedProduct[] }) {
   const maxDiscount = featured[0]?.discountPct;
   return <div className="buyer-sale-area"><section className="buyer-flash-banner" aria-label="Flash sale">
     <div className="buyer-flash-intro">
-      <span className="buyer-flash-kicker"><Sparkles size={13} /> SELECTED DEALS</span>
+      <span className="buyer-flash-kicker"><Sparkles size={13} /> ƯU ĐÃI CHỌN LỌC</span>
       <h2>Flash<span>Sale.</span></h2>
-      {maxDiscount ? <div className="buyer-flash-offer">UP TO <strong>{maxDiscount}%</strong> OFF</div> : null}
-      <a href="#catalog">Shop deals <ArrowRight size={16} /></a>
+      {maxDiscount ? <div className="buyer-flash-offer">GIẢM ĐẾN <strong>{maxDiscount}%</strong></div> : null}
+      <a href="#catalog">Xem ưu đãi <ArrowRight size={16} /></a>
     </div>
   </section>
-    {featured.length > 0 && <section className="buyer-sale-products" aria-label="Sale products"><div ref={ref} onScroll={update} className="buyer-flash-preview buyer-sale-track" id="sale-products-track">{featured.map((p) => <Link key={productPath(p)} to={productPath(p)}>
+    {featured.length > 0 && <section className="buyer-sale-products" aria-label="Sản phẩm giảm giá"><div ref={ref} onScroll={update} className="buyer-flash-preview buyer-sale-track" id="sale-products-track">{featured.map((p) => <Link key={productPath(p)} to={productPath(p)}>
       <div className="buyer-flash-image"><ProductImage product={p} className="rounded-none" /><span>-{p.discountPct}%</span></div>
       <div className="buyer-flash-product-info"><strong>{p.title}</strong><div className="buyer-flash-prices"><b>{shopPrice(p.minPriceVnd)}</b><del>{shopPrice(p.originalPriceVnd)}</del></div></div>
-    </Link>)}</div><div className="buyer-sale-navigation" aria-label="Sale navigation"><button type="button" aria-label="Previous sale products" aria-controls="sale-products-track" disabled={edges.start} onClick={() => page(-1)}><ChevronLeft size={17} /></button><button type="button" aria-label="Next sale products" aria-controls="sale-products-track" disabled={edges.end} onClick={() => page(1)}><ChevronRight size={17} /></button></div></section>}
+    </Link>)}</div><div className="buyer-sale-navigation" aria-label="Điều hướng giảm giá"><button type="button" aria-label="Sản phẩm giảm giá trước" aria-controls="sale-products-track" disabled={edges.start} onClick={() => page(-1)}><ChevronLeft size={17} /></button><button type="button" aria-label="Sản phẩm giảm giá tiếp theo" aria-controls="sale-products-track" disabled={edges.end} onClick={() => page(1)}><ChevronRight size={17} /></button></div></section>}
   </div>;
 }
 
@@ -111,8 +111,8 @@ export function HomePage() {
 function Products({ state, q, category }: { state: AsyncResult<EnrichedProduct[]>; q: string; category: string | null }) {
   if (state.loading && !state.data) {
     return (
-      <section aria-label="Products">
-        <div className={GRID} role="status" aria-label="Loading products">
+      <section aria-label="Sản phẩm">
+        <div className={GRID} role="status" aria-label="Đang tải sản phẩm">
           {Array.from({ length: 10 }, (_, i) => <ProductCardSkeleton key={i} />)}
         </div>
       </section>
@@ -122,9 +122,9 @@ function Products({ state, q, category }: { state: AsyncResult<EnrichedProduct[]
     return (
       <Alert variant="destructive" className="mt-6">
         <AlertDescription>
-          <p>Could not load products: {state.error.message}</p>
+          <p>Không tải được sản phẩm: {state.error.message}</p>
           <Button variant="outline" size="sm" className="mt-1" onClick={state.reload}>
-            Try again
+            Thử lại
           </Button>
         </AlertDescription>
       </Alert>

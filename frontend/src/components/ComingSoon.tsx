@@ -3,7 +3,7 @@ export function ComingSoon({ title, hideTitle = false }: { title: string; hideTi
   return (
     <section className="flex min-h-[320px] flex-col items-center justify-center gap-2 rounded-card border border-dashed border-line bg-white p-10 text-center">
       {!hideTitle && <h1 className="text-xl font-semibold text-ink">{title}</h1>}
-      <p className="text-sm text-muted-foreground">Coming soon.</p>
+      <p className="text-sm text-muted-foreground">Sắp ra mắt.</p>
     </section>
   );
 }

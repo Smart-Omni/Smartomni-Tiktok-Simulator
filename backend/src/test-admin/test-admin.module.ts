@@ -272,6 +272,13 @@ export class TestAdminController {
     return { id: req.externalId, status: req.status, records: (await this.aftersale.records(req.shopId, req.externalId)).map((r) => ({ from: r.fromStatus, to: r.toStatus, actor: r.actor, note: r.note, at: r.at.toISOString() })) };
   }
 
+  /** Stands in for the buyer handing the approved return to the carrier: AWAITING_BUYER_SHIP -> BUYER_SHIPPED_ITEM. */
+  @Post('aftersale/:ref/ship-back')
+  async shipBackAftersale(@Req() req: Rq, @Param('ref') ref: string, @Query('shopId') shopId?: string) {
+    const shipped = await this.aftersale.operatorShipBack(ref, shopId, req.requestId);
+    return { id: shipped.externalId, status: shipped.status, returnTrackingNumber: shipped.returnTrackingNumber };
+  }
+
   /** The refund has been paid out: SUCCESS -> COMPLETE (cancellations and returns). */
   @Post('aftersale/:ref/complete')
   async completeAftersale(@Req() req: Rq, @Param('ref') ref: string, @Query('shopId') shopId?: string) {

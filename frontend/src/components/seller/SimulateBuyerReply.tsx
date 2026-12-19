@@ -25,11 +25,11 @@ export function SimulateBuyerReply({ conversationId, onSent }: { conversationId:
     }
   };
   return (
-    <form onSubmit={submit} className="seller-test-reply" aria-label="Simulate buyer reply">
+    <form onSubmit={submit} className="seller-test-reply" aria-label="Giả lập người mua trả lời">
       <TestBadge />
-      <Input aria-label="Buyer reply text" placeholder="Simulate a reply from the buyer" maxLength={2000} value={text} disabled={busy} onChange={(e) => setText(e.target.value)} />
+      <Input aria-label="Nội dung người mua trả lời" placeholder="Giả lập một câu trả lời từ người mua" maxLength={2000} value={text} disabled={busy} onChange={(e) => setText(e.target.value)} />
       <Button type="submit" size="sm" variant="outline" className="seller-test-button" disabled={!text.trim() || busy}>
-        <FlaskConical aria-hidden="true" />Simulate buyer reply
+        <FlaskConical aria-hidden="true" />Giả lập người mua trả lời
       </Button>
     </form>
   );

@@ -5,13 +5,14 @@ import { useAsync } from '../lib/useAsync';
 import type { ConsoleTab } from './registry';
 import { OrderAuditPanel } from '../pages/console/OrderAuditPanel';
 import { LoyaltyOrdersForm } from '../pages/console/LoyaltyOrdersForm';
-import { ORDER_NEXT, orderStatusLabel } from '../lib/orderNext';
+import { labelOf } from '../lib/labels';
+import { ORDER_NEXT } from '../lib/orderNext';
 import { statusTone } from '../components/console/statusTone';
 import { PageActions } from '../components/console/PageActions';
 import { PaginatedList } from '../components/console/PaginatedList';
 import { History, Plus, RefreshCw } from 'lucide-react';
 
-const statusLabel = orderStatusLabel;
+const statusLabel = labelOf;
 
 interface AdminOrder {
   id: string;
@@ -45,30 +46,30 @@ export function OrdersPanel({ shopId }: { shopId: string }) {
     <div>
       {msg ? <div className="state state-empty" role="status">{msg}</div> : null}
       <div className="admin-log-filters admin-order-filters">
-        <label>Search orders<input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Order ID or buyer name" /></label>
-        <label>Status<select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}><option value="">All statuses</option>{Object.keys(NEXT).map((s) => <option key={s} value={s}>{statusLabel(s)}</option>)}</select></label>
-        <button className="admin-icon-action" type="button" onClick={list.reload}><RefreshCw size={13} aria-hidden="true" />Refresh</button>
+        <label>Tìm đơn hàng<input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Mã đơn hoặc tên người mua" /></label>
+        <label>Trạng thái<select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}><option value="">Mọi trạng thái</option>{Object.keys(NEXT).map((s) => <option key={s} value={s}>{statusLabel(s)}</option>)}</select></label>
+        <button className="admin-icon-action" type="button" onClick={list.reload}><RefreshCw size={13} aria-hidden="true" />Làm mới</button>
       <PageActions>
-        <button className="admin-primary admin-icon-action" disabled={!shopId} aria-expanded={showLoyalty} onClick={() => setShowLoyalty((value) => !value)}><Plus size={14} aria-hidden="true" />Create loyalty orders</button>
+        <button className="admin-primary admin-icon-action" disabled={!shopId} aria-expanded={showLoyalty} onClick={() => setShowLoyalty((value) => !value)}><Plus size={14} aria-hidden="true" />Kịch bản đơn loyalty</button>
       </PageActions>
       </div>
       {showLoyalty && <LoyaltyOrdersForm shopId={shopId} onCreated={list.reload} />}
-      <AsyncState {...list} onRetry={list.reload} isEmpty={(d) => d.items.length === 0} emptyText="No orders for this shop.">
+      <AsyncState {...list} onRetry={list.reload} isEmpty={(d) => d.items.length === 0} emptyText="Shop này chưa có đơn hàng.">
         {(d) => (
-          <PaginatedList key={`${query}:${statusFilter}`} items={d.items.filter((o) => (!statusFilter || o.status === statusFilter) && `${o.id} ${o.buyerName}`.toLowerCase().includes(query.toLowerCase()))} label="Orders">{(visible) => <div className="scroll"><table className="admin-orders-table">
-            <thead><tr><th>Order</th><th>Buyer</th><th>Units</th><th>Status</th><th>Actions</th></tr></thead>
+          <PaginatedList key={`${query}:${statusFilter}`} items={d.items.filter((o) => (!statusFilter || o.status === statusFilter) && `${o.id} ${o.buyerName}`.toLowerCase().includes(query.toLowerCase()))} label="đơn hàng">{(visible) => <div className="scroll"><table className="admin-orders-table">
+            <thead><tr><th>Đơn hàng</th><th>Người mua</th><th>Số lượng</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
             <tbody>
               {visible.map((o) => (
                 <tr key={o.id}>
-                  <td><button type="button" className="admin-text-button admin-order-reference" onClick={() => setAuditRef(o.id)} aria-label={`View history of ${o.id}`}>{o.id}</button><small className="admin-order-history-hint"><History size={11} aria-hidden="true" />View history</small></td>
+                  <td><button type="button" className="admin-text-button admin-order-reference" onClick={() => setAuditRef(o.id)} aria-label={`Xem lịch sử ${o.id}`}>{o.id}</button><small className="admin-order-history-hint"><History size={11} aria-hidden="true" />Xem lịch sử</small></td>
                   <td>{o.buyerName}</td>
                   <td>{o.units}</td>
                   <td><span className="pill" data-tone={statusTone(o.status)} title={o.status}>{statusLabel(o.status)}</span></td>
-                  <td><div className="admin-order-actions">{[...(NEXT[o.status] ?? [])].sort((a, b) => Number(a === 'CANCELLED') - Number(b === 'CANCELLED')).map((to) => <button key={to} data-tone={statusTone(to)} title={to} onClick={() => void go(o.id, to)}>{to === 'CANCELLED' ? 'Cancel order' : statusLabel(to)}</button>)}</div>{!(NEXT[o.status]?.length) && <span className="muted">—</span>}</td>
+                  <td><div className="admin-order-actions">{[...(NEXT[o.status] ?? [])].sort((a, b) => Number(a === 'CANCELLED') - Number(b === 'CANCELLED')).map((to) => <button key={to} data-tone={statusTone(to)} title={to} onClick={() => void go(o.id, to)}>{to === 'CANCELLED' ? 'Hủy đơn hàng' : statusLabel(to)}</button>)}</div>{!(NEXT[o.status]?.length) && <span className="muted">—</span>}</td>
                 </tr>
               ))}
             </tbody>
-          </table>{!d.items.some((o) => (!statusFilter || o.status === statusFilter) && `${o.id} ${o.buyerName}`.toLowerCase().includes(query.toLowerCase())) && <div className="state state-empty">No orders match these filters.</div>}</div>}</PaginatedList>
+          </table>{!d.items.some((o) => (!statusFilter || o.status === statusFilter) && `${o.id} ${o.buyerName}`.toLowerCase().includes(query.toLowerCase())) && <div className="state state-empty">Không có đơn hàng phù hợp với bộ lọc.</div>}</div>}</PaginatedList>
         )}
       </AsyncState>
       {auditRef && <OrderAuditPanel key={auditRef} shopId={shopId} orderRef={auditRef} onClose={() => setAuditRef(undefined)} />}

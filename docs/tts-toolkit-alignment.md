@@ -188,7 +188,7 @@ Mẫu cho mỗi operation:
 - Logic:
   - Hàm thuần, không ghi DB. Dùng `unitPaid(line)` của `aftersale.service`.
   - `refund_subtotal` = Σ unitPaid của các dòng chưa active.
-  - `refund_shipping_fee` = `originalShippingFee - shippingFeeDiscount` chỉ khi `CANCEL` hoặc hoàn toàn bộ đơn, ngược lại = 0. Giống `createCancellation`.
+  - `refund_shipping_fee` = `originalShippingFee - shippingFeeDiscount` chỉ khi `CANCEL`, ngược lại = 0 (hoàn hàng không hoàn phí ship, DECISIONS AF-2). Giống `createCancellation`.
   - `refund_tax` = 0 (VN, `Order.tax`).
   - Số tiền trả dạng **string**.
 
