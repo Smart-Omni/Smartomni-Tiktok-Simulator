@@ -10,6 +10,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { cancelReasonLabel, labelOf } from '@/lib/labels';
 import { ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { getFulfillment, getOrder } from '@/lib/endpoints';
@@ -22,11 +23,11 @@ const POLL_MS = 10_000;
 
 // reachedBy holds raw history statuses: ON_HOLD only appears in history written before it was removed (DECISIONS H12)
 const STEPS: { label: string; reachedBy: string[] }[] = [
-  { label: 'Placed', reachedBy: ['UNPAID'] },
-  { label: 'Paid', reachedBy: ['AWAITING_SHIPMENT', 'ON_HOLD'] },
-  { label: 'Shipment arranged', reachedBy: ['AWAITING_COLLECTION'] },
-  { label: 'In transit', reachedBy: ['PARTIALLY_SHIPPING', 'IN_TRANSIT'] },
-  { label: 'Delivered', reachedBy: ['DELIVERED', 'COMPLETED'] },
+  { label: 'Đã đặt', reachedBy: ['UNPAID'] },
+  { label: 'Đã thanh toán', reachedBy: ['AWAITING_SHIPMENT', 'ON_HOLD'] },
+  { label: 'Đã sắp xếp vận chuyển', reachedBy: ['AWAITING_COLLECTION'] },
+  { label: 'Đang giao', reachedBy: ['PARTIALLY_SHIPPING', 'IN_TRANSIT'] },
+  { label: 'Đã giao', reachedBy: ['DELIVERED', 'COMPLETED'] },
 ];
 const stepOf = (s: string) => STEPS.findIndex((step) => step.reachedBy.includes(s));
 
@@ -50,12 +51,11 @@ export function orderProgress(order: Order, history: OrderHistoryEntry[]): Progr
   return { current: reached.length ? Math.max(...reached) : 0, cancelled: true, at };
 }
 
-const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' }) : '');
-const humanize = (s: string) => s.charAt(0) + s.slice(1).toLowerCase().replace(/_/g, ' ');
+const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' }) : '');
 
 function StepBar({ progress, cancelReason }: { progress: Progress; cancelReason: string | null }) {
   return (
-    <section aria-label="Order progress" className="rounded-card bg-white p-5 shadow-xs ring-1 ring-line-soft">
+    <section aria-label="Tiến trình đơn hàng" className="rounded-card bg-white p-5 shadow-xs ring-1 ring-line-soft">
       <ol className="grid grid-cols-5 gap-2">
         {STEPS.map((s, i) => {
           const done = i <= progress.current;
@@ -80,7 +80,7 @@ function StepBar({ progress, cancelReason }: { progress: Progress; cancelReason:
           );
         })}
       </ol>
-      {progress.cancelled ? <p className="mt-3 text-center text-sm font-semibold text-muted-foreground">Cancelled{cancelReason ? `: ${cancelReason}` : ''}</p> : null}
+      {progress.cancelled ? <p className="mt-3 text-center text-sm font-semibold text-muted-foreground">Đã hủy{cancelReason ? `: ${cancelReasonLabel(cancelReason)}` : ''}</p> : null}
     </section>
   );
 }
@@ -112,13 +112,13 @@ function Detail({ seller, id }: { seller: DemoSession; id: string }) {
   const f = useAsync(() => getFulfillment(seller, id).catch(() => null), [seller.sessionToken, id, detail.data?.order.status], POLL_MS);
   const back = (
     <Link to="/seller-center/orders" className="flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-ink">
-      <ArrowLeft className="size-4" /> Back to orders
+      <ArrowLeft className="size-4" /> Về danh sách đơn hàng
     </Link>
   );
 
   if (detail.loading && !detail.data) {
     return (
-      <div className="flex flex-col gap-4" role="status" aria-label="Loading order">
+      <div className="flex flex-col gap-4" role="status" aria-label="Đang tải đơn hàng">
         <Skeleton className="h-8 w-64" />
         <Skeleton className="h-24 rounded-card" />
         <Skeleton className="h-56 rounded-card" />
@@ -129,7 +129,7 @@ function Detail({ seller, id }: { seller: DemoSession; id: string }) {
     return (
       <div className="flex flex-col gap-4">
         {back}
-        <p className="rounded-card bg-white p-10 text-center text-muted-foreground ring-1 ring-line-soft">Order not found.</p>
+        <p className="rounded-card bg-white p-10 text-center text-muted-foreground ring-1 ring-line-soft">Không tìm thấy đơn hàng.</p>
       </div>
     );
   }
@@ -137,9 +137,9 @@ function Detail({ seller, id }: { seller: DemoSession; id: string }) {
     return (
       <Alert variant="destructive">
         <AlertDescription>
-          <p>Could not load the order: {detail.error.message}</p>
+          <p>Không tải được đơn hàng: {detail.error.message}</p>
           <Button variant="outline" size="sm" className="mt-1" onClick={detail.reload}>
-            Try again
+            Thử lại
           </Button>
         </AlertDescription>
       </Alert>
@@ -160,7 +160,7 @@ function Detail({ seller, id }: { seller: DemoSession; id: string }) {
       {back}
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-bold">
-          Order <span className="font-mono">{order.id}</span>
+          Đơn hàng <span className="font-mono">{order.id}</span>
         </h1>
         <OrderStatusBadge status={order.status} />
         <OrderActions seller={seller} orderId={order.id} status={order.status} hasTracking={Boolean(pkg?.trackingNumber)} onChanged={refresh} className="ml-auto" />
@@ -168,10 +168,10 @@ function Detail({ seller, id }: { seller: DemoSession; id: string }) {
       <TestToolbar>
         <ForceStatusMenu shopId={seller.shopId} orderId={order.id} status={order.status} onChanged={refresh} />
         <TestToolsButton
-          title="Order test tools"
-          description="Status history of this order with actor and note, as recorded by the simulator."
+          title="Công cụ test đơn hàng"
+          description="Lịch sử trạng thái của đơn kèm người thực hiện và ghi chú, do simulator ghi lại."
           onClose={refresh}
-          tabs={[{ label: 'Audit log', scope: 'shop', render: () => <OrderAuditPanel shopId={seller.shopId} orderRef={order.id} /> }]}
+          tabs={[{ label: 'Nhật ký thay đổi', scope: 'shop', render: () => <OrderAuditPanel shopId={seller.shopId} orderRef={order.id} /> }]}
         />
       </TestToolbar>
 
@@ -179,15 +179,15 @@ function Detail({ seller, id }: { seller: DemoSession; id: string }) {
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex min-w-0 flex-col gap-4">
-          <Card title="Items">
+          <Card title="Sản phẩm">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Product</TableHead>
-                  <TableHead>Seller SKU</TableHead>
-                  <TableHead className="text-right">Price</TableHead>
-                  <TableHead className="text-right">Qty</TableHead>
-                  <TableHead className="text-right">Subtotal</TableHead>
+                  <TableHead>Sản phẩm</TableHead>
+                  <TableHead>SKU người bán</TableHead>
+                  <TableHead className="text-right">Giá</TableHead>
+                  <TableHead className="text-right">SL</TableHead>
+                  <TableHead className="text-right">Thành tiền</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -204,28 +204,28 @@ function Detail({ seller, id }: { seller: DemoSession; id: string }) {
                 ))}
               </TableBody>
             </Table>
-            <div className="ml-auto mt-3 max-w-xs" aria-label="Amounts">
+            <div className="ml-auto mt-3 max-w-xs" aria-label="Số tiền">
               <Rows
                 rows={[
-                  ['Product total', shopPrice(a.productTotalVnd)],
-                  ['Seller discount', `-${shopPrice(a.sellerDiscountVnd)}`],
-                  ['Platform discount', `-${shopPrice(a.platformDiscountVnd)}`],
-                  ['Shipping fee', shopPrice(a.shippingFeeVnd)],
-                  ['Tax', shopPrice(a.taxVnd)],
-                  ['Total', <span key="t" className="font-bold text-teal">{shopPrice(a.totalVnd)}</span>],
+                  ['Tổng tiền hàng', shopPrice(a.productTotalVnd)],
+                  ['Giảm giá của người bán', `-${shopPrice(a.sellerDiscountVnd)}`],
+                  ['Giảm giá của sàn', `-${shopPrice(a.platformDiscountVnd)}`],
+                  ['Phí vận chuyển', shopPrice(a.shippingFeeVnd)],
+                  ['Thuế', shopPrice(a.taxVnd)],
+                  ['Tổng cộng', <span key="t" className="font-bold text-teal">{shopPrice(a.totalVnd)}</span>],
                 ]}
               />
             </div>
           </Card>
 
-          <Card title="Status history">
+          <Card title="Lịch sử trạng thái">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Time</TableHead>
-                  <TableHead>From → To</TableHead>
-                  <TableHead>Actor</TableHead>
-                  <TableHead>Source</TableHead>
+                  <TableHead>Thời gian</TableHead>
+                  <TableHead>Từ → Đến</TableHead>
+                  <TableHead>Người thực hiện</TableHead>
+                  <TableHead>Nguồn</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -233,9 +233,9 @@ function Detail({ seller, id }: { seller: DemoSession; id: string }) {
                   <TableRow key={`${h.at}-${i}`}>
                     <TableCell className="text-xs">{when(h.at)}</TableCell>
                     <TableCell className="text-xs">
-                      {h.from ? humanize(h.from) : 'New'} → {humanize(h.to)}
+                      {h.from ? labelOf(h.from) : 'Mới'} → {labelOf(h.to)}
                     </TableCell>
-                    <TableCell className="text-xs">{humanize(h.actor)}</TableCell>
+                    <TableCell className="text-xs">{labelOf(h.actor)}</TableCell>
                     <TableCell className="whitespace-normal text-xs text-muted-foreground">{h.note || '—'}</TableCell>
                   </TableRow>
                 ))}
@@ -245,39 +245,39 @@ function Detail({ seller, id }: { seller: DemoSession; id: string }) {
         </div>
 
         <div className="flex flex-col gap-4">
-          <Card title="Recipient">
+          <Card title="Người nhận">
             <div className="flex flex-col gap-1 text-sm">
               <span className="font-semibold">
                 {order.recipient.name} <span className="font-normal text-muted-foreground">· {order.recipient.phone}</span>
               </span>
               <span className="text-muted-foreground">{[order.recipient.addressLine, order.recipient.district, order.recipient.city].join(', ')}</span>
-              <span className="mt-2 text-xs font-semibold">Buyer message</span>
+              <span className="mt-2 text-xs font-semibold">Lời nhắn của người mua</span>
               {/* the /demo order view does not include buyerMessage */}
-              <span className="text-xs text-muted-2">Not provided by the demo API.</span>
+              <span className="text-xs text-muted-2">API demo không cung cấp.</span>
             </div>
           </Card>
-          <Card title="Package">
+          <Card title="Kiện hàng">
             {pkg ? (
               <Rows
                 rows={[
-                  ['Package ID', <span key="i" className="font-mono">{pkg.id}</span>],
-                  ['Status', humanize(pkg.status)],
-                  ['Carrier', pkg.provider],
-                  ['Tracking', <span key="t" className="font-mono">{pkg.trackingNumber ?? '—'}</span>],
+                  ['Mã kiện hàng', <span key="i" className="font-mono">{pkg.id}</span>],
+                  ['Trạng thái', labelOf(pkg.status)],
+                  ['Đơn vị vận chuyển', pkg.provider],
+                  ['Mã vận đơn', <span key="t" className="font-mono">{pkg.trackingNumber ?? '—'}</span>],
                 ]}
               />
             ) : (
               <p className="text-sm text-muted-foreground">
-                {f.data?.blockedReason === 'order_unpaid' ? 'Waiting for payment.' : 'No package yet.'}
+                {f.data?.blockedReason === 'order_unpaid' ? 'Đang chờ thanh toán.' : 'Chưa có kiện hàng.'}
               </p>
             )}
           </Card>
-          <Card title="Payment">
+          <Card title="Thanh toán">
             <Rows
               rows={[
-                ['Method', 'Simulated payment'],
-                ['Paid at', order.paidAt ? when(order.paidAt) : 'Not paid'],
-                ['Total', shopPrice(a.totalVnd)],
+                ['Phương thức', 'Thanh toán giả lập'],
+                ['Thanh toán lúc', order.paidAt ? when(order.paidAt) : 'Chưa thanh toán'],
+                ['Tổng cộng', shopPrice(a.totalVnd)],
               ]}
             />
           </Card>

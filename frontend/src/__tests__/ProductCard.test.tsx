@@ -42,13 +42,13 @@ describe('ProductCard', () => {
       { id: 'large', name: 'Large', attributeName: 'Size', priceVnd: 135000, stock: 5, available: true },
     ] };
     render(<MemoryRouter><AuthProvider><ProductCard product={item} compact /></AuthProvider></MemoryRouter>);
-    fireEvent.click(screen.getByRole('button', { name: `Quick add ${item.title}` }));
+    fireEvent.click(screen.getByRole('button', { name: `Thêm nhanh ${item.title}` }));
     const dialog = within(await screen.findByRole('dialog'));
     fireEvent.click(dialog.getByRole('radio', { name: 'Large' }));
-    fireEvent.click(dialog.getByRole('button', { name: 'Increase quantity' }));
-    fireEvent.click(dialog.getByRole('button', { name: 'Add to cart' }));
+    fireEvent.click(dialog.getByRole('button', { name: 'Tăng số lượng' }));
+    fireEvent.click(dialog.getByRole('button', { name: 'Thêm vào giỏ hàng' }));
     await waitFor(() => expect(calls).toContainEqual({ url: '/demo/shops/selling-shop/cart/items', body: { skuId: 'large', quantity: 2 } }));
-    await waitFor(() => expect(success).toHaveBeenCalledWith('Added to cart', { duration: 2500, className: 'shop-cart-toast' }));
+    await waitFor(() => expect(success).toHaveBeenCalledWith('Đã thêm vào giỏ hàng', { duration: 2500, className: 'shop-cart-toast' }));
     expect(updated).toHaveBeenCalledOnce();
     expect(dialog.queryByText('Added to cart.')).toBeNull();
   });
@@ -60,13 +60,13 @@ describe('ProductCard', () => {
     expect(screen.getByText('₫129.000')).toBeTruthy();
     expect(screen.getByText('-35%')).toBeTruthy();
     expect(screen.getByText('4.8')).toBeTruthy();
-    expect(screen.getByText('2.4K sold')).toBeTruthy();
+    expect(screen.getByText('2,4 N đã bán')).toBeTruthy();
   });
 
   it('hides the stars when the product has no review yet', () => {
     render(<MemoryRouter><ProductCard product={{ ...product, rating: null, reviewCount: 0 }} /></MemoryRouter>);
-    expect(screen.queryByLabelText(/^Rated/)).toBeNull();
-    expect(screen.getByText('2.4K sold')).toBeTruthy();
+    expect(screen.queryByLabelText(/^Đánh giá/)).toBeNull();
+    expect(screen.getByText('2,4 N đã bán')).toBeTruthy();
   });
 
   it('hides the discount badge when there is none, and never shows a mock free-shipping badge', () => {

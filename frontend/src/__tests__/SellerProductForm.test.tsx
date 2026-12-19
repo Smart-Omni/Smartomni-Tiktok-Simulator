@@ -104,50 +104,50 @@ const pickFiles = (files: File[]) => fireEvent.change(screen.getByTestId('image-
 describe('Seller Center product page', () => {
   it('shows the attributes of the chosen category and drops values that do not fit a new one', async () => {
     renderAt('/seller-center/products/new');
-    fireEvent.change(await screen.findByLabelText('Category level 1'), { target: { value: 'c1' } });
-    fireEvent.change(await screen.findByLabelText('Category level 2'), { target: { value: 'c2' } });
+    fireEvent.change(await screen.findByLabelText('Danh mục cấp 1'), { target: { value: 'c1' } });
+    fireEvent.change(await screen.findByLabelText('Danh mục cấp 2'), { target: { value: 'c2' } });
     const origin = await screen.findByLabelText('Country of origin *');
     expect(screen.getByLabelText('Material')).toBeTruthy();
     fireEvent.change(origin, { target: { value: 'Vietnam' } });
 
-    fireEvent.change(screen.getByLabelText('Category level 2'), { target: { value: 'c3' } });
+    fireEvent.change(screen.getByLabelText('Danh mục cấp 2'), { target: { value: 'c3' } });
     expect(await screen.findByRole('group', { name: 'Phone model' })).toBeTruthy();
     expect(screen.queryByLabelText('Country of origin *')).toBeNull();
-    expect(await screen.findByLabelText('Length (cm) *')).toBeTruthy();
+    expect(await screen.findByLabelText('Dài (cm) *')).toBeTruthy();
 
-    fireEvent.change(screen.getByLabelText('Search categories'), { target: { value: 'home' } });
-    fireEvent.click(within(screen.getByRole('list', { name: 'Matching categories' })).getByRole('button', { name: 'Home' }));
-    expect(await screen.findByText('Selected: Home')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Tìm danh mục'), { target: { value: 'home' } });
+    fireEvent.click(within(screen.getByRole('list', { name: 'Danh mục phù hợp' })).getByRole('button', { name: 'Home' }));
+    expect(await screen.findByText('Đã chọn: Home')).toBeTruthy();
   });
 
   it('validates before sending, uploads images as they are picked and creates the product', async () => {
     renderAt('/seller-center/products/new');
-    const create = await screen.findByRole('button', { name: 'Create product' });
+    const create = await screen.findByRole('button', { name: 'Tạo sản phẩm' });
     fireEvent.click(create);
-    expect(await screen.findByText('Enter a product title')).toBeTruthy();
-    expect(screen.getByText('Add at least one image')).toBeTruthy();
-    expect(screen.getByText('Choose a category')).toBeTruthy();
+    expect(await screen.findByText('Nhập tên sản phẩm')).toBeTruthy();
+    expect(screen.getByText('Thêm ít nhất một ảnh')).toBeTruthy();
+    expect(screen.getByText('Chọn danh mục')).toBeTruthy();
     expect(writes).toHaveLength(0);
 
-    fireEvent.change(screen.getByLabelText('Title *'), { target: { value: 'Linen shirt' } });
+    fireEvent.change(screen.getByLabelText('Tên sản phẩm *'), { target: { value: 'Linen shirt' } });
     pickFiles([png('one.png'), new File(['x'], 'anim.gif', { type: 'image/gif' })]);
-    expect(await screen.findByText('anim.gif: only JPEG, PNG or WebP images')).toBeTruthy();
-    await waitFor(() => expect(screen.getByRole('listitem', { name: 'Image 1 (main)' }).querySelector('img')?.getAttribute('src')).toBe('http://api/demo/media/images/u1'));
-    fireEvent.click(screen.getByRole('button', { name: 'Remove image 2' }));
+    expect(await screen.findByText('anim.gif: chỉ nhận ảnh JPEG, PNG hoặc WebP')).toBeTruthy();
+    await waitFor(() => expect(screen.getByRole('listitem', { name: 'Ảnh 1 (chính)' }).querySelector('img')?.getAttribute('src')).toBe('http://api/demo/media/images/u1'));
+    fireEvent.click(screen.getByRole('button', { name: 'Gỡ ảnh 2' }));
 
-    fireEvent.change(screen.getByLabelText('Category level 1'), { target: { value: 'c1' } });
-    fireEvent.change(await screen.findByLabelText('Category level 2'), { target: { value: 'c2' } });
+    fireEvent.change(screen.getByLabelText('Danh mục cấp 1'), { target: { value: 'c1' } });
+    fireEvent.change(await screen.findByLabelText('Danh mục cấp 2'), { target: { value: 'c2' } });
     await screen.findByLabelText('Country of origin *');
     fireEvent.click(create);
-    expect(await screen.findByText('Country of origin is required')).toBeTruthy();
+    expect(await screen.findByText('Country of origin là bắt buộc')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Country of origin *'), { target: { value: 'Vietnam' } });
     fireEvent.change(screen.getByLabelText('Material'), { target: { value: 'Cotton' } });
-    fireEvent.change(screen.getByLabelText('Weight (kg)'), { target: { value: '0.25' } });
-    fireEvent.change(screen.getByLabelText('Seller SKU 1'), { target: { value: 'LIN-1' } });
-    fireEvent.change(screen.getByLabelText('Variant name 1'), { target: { value: 'White' } });
-    fireEvent.change(screen.getByLabelText('Price 1'), { target: { value: '259000' } });
-    fireEvent.change(screen.getByLabelText('Attribute name 1'), { target: { value: 'Color' } });
-    fireEvent.change(screen.getByLabelText('Initial stock 1 in Kho HN'), { target: { value: '15' } });
+    fireEvent.change(screen.getByLabelText('Khối lượng (kg)'), { target: { value: '0.25' } });
+    fireEvent.change(screen.getByLabelText('SKU người bán 1'), { target: { value: 'LIN-1' } });
+    fireEvent.change(screen.getByLabelText('Tên phân loại 1'), { target: { value: 'White' } });
+    fireEvent.change(screen.getByLabelText('Giá 1'), { target: { value: '259000' } });
+    fireEvent.change(screen.getByLabelText('Tên thuộc tính 1'), { target: { value: 'Color' } });
+    fireEvent.change(screen.getByLabelText('Tồn kho ban đầu 1 tại Kho HN'), { target: { value: '15' } });
     fireEvent.click(create);
 
     await waitFor(() =>
@@ -178,23 +178,23 @@ describe('Seller Center product page', () => {
   it('keeps a failed upload out of the product and blocks saving until it is removed', async () => {
     uploadFails = true;
     renderAt('/seller-center/products/new');
-    await screen.findByRole('button', { name: 'Create product' });
+    await screen.findByRole('button', { name: 'Tạo sản phẩm' });
     pickFiles([png()]);
-    expect(await screen.findByText('a.png: Only JPEG, PNG or WebP images are accepted')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Create product' }));
-    expect(await screen.findByText(/remove the failed ones/)).toBeTruthy();
+    expect(await screen.findByText('a.png: Chỉ chấp nhận ảnh JPEG, PNG hoặc WebP.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo sản phẩm' }));
+    expect(await screen.findByText(/gỡ ảnh bị lỗi/)).toBeTruthy();
   });
 
   it('edits a stored product with its images, category and attributes', async () => {
     renderAt('/seller-center/products/row-p1/edit');
     expect(await screen.findByDisplayValue('Basic tee')).toBeTruthy();
     expect(await screen.findByDisplayValue('Vietnam')).toBeTruthy();
-    expect(screen.getByText('Selected: Fashion > Men tops')).toBeTruthy();
+    expect(screen.getByText('Đã chọn: Fashion > Men tops')).toBeTruthy();
     expect(screen.getByText(/TEE-M/)).toBeTruthy();
     pickFiles([png()]);
-    await waitFor(() => expect(screen.getByRole('listitem', { name: 'Image 2' }).querySelector('img')?.getAttribute('src')).toBe('http://api/demo/media/images/u1'));
-    fireEvent.click(screen.getByRole('button', { name: 'Move image 2 left' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Save product' }));
+    await waitFor(() => expect(screen.getByRole('listitem', { name: 'Ảnh 2' }).querySelector('img')?.getAttribute('src')).toBe('http://api/demo/media/images/u1'));
+    fireEvent.click(screen.getByRole('button', { name: 'Chuyển ảnh 2 sang trái' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu sản phẩm' }));
     await waitFor(() =>
       expect(writes).toEqual([
         {

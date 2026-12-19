@@ -67,19 +67,19 @@ it('shows stats, filters by reply status and posts a reply', async () => {
       <SellerReviews />
     </MemoryRouter>,
   );
-  const stats = await screen.findByRole('group', { name: 'Review statistics' });
+  const stats = await screen.findByRole('group', { name: 'Thống kê đánh giá' });
   await waitFor(() => expect(within(stats).getByText('4.5 / 5')).toBeTruthy());
   expect(within(stats).getByText('50%')).toBeTruthy();
   expect(fetcher).toHaveBeenCalledWith('/demo/shops/shop-1/reviews?pageSize=20', expect.objectContaining({ headers: { 'x-demo-session': 'tok' } }));
-  expect(screen.getByLabelText('Your reply').textContent).toContain('Thanks!');
+  expect(screen.getByLabelText('Phản hồi của bạn').textContent).toContain('Thanks!');
 
-  fireEvent.click(within(screen.getByRole('group', { name: 'Reply status' })).getByRole('button', { name: 'To reply' }));
+  fireEvent.click(within(screen.getByRole('group', { name: 'Trạng thái phản hồi' })).getByRole('button', { name: 'Chờ phản hồi' }));
   await waitFor(() => expect(fetcher).toHaveBeenCalledWith('/demo/shops/shop-1/reviews?replied=false&pageSize=20', expect.anything()));
-  await waitFor(() => expect(screen.queryByLabelText('Your reply')).toBeNull());
+  await waitFor(() => expect(screen.queryByLabelText('Phản hồi của bạn')).toBeNull());
 
-  fireEvent.change(screen.getByRole('textbox', { name: 'Reply to A***n' }), { target: { value: 'Thank you' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Reply' }));
-  await waitFor(() => expect(screen.getByLabelText('Your reply').textContent).toContain('Thank you'));
+  fireEvent.change(screen.getByRole('textbox', { name: 'Phản hồi A***n' }), { target: { value: 'Thank you' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Phản hồi' }));
+  await waitFor(() => expect(screen.getByLabelText('Phản hồi của bạn').textContent).toContain('Thank you'));
   const put = fetcher.mock.calls.find(([, i]) => i?.method === 'PUT')!;
   expect(put[0]).toBe('/demo/shops/shop-1/reviews/r1/reply');
   expect(JSON.parse(String(put[1]!.body))).toEqual({ text: 'Thank you' });
@@ -96,6 +96,6 @@ it('shows an error with retry', async () => {
     </MemoryRouter>,
   );
   expect((await screen.findByRole('alert')).textContent).toContain('Access denied');
-  fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-  expect(await screen.findByText('No reviews match these filters.')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
+  expect(await screen.findByText('Không có đánh giá phù hợp với bộ lọc.')).toBeTruthy();
 });

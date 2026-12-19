@@ -24,15 +24,15 @@ it('keeps local pagination and status colors while loading and filtering voucher
   await screen.findByText('CODE0');
   expect(screen.getAllByText('ONGOING')[0].getAttribute('data-tone')).toBeTruthy();
   expect(screen.queryByText('CODE10')).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Trang sau' }));
   expect(screen.getByText('CODE10')).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Tải thêm' }));
   await screen.findByText('EXTRA');
   expect(fetcher.mock.calls.some(([url]) => url.includes('after=cursor-1'))).toBe(true);
-  fireEvent.change(screen.getByRole('textbox', { name: 'Filter by batch' }), { target: { value: 'batch-1' } });
+  fireEvent.change(screen.getByRole('textbox', { name: 'Lọc theo lô' }), { target: { value: 'batch-1' } });
   await waitFor(() => expect(screen.queryByText('EXTRA')).toBeNull());
   expect(screen.getByText('CODE10')).toBeTruthy();
-  expect(screen.getByText('Page 1 of 1')).toBeTruthy();
+  expect(screen.getByText('Trang 1 trong 1')).toBeTruthy();
   expect(fetcher.mock.calls.some(([url]) => url.includes('batchId=batch-1'))).toBe(true);
 });
 
@@ -44,9 +44,9 @@ it('shows the totals of every code, not only the first page of 200', async () =>
   }));
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ items: page, next: 'cursor-200', summary: { total: 300, ongoing: 299, redemptions: 3 } }), { headers: { 'content-type': 'application/json' } })));
   render(<CouponsPanel shopId="shop-1" />);
-  const metrics = await screen.findByLabelText('Coupon summary');
-  await waitFor(() => expect(metrics.textContent).toContain('Total codes300'));
-  expect(metrics.textContent).toContain('Ongoing codes299');
-  expect(metrics.textContent).toContain('Redemptions3');
-  expect(screen.getByText('Showing 200 of 300 codes.')).toBeTruthy();
+  const metrics = await screen.findByLabelText('Tổng quan voucher');
+  await waitFor(() => expect(metrics.textContent).toContain('Tổng số mã300'));
+  expect(metrics.textContent).toContain('Mã đang diễn ra299');
+  expect(metrics.textContent).toContain('Lượt dùng3');
+  expect(screen.getByText('Hiển thị 200 trong 300 mã.')).toBeTruthy();
 });

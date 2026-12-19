@@ -4,6 +4,7 @@ import { ChevronRight, Store } from 'lucide-react';
 import { OrderStatusBadge } from '@/components/seller/OrderStatusBadge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
+import { labelOf } from '@/lib/labels';
 import { useAuth } from '@/lib/auth';
 import { getCatalog, getCoupons, getShop, listAftersale, listConversations, listCouponBatches, listOrders } from '@/lib/endpoints';
 import { shopPrice } from '@/lib/format';
@@ -17,7 +18,7 @@ const LOW_STOCK = 5;
 
 export function greeting(now: Date): string {
   const h = now.getHours();
-  return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+  return h < 12 ? 'Chào buổi sáng' : h < 18 ? 'Chào buổi chiều' : 'Chào buổi tối';
 }
 
 export interface SellerTodo {
@@ -57,10 +58,10 @@ function LoadError({ result, what }: { result: AsyncResult<unknown>; what: strin
     <Alert variant="destructive">
       <AlertDescription>
         <p>
-          Could not load {what}: {result.error?.message}
+          Không tải được {what}: {result.error?.message}
         </p>
         <button type="button" onClick={result.reload} className="cursor-pointer text-sm font-semibold underline">
-          Try again
+          Thử lại
         </button>
       </AlertDescription>
     </Alert>
@@ -79,13 +80,13 @@ function TodoTile({ label, count, to, loading }: { label: string; count: number 
 function BusinessOverview({ orders }: { orders: AsyncResult<{ items: Order[] }> }) {
   const rows = orders.data?.items ?? [];
   const metrics = [
-    { label: 'Total orders', value: rows.length.toLocaleString() },
-    { label: 'Paid order value', value: shopPrice(rows.filter((o) => o.paidAt && o.status !== 'CANCELLED').reduce((sum, o) => sum + o.amounts.totalVnd, 0)) },
-    { label: 'Delivered orders', value: rows.filter((o) => o.status === 'DELIVERED').length.toLocaleString() },
-    { label: 'Completed orders', value: rows.filter((o) => o.status === 'COMPLETED').length.toLocaleString() },
+    { label: 'Tổng đơn hàng', value: rows.length.toLocaleString('vi-VN') },
+    { label: 'Giá trị đơn đã thanh toán', value: shopPrice(rows.filter((o) => o.paidAt && o.status !== 'CANCELLED').reduce((sum, o) => sum + o.amounts.totalVnd, 0)) },
+    { label: 'Đơn đã giao', value: rows.filter((o) => o.status === 'DELIVERED').length.toLocaleString('vi-VN') },
+    { label: 'Đơn hoàn thành', value: rows.filter((o) => o.status === 'COMPLETED').length.toLocaleString('vi-VN') },
   ];
-  return <Panel title="Business overview" label="Business overview" action={<span className="seller-metric-scope">All shop orders</span>}>
-    {orders.error && !orders.data ? <LoadError result={orders} what="business metrics" /> : <div className="seller-business-metrics">{metrics.map((metric) => <div key={metric.label}><span>{metric.label}</span>{orders.loading && !orders.data ? <Skeleton className="h-8 w-20" /> : <strong>{orders.data ? metric.value : '—'}</strong>}</div>)}</div>}
+  return <Panel title="Tổng quan kinh doanh" label="Tổng quan kinh doanh" action={<span className="seller-metric-scope">Toàn bộ đơn của shop</span>}>
+    {orders.error && !orders.data ? <LoadError result={orders} what="chỉ số kinh doanh" /> : <div className="seller-business-metrics">{metrics.map((metric) => <div key={metric.label}><span>{metric.label}</span>{orders.loading && !orders.data ? <Skeleton className="h-8 w-20" /> : <strong>{orders.data ? metric.value : '—'}</strong>}</div>)}</div>}
   </Panel>;
 }
 
@@ -99,7 +100,7 @@ function ShopCard({ seller }: { seller: DemoSession }) {
   return (
     <Panel title="Shop" label="Shop" action={<Store className="size-4 text-muted-foreground" aria-hidden />}>
       {shop.error && !shop.data ? (
-        <LoadError result={shop} what="the shop" />
+        <LoadError result={shop} what="shop" />
       ) : (
         <>
           <div className="mb-4 flex flex-col gap-1">
@@ -107,9 +108,9 @@ function ShopCard({ seller }: { seller: DemoSession }) {
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               {shop.data ? (
                 <>
-                  <span>Region {shop.data.region}</span>
+                  <span>Khu vực {shop.data.region}</span>
                   <span className={cn('rounded-full px-2 py-0.5 text-xs font-semibold', shop.data.status === 'ACTIVE' ? 'bg-teal-soft text-teal' : 'bg-surface text-muted-foreground')}>
-                    {shop.data.status.charAt(0) + shop.data.status.slice(1).toLowerCase()}
+                    {labelOf(shop.data.status)}
                   </span>
                 </>
               ) : null}
@@ -117,9 +118,9 @@ function ShopCard({ seller }: { seller: DemoSession }) {
           </div>
           <div className="grid grid-cols-3 gap-2 text-center">
             {[
-              ['Products', value(catalog, catalog.data?.items.length), '/seller-center/products'],
-              ['Active vouchers', value(coupons, coupons.data?.items.filter((c) => c.status === 'ONGOING').length), '/seller-center/vouchers'],
-              [`Low stock (≤${LOW_STOCK})`, value(catalog, lowStock), '/seller-center/products?filter=low-stock'],
+              ['Sản phẩm', value(catalog, catalog.data?.items.length), '/seller-center/products'],
+              ['Voucher đang chạy', value(coupons, coupons.data?.items.filter((c) => c.status === 'ONGOING').length), '/seller-center/vouchers'],
+              [`Sắp hết hàng (≤${LOW_STOCK})`, value(catalog, lowStock), '/seller-center/products?filter=low-stock'],
             ].map(([k, v, to]) => (
               <Link key={String(k)} to={String(to)} className="flex flex-col items-center gap-1 rounded-xl bg-surface-2 px-2 py-3 hover:bg-teal-soft">
                 <span className="text-xl font-bold">{v}</span>
@@ -128,7 +129,7 @@ function ShopCard({ seller }: { seller: DemoSession }) {
             ))}
           </div>
           <Link to="/seller-center/vouchers?tab=batches" className="mt-3 flex items-center gap-1 text-sm text-muted-foreground hover:text-teal">
-            Code batches: {value(batches, batches.data?.items.filter((b) => b.status === 'ONGOING').length)} active
+            Lô mã: {value(batches, batches.data?.items.filter((b) => b.status === 'ONGOING').length)} đang chạy
           </Link>
         </>
       )}
@@ -140,11 +141,11 @@ function LatestOrders({ orders }: { orders: AsyncResult<{ items: Order[] }> }) {
   const latest = [...(orders.data?.items ?? [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 5);
   return (
     <Panel
-      title="Latest orders"
-      label="Latest orders"
+      title="Đơn hàng mới nhất"
+      label="Đơn hàng mới nhất"
       action={
         <Link to="/seller-center/orders" className="flex items-center text-sm font-semibold text-teal hover:underline">
-          View all <ChevronRight className="size-4" />
+          Xem tất cả <ChevronRight className="size-4" />
         </Link>
       }
     >
@@ -153,9 +154,9 @@ function LatestOrders({ orders }: { orders: AsyncResult<{ items: Order[] }> }) {
           {[0, 1, 2].map((i) => <Skeleton key={i} className="h-12" />)}
         </div>
       ) : orders.error && !orders.data ? (
-        <LoadError result={orders} what="orders" />
+        <LoadError result={orders} what="đơn hàng" />
       ) : latest.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No orders yet.</p>
+        <p className="text-sm text-muted-foreground">Chưa có đơn hàng.</p>
       ) : (
         <ul className="divide-y divide-line-soft">
           {latest.map((o) => (
@@ -167,7 +168,7 @@ function LatestOrders({ orders }: { orders: AsyncResult<{ items: Order[] }> }) {
                     {o.buyer.name} · {o.items.map((i) => `${i.quantity}× ${i.productName}`).join(', ')}
                   </span>
                 </div>
-                <span className="hidden text-xs text-muted-2 sm:inline">{new Date(o.createdAt).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' })}</span>
+                <span className="hidden text-xs text-muted-2 sm:inline">{new Date(o.createdAt).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })}</span>
                 <OrderStatusBadge status={o.status} />
                 <span className="w-28 text-right text-sm font-semibold">{shopPrice(o.amounts.totalVnd)}</span>
               </Link>
@@ -186,18 +187,18 @@ function Home({ seller }: { seller: DemoSession }) {
   const chats = useAsync(() => listConversations(seller), deps, POLL_MS);
   const todo = sellerTodo(orders.data?.items, aftersale.data?.items, chats.data?.items);
   const tiles: { label: string; count: number | null; to: string; source: AsyncResult<unknown> }[] = [
-    { label: 'To pay', count: todo.toPay, to: '/seller-center/orders?tab=unpaid', source: orders },
-    { label: 'To ship', count: todo.toShip, to: '/seller-center/orders?tab=to-ship', source: orders },
-    { label: 'In transit', count: todo.inTransit, to: '/seller-center/orders?tab=shipped', source: orders },
-    { label: 'Returns', count: todo.returns, to: '/seller-center/returns?status=open', source: aftersale },
-    { label: 'Unread messages', count: todo.unread, to: '/seller-center/messages?filter=unread', source: chats },
+    { label: 'Chờ thanh toán', count: todo.toPay, to: '/seller-center/orders?tab=unpaid', source: orders },
+    { label: 'Chờ giao hàng', count: todo.toShip, to: '/seller-center/orders?tab=to-ship', source: orders },
+    { label: 'Đang giao', count: todo.inTransit, to: '/seller-center/orders?tab=shipped', source: orders },
+    { label: 'Hoàn/hủy', count: todo.returns, to: '/seller-center/returns?status=open', source: aftersale },
+    { label: 'Tin nhắn chưa đọc', count: todo.unread, to: '/seller-center/messages?filter=unread', source: chats },
   ];
 
   return (
     <div className="flex flex-col gap-5">
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex min-w-0 flex-col gap-5">
-          <Panel title="To-do list" label="To-do list">
+          <Panel title="Việc cần làm" label="Việc cần làm">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
               {tiles.map((t) => (
                 <TodoTile key={t.label} label={t.label} count={t.count} to={t.to} loading={t.source.loading && !t.source.data} />

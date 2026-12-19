@@ -5,12 +5,12 @@ import type { OrderStatus } from './types';
 export type SellerOrderTab = 'all' | 'unpaid' | 'to-ship' | 'shipped' | 'completed' | 'cancelled';
 
 export const sellerOrderTabs: { key: SellerOrderTab; label: string }[] = [
-  { key: 'all', label: 'All' },
-  { key: 'unpaid', label: 'Unpaid' },
-  { key: 'to-ship', label: 'To ship' },
-  { key: 'shipped', label: 'Shipped' },
-  { key: 'completed', label: 'Completed' },
-  { key: 'cancelled', label: 'Cancelled' },
+  { key: 'all', label: 'Tất cả' },
+  { key: 'unpaid', label: 'Chờ thanh toán' },
+  { key: 'to-ship', label: 'Chờ giao hàng' },
+  { key: 'shipped', label: 'Đang giao' },
+  { key: 'completed', label: 'Hoàn thành' },
+  { key: 'cancelled', label: 'Đã hủy' },
 ];
 
 /** Orders per Manage orders tab; Seller Center home uses the same numbers for its to-do list. */
@@ -60,4 +60,4 @@ export function sellerActionsFor(status: OrderStatus, hasTracking: boolean): Sel
 export const OPEN_AFTERSALE = ['RETURN_OR_REFUND_REQUEST_PENDING', 'BUYER_SHIPPED_ITEM', 'CANCELLATION_REQUEST_PENDING'];
 
 /** What "Simulate carrier" does next. */
-export const advanceHint = (status: OrderStatus) => (status === 'AWAITING_COLLECTION' ? 'Carrier collects the parcel' : 'Parcel is delivered');
+export const advanceHint = (status: OrderStatus) => (status === 'AWAITING_COLLECTION' ? 'Đơn vị vận chuyển lấy hàng' : 'Giao hàng thành công');

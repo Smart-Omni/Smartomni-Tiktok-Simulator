@@ -29,7 +29,7 @@ export function AftersalePanel({ shopId }: { shopId: string }) {
   async function complete(id: string) {
     try {
       await completeAftersale(shopId, id);
-      setMsg(`${id}: refund completed`);
+      setMsg(`${id}: đã hoàn tiền`);
       list.reload();
     } catch (e) {
       setMsg((e as Error).message);
@@ -44,12 +44,12 @@ export function AftersalePanel({ shopId }: { shopId: string }) {
   }
   return (
     <div>
-      <PageActions><button className="admin-icon-action" onClick={list.reload}><RefreshCw size={13} />Refresh</button></PageActions>
+      <PageActions><button className="admin-icon-action" onClick={list.reload}><RefreshCw size={13} />Làm mới</button></PageActions>
       {msg ? <div className="state state-empty" role="status">{msg}</div> : null}
-      <AsyncState {...list} onRetry={list.reload} isEmpty={(d) => d.items.length === 0} emptyText="No cancellation or return requests for this shop.">
+      <AsyncState {...list} onRetry={list.reload} isEmpty={(d) => d.items.length === 0} emptyText="Shop này chưa có yêu cầu hủy hoặc trả hàng.">
         {(d) => (
-          <PaginatedList items={d.items} label="Requests">{(visible) => <div className="scroll"><table className="admin-data-table">
-            <thead><tr><th>Request</th><th>Order</th><th>Kind</th><th>Units</th><th>Status</th><th className="num">Refund</th><th>Actions</th></tr></thead>
+          <PaginatedList items={d.items} label="yêu cầu">{(visible) => <div className="scroll"><table className="admin-data-table">
+            <thead><tr><th>Yêu cầu</th><th>Đơn hàng</th><th>Loại</th><th>Số lượng</th><th>Trạng thái</th><th className="num">Hoàn tiền</th><th>Thao tác</th></tr></thead>
             <tbody>
               {visible.map((r) => (
                 <tr key={r.id}>
@@ -60,9 +60,9 @@ export function AftersalePanel({ shopId }: { shopId: string }) {
                   <td><span className="pill" data-tone={statusTone(r.status)}>{r.status}</span></td>
                   <td className="num">{vnd(r.refundTotalVnd)}</td>
                   <td><div className="admin-table-actions">
-                    <button onClick={() => void show(r.id)}>History</button>{' '}
-                    {r.kind === 'RETURN' && <button type="button" data-tone="warning" onClick={() => setArbitrationRef(r.id)}>Arbitrate</button>}{' '}
-                    {r.status.endsWith('REQUEST_SUCCESS') ? <button data-tone="success" onClick={() => void complete(r.id)}>Complete refund</button> : null}
+                    <button onClick={() => void show(r.id)}>Lịch sử</button>{' '}
+                    {r.kind === 'RETURN' && <button type="button" data-tone="warning" onClick={() => setArbitrationRef(r.id)}>Phân xử</button>}{' '}
+                    {r.status.endsWith('REQUEST_SUCCESS') ? <button data-tone="success" onClick={() => void complete(r.id)}>Hoàn tất hoàn tiền</button> : null}
                   </div></td>
                 </tr>
               ))}
@@ -70,11 +70,11 @@ export function AftersalePanel({ shopId }: { shopId: string }) {
           </table></div>}</PaginatedList>
         )}
       </AsyncState>
-      {arbitrationRef && <section aria-label="Arbitrate selected return"><div className="admin-section-title"><h2>Dispute · {arbitrationRef}</h2><button type="button" onClick={() => setArbitrationRef(undefined)}>Close arbitration</button></div><ArbitrationPanel key={arbitrationRef} shopId={shopId} initialRef={arbitrationRef} /></section>}
+      {arbitrationRef && <section aria-label="Phân xử yêu cầu đã chọn"><div className="admin-section-title"><h2>Khiếu nại · {arbitrationRef}</h2><button type="button" onClick={() => setArbitrationRef(undefined)}>Đóng phân xử</button></div><ArbitrationPanel key={arbitrationRef} shopId={shopId} initialRef={arbitrationRef} /></section>}
       {history ? (
-        <section className="card" aria-label="aftersale history">
-          <div className="admin-section-title"><h3>History of {history.id}</h3><button onClick={() => setHistory(undefined)}>Close history</button></div>
-          <ul className="list">{history.data.records.map((h, i) => <li key={i}><span>{h.from ?? 'new'} → {h.to}</span><span className="muted">{h.actor} · {new Date(h.at).toLocaleString()}</span></li>)}</ul>
+        <section className="card" aria-label="lịch sử hoàn/hủy">
+          <div className="admin-section-title"><h3>Lịch sử của {history.id}</h3><button onClick={() => setHistory(undefined)}>Đóng lịch sử</button></div>
+          <ul className="list">{history.data.records.map((h, i) => <li key={i}><span>{h.from ?? 'new'} → {h.to}</span><span className="muted">{h.actor} · {new Date(h.at).toLocaleString('vi-VN')}</span></li>)}</ul>
         </section>
       ) : null}
     </div>

@@ -11,8 +11,8 @@ it('refreshes the cart quantity badge after a cart update', async () => {
   let quantity = 2;
   vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(JSON.stringify(url === '/demo/cart' ? { shops: [{ items: [{ quantity }] }] } : {}), { status: 200, headers: { 'content-type': 'application/json' } })));
   render(<MemoryRouter><AuthProvider><ShopLayout /></AuthProvider></MemoryRouter>);
-  expect(await screen.findByRole('link', { name: 'Cart (2)' })).toBeTruthy();
+  expect(await screen.findByRole('link', { name: 'Giỏ hàng (2)' })).toBeTruthy();
   quantity = 5;
   act(() => { window.dispatchEvent(new Event('shop-cart-updated')); });
-  expect(await screen.findByRole('link', { name: 'Cart (5)' })).toBeTruthy();
+  expect(await screen.findByRole('link', { name: 'Giỏ hàng (5)' })).toBeTruthy();
 });

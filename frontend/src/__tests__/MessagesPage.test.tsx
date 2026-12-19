@@ -59,46 +59,46 @@ describe('Buyer messages', () => {
 
   it('starts a conversation with the shop through POST chat/messages', async () => {
     renderPage();
-    const thread = await screen.findByRole('region', { name: 'Chat thread' });
-    expect(within(thread).getByText('Say hello to start a conversation.')).toBeTruthy();
-    const send = within(thread).getByRole('button', { name: 'Send' }) as HTMLButtonElement;
-    fireEvent.change(within(thread).getByRole('textbox', { name: 'Message' }), { target: { value: '   ' } });
+    const thread = await screen.findByRole('region', { name: 'Nội dung trò chuyện' });
+    expect(within(thread).getByText('Gửi lời chào để bắt đầu trò chuyện.')).toBeTruthy();
+    const send = within(thread).getByRole('button', { name: 'Gửi' }) as HTMLButtonElement;
+    fireEvent.change(within(thread).getByRole('textbox', { name: 'Tin nhắn' }), { target: { value: '   ' } });
     expect(send.disabled).toBe(true);
-    fireEvent.change(within(thread).getByRole('textbox', { name: 'Message' }), { target: { value: 'Hello shop' } });
+    fireEvent.change(within(thread).getByRole('textbox', { name: 'Tin nhắn' }), { target: { value: 'Hello shop' } });
     fireEvent.click(send);
     await waitFor(() => expect(calls.filter((c) => c.method === 'POST')).toEqual([{ url: `${base}/chat/messages`, method: 'POST', body: { text: 'Hello shop' } }]));
   });
 
   it('chats with the shop picked in ?shop= and sends the message to that shop', async () => {
     renderPage('/?shop=shop-2');
-    const thread = await screen.findByRole('region', { name: 'Chat thread' });
+    const thread = await screen.findByRole('region', { name: 'Nội dung trò chuyện' });
     expect((await screen.findByRole('button', { name: 'Pottery Shop' })).getAttribute('aria-pressed')).toBe('true');
-    fireEvent.change(within(thread).getByRole('textbox', { name: 'Message' }), { target: { value: 'Hi Pottery' } });
-    fireEvent.click(within(thread).getByRole('button', { name: 'Send' }));
+    fireEvent.change(within(thread).getByRole('textbox', { name: 'Tin nhắn' }), { target: { value: 'Hi Pottery' } });
+    fireEvent.click(within(thread).getByRole('button', { name: 'Gửi' }));
     await waitFor(() => expect(calls.filter((c) => c.method === 'POST')).toEqual([{ url: '/demo/shops/shop-2/chat/messages', method: 'POST', body: { text: 'Hi Pottery' } }]));
   });
 
   it('shows the conversation, own messages on the right, and replies in it', async () => {
     conversations = [conversation];
     renderPage();
-    const thread = await screen.findByRole('region', { name: 'Chat thread' });
+    const thread = await screen.findByRole('region', { name: 'Nội dung trò chuyện' });
     const items = await within(thread).findAllByRole('listitem');
     expect(items.map((li) => li.className.includes('self-end'))).toEqual([true, false]);
-    fireEvent.change(within(thread).getByRole('textbox', { name: 'Message' }), { target: { value: 'Thanks' } });
-    fireEvent.click(within(thread).getByRole('button', { name: 'Send' }));
+    fireEvent.change(within(thread).getByRole('textbox', { name: 'Tin nhắn' }), { target: { value: 'Thanks' } });
+    fireEvent.click(within(thread).getByRole('button', { name: 'Gửi' }));
     await waitFor(() => expect(calls.filter((c) => c.method === 'POST')).toEqual([{ url: `${base}/chat/conversations/c1/messages`, method: 'POST', body: { text: 'Thanks' } }]));
   });
 
   it('filters shops and clears the previous draft when switching shops', async () => {
     renderPage();
-    const thread = await screen.findByRole('region', { name: 'Chat thread' });
-    fireEvent.change(within(thread).getByRole('textbox', { name: 'Message' }), { target: { value: 'Draft for Mộc Lan' } });
-    fireEvent.change(screen.getByRole('textbox', { name: 'Search shops' }), { target: { value: 'pottery' } });
+    const thread = await screen.findByRole('region', { name: 'Nội dung trò chuyện' });
+    fireEvent.change(within(thread).getByRole('textbox', { name: 'Tin nhắn' }), { target: { value: 'Draft for Mộc Lan' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Tìm shop' }), { target: { value: 'pottery' } });
     expect(screen.queryByRole('button', { name: 'Mộc Lan Shop' })).toBeNull();
     fireEvent.click(await screen.findByRole('button', { name: 'Pottery Shop' }));
-    await waitFor(() => expect((screen.getByRole('textbox', { name: 'Message' }) as HTMLInputElement).value).toBe(''));
-    fireEvent.change(screen.getByRole('textbox', { name: 'Message' }), { target: { value: 'Hi new shop' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    await waitFor(() => expect((screen.getByRole('textbox', { name: 'Tin nhắn' }) as HTMLInputElement).value).toBe(''));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Tin nhắn' }), { target: { value: 'Hi new shop' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Gửi' }));
     await waitFor(() => expect(calls.filter((c) => c.method === 'POST')).toEqual([{ url: '/demo/shops/shop-2/chat/messages', method: 'POST', body: { text: 'Hi new shop' } }]));
   });
 });

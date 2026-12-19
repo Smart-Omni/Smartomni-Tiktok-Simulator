@@ -15,16 +15,16 @@ it('omits repeated page headings, hides shop context only for scenarios and keep
   render(<MemoryRouter><ConsolePage /></MemoryRouter>);
   await screen.findByText('simulator');
   expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
-  expect(screen.getByRole('region', { name: 'Shop context' })).toBeTruthy();
-  const nav = screen.getByRole('navigation', { name: 'Test Console navigation' });
-  fireEvent.click(within(nav).getByRole('button', { name: 'Shops & scenarios' }));
-  expect(screen.queryByRole('region', { name: 'Shop context' })).toBeNull();
-  expect(await screen.findByRole('button', { name: 'Add 50 test products' })).toBeTruthy();
-  fireEvent.click(within(nav).getByRole('button', { name: 'Orders' }));
-  expect(screen.getByRole('combobox', { name: 'Selected shop' })).toBeTruthy();
-  const orders = screen.getByRole('region', { name: 'Orders controls' });
-  expect(within(orders).getByRole('button', { name: 'Create loyalty orders' })).toBeTruthy();
-  expect(within(orders).getByRole('button', { name: 'Refresh' })).toBeTruthy();
+  expect(screen.getByRole('region', { name: 'Shop đang chọn' })).toBeTruthy();
+  const nav = screen.getByRole('navigation', { name: 'Điều hướng Test Console' });
+  fireEvent.click(within(nav).getByRole('button', { name: 'Shop & kịch bản' }));
+  expect(screen.queryByRole('region', { name: 'Shop đang chọn' })).toBeNull();
+  expect(await screen.findByRole('button', { name: 'Thêm 50 sản phẩm test' })).toBeTruthy();
+  fireEvent.click(within(nav).getByRole('button', { name: 'Đơn hàng' }));
+  expect(screen.getByRole('combobox', { name: 'Shop đã chọn' })).toBeTruthy();
+  const orders = screen.getByRole('region', { name: 'Điều khiển Đơn hàng' });
+  expect(within(orders).getByRole('button', { name: 'Kịch bản đơn loyalty' })).toBeTruthy();
+  expect(within(orders).getByRole('button', { name: 'Làm mới' })).toBeTruthy();
 });
 
 it('clears SKU selections when the Admin switches shops, so a previous shop cannot be submitted', async () => {
@@ -38,14 +38,14 @@ it('clears SKU selections when the Admin switches shops, so a previous shop cann
   vi.stubGlobal('fetch', fetcher);
   render(<MemoryRouter><ConsolePage /></MemoryRouter>);
   await screen.findByText('simulator');
-  const nav = screen.getByRole('navigation', { name: 'Test Console navigation' });
-  fireEvent.click(within(nav).getByRole('button', { name: 'Create test orders' }));
-  fireEvent.click(await screen.findByRole('checkbox', { name: 'Select SHIRT' }));
-  const createButton = screen.getAllByRole('button', { name: 'Create test orders' }).find((button) => button.getAttribute('type') === 'submit') as HTMLButtonElement;
+  const nav = screen.getByRole('navigation', { name: 'Điều hướng Test Console' });
+  fireEvent.click(within(nav).getByRole('button', { name: 'Tạo đơn test' }));
+  fireEvent.click(await screen.findByRole('checkbox', { name: 'Chọn SHIRT' }));
+  const createButton = screen.getAllByRole('button', { name: 'Tạo đơn test' }).find((button) => button.getAttribute('type') === 'submit') as HTMLButtonElement;
   expect(createButton.disabled).toBe(false);
-  fireEvent.change(screen.getByRole('combobox', { name: 'Selected shop' }), { target: { value: 'shop-2' } });
+  fireEvent.change(screen.getByRole('combobox', { name: 'Shop đã chọn' }), { target: { value: 'shop-2' } });
   await waitFor(() => expect(fetcher).toHaveBeenCalledWith('/test-admin/sandbox/products?shopId=shop-2', expect.anything()));
-  expect((await screen.findByRole('checkbox', { name: 'Select SHIRT' }) as HTMLInputElement).checked).toBe(false);
-  const createButtons = screen.getAllByRole('button', { name: 'Create test orders' });
+  expect((await screen.findByRole('checkbox', { name: 'Chọn SHIRT' }) as HTMLInputElement).checked).toBe(false);
+  const createButtons = screen.getAllByRole('button', { name: 'Tạo đơn test' });
   expect((createButtons[createButtons.length - 1] as HTMLButtonElement).disabled).toBe(true);
 });

@@ -11,7 +11,7 @@ import type { DemoSession } from '@/lib/types';
 const future = new Date(Date.now() + 3600_000).toISOString();
 const buyer: DemoSession = { sessionToken: 'tok-b', role: 'BUYER', shopId: 'shop-1', buyerId: 'buyer_1', expiresAt: future };
 const seller: DemoSession = { sessionToken: 'tok-s', role: 'SELLER', shopId: 'shop-1', buyerId: null, expiresAt: future };
-const EXPIRED = 'Your session has expired. Please sign in again.';
+const EXPIRED = 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
 
 function Location() {
   const l = useLocation();

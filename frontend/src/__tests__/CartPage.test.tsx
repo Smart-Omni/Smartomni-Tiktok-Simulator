@@ -106,42 +106,42 @@ describe('CartPage', () => {
     vi.unstubAllGlobals();
   });
 
-  const qty = (name: string) => (screen.getByRole('spinbutton', { name: `Quantity of ${name}` }) as HTMLInputElement).value;
+  const qty = (name: string) => (screen.getByRole('spinbutton', { name: `Số lượng ${name}` }) as HTMLInputElement).value;
   const lineEl = (name: string) => screen.getByRole('listitem', { name });
-  const checkoutButton = () => screen.getByRole('button', { name: /^Check out/ }) as HTMLButtonElement;
+  const checkoutButton = () => screen.getByRole('button', { name: /^Thanh toán/ }) as HTMLButtonElement;
 
   describe('selection', () => {
     it('selects every available line by default and leaves unavailable lines out', async () => {
       renderCart();
-      expect(await screen.findByRole('heading', { name: 'Cart (3)' })).toBeTruthy();
-      expect(checkoutButton().textContent).toBe('Check out (2)');
+      expect(await screen.findByRole('heading', { name: 'Giỏ hàng (3)' })).toBeTruthy();
+      expect(checkoutButton().textContent).toBe('Thanh toán (2)');
       expect(screen.getByTestId('total').textContent).toBe('₫307.000');
       const unavailable = lineEl(CASE);
-      expect(within(unavailable).getByText('No longer available')).toBeTruthy();
+      expect(within(unavailable).getByText('Không còn bán')).toBeTruthy();
       expect(within(unavailable).queryByRole('checkbox')).toBeNull();
       expect(within(unavailable).queryByRole('spinbutton')).toBeNull();
-      expect(within(unavailable).getByRole('button', { name: 'Remove' })).toBeTruthy();
+      expect(within(unavailable).getByRole('button', { name: 'Xóa' })).toBeTruthy();
     });
 
     it('updates the summary when lines are unticked, and Select all toggles them', async () => {
       renderCart();
-      fireEvent.click(await screen.findByRole('checkbox', { name: `Select ${MUG}` }));
-      expect(checkoutButton().textContent).toBe('Check out (1)');
+      fireEvent.click(await screen.findByRole('checkbox', { name: `Chọn ${MUG}` }));
+      expect(checkoutButton().textContent).toBe('Thanh toán (1)');
       expect(screen.getByTestId('total').textContent).toBe('₫129.000');
-      expect(screen.getByText('Items (1)')).toBeTruthy();
+      expect(screen.getByText('Sản phẩm (1)')).toBeTruthy();
 
-      const selectAll = screen.getByRole('checkbox', { name: 'Select all (2)' });
+      const selectAll = screen.getByRole('checkbox', { name: 'Chọn tất cả (2)' });
       expect(selectAll.getAttribute('aria-checked')).toBe('mixed');
       fireEvent.click(selectAll);
-      expect(checkoutButton().textContent).toBe('Check out (2)');
+      expect(checkoutButton().textContent).toBe('Thanh toán (2)');
       fireEvent.click(selectAll);
-      expect(checkoutButton().textContent).toBe('Check out (0)');
+      expect(checkoutButton().textContent).toBe('Thanh toán (0)');
       expect(checkoutButton().disabled).toBe(true);
     });
 
     it('checks out only the selected lines', async () => {
       renderCart();
-      fireEvent.click(await screen.findByRole('checkbox', { name: `Select ${TEE}` }));
+      fireEvent.click(await screen.findByRole('checkbox', { name: `Chọn ${TEE}` }));
       fireEvent.click(checkoutButton());
       expect(screen.getByTestId('location').textContent).toBe('/checkout');
       expect(lastState).toEqual({ items: [{ shopId: 'shop-2', skuId: 'sku-b', quantity: 2 }] });
@@ -151,25 +151,25 @@ describe('CartPage', () => {
   describe('shops', () => {
     it('groups the lines by shop, each with its own select all', async () => {
       renderCart();
-      await screen.findByRole('heading', { name: 'Cart (3)' });
+      await screen.findByRole('heading', { name: 'Giỏ hàng (3)' });
       expect(within(screen.getByRole('region', { name: 'Mộc Lan Shop' })).getAllByRole('listitem')).toHaveLength(2);
       expect(within(screen.getByRole('region', { name: 'Pottery Shop' })).getAllByRole('listitem')).toHaveLength(1);
-      expect(screen.getByText('Items from different shops are placed as separate orders.')).toBeTruthy();
-      fireEvent.click(screen.getByRole('checkbox', { name: 'Select all from Pottery Shop' }));
-      expect(checkoutButton().textContent).toBe('Check out (1)');
-      expect(screen.queryByText('Items from different shops are placed as separate orders.')).toBeNull();
+      expect(screen.getByText('Sản phẩm của mỗi shop được đặt thành một đơn riêng.')).toBeTruthy();
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Chọn tất cả từ Pottery Shop' }));
+      expect(checkoutButton().textContent).toBe('Thanh toán (1)');
+      expect(screen.queryByText('Sản phẩm của mỗi shop được đặt thành một đơn riêng.')).toBeNull();
     });
 
     it('links each line to the product page of its own shop', async () => {
       renderCart();
-      await screen.findByRole('heading', { name: 'Cart (3)' });
+      await screen.findByRole('heading', { name: 'Giỏ hàng (3)' });
       const links = within(lineEl(MUG)).getAllByRole('link');
       expect(links.map((a) => a.getAttribute('href'))).toEqual(['/product/shop-2/p-mug', '/product/shop-2/p-mug']);
     });
 
     it('checks out the lines of both shops together', async () => {
       renderCart();
-      await screen.findByRole('heading', { name: 'Cart (3)' });
+      await screen.findByRole('heading', { name: 'Giỏ hàng (3)' });
       fireEvent.click(checkoutButton());
       expect(lastState).toEqual({
         items: [
@@ -185,29 +185,29 @@ describe('CartPage', () => {
       let open!: () => void;
       putGate = new Promise((r) => (open = r));
       renderCart();
-      await screen.findByRole('heading', { name: 'Cart (3)' });
-      fireEvent.click(within(lineEl(TEE)).getByRole('button', { name: 'Increase quantity' }));
+      await screen.findByRole('heading', { name: 'Giỏ hàng (3)' });
+      fireEvent.click(within(lineEl(TEE)).getByRole('button', { name: 'Tăng số lượng' }));
       expect(qty(TEE)).toBe('2'); // before the server answered
       expect(screen.getByTestId('total').textContent).toBe('₫436.000');
       expect(puts).toEqual([{ shop: 'shop-1', skuId: 'sku-a', quantity: 2 }]);
       await act(async () => open());
-      await waitFor(() => expect((within(lineEl(TEE)).getByRole('button', { name: 'Increase quantity' }) as HTMLButtonElement).disabled).toBe(false));
+      await waitFor(() => expect((within(lineEl(TEE)).getByRole('button', { name: 'Tăng số lượng' }) as HTMLButtonElement).disabled).toBe(false));
       expect(qty(TEE)).toBe('2');
     });
 
     it('rolls back when the update fails', async () => {
       putFails = true;
       renderCart();
-      await screen.findByRole('heading', { name: 'Cart (3)' });
-      fireEvent.click(within(lineEl(MUG)).getByRole('button', { name: 'Increase quantity' }));
+      await screen.findByRole('heading', { name: 'Giỏ hàng (3)' });
+      fireEvent.click(within(lineEl(MUG)).getByRole('button', { name: 'Tăng số lượng' }));
       expect(qty(MUG)).toBe('3');
       await waitFor(() => expect(qty(MUG)).toBe('2'));
     });
 
     it('stops at the SKU stock', async () => {
       renderCart();
-      await screen.findByRole('heading', { name: 'Cart (3)' });
-      const plus = within(lineEl(TEE)).getByRole('button', { name: 'Increase quantity' }) as HTMLButtonElement;
+      await screen.findByRole('heading', { name: 'Giỏ hàng (3)' });
+      const plus = within(lineEl(TEE)).getByRole('button', { name: 'Tăng số lượng' }) as HTMLButtonElement;
       fireEvent.click(plus);
       await waitFor(() => expect(plus.disabled).toBe(false));
       fireEvent.click(plus);
@@ -218,17 +218,17 @@ describe('CartPage', () => {
 
     it('removes a line with quantity 0', async () => {
       renderCart();
-      await screen.findByRole('heading', { name: 'Cart (3)' });
-      fireEvent.click(screen.getByRole('button', { name: `Remove ${MUG}` }));
+      await screen.findByRole('heading', { name: 'Giỏ hàng (3)' });
+      fireEvent.click(screen.getByRole('button', { name: `Xóa ${MUG}` }));
       expect(screen.queryByRole('listitem', { name: MUG })).toBeNull();
       expect(puts).toEqual([{ shop: 'shop-2', skuId: 'sku-b', quantity: 0 }]);
-      expect(await screen.findByRole('heading', { name: 'Cart (2)' })).toBeTruthy();
+      expect(await screen.findByRole('heading', { name: 'Giỏ hàng (2)' })).toBeTruthy();
     });
   });
 
   it('shows an empty state with Continue shopping', async () => {
     cartItems = [];
     renderCart();
-    expect((await screen.findByRole('link', { name: 'Continue shopping' })).getAttribute('href')).toBe('/');
+    expect((await screen.findByRole('link', { name: 'Tiếp tục mua sắm' })).getAttribute('href')).toBe('/');
   });
 });

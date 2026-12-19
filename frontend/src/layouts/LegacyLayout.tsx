@@ -6,7 +6,7 @@ export function LegacyLayout() {
   return (
     <div className="app">
       {!isAuthorization && <header className="topbar">
-        <div className="brand">TikTok Shop Simulator <span className="badge">local / fake data</span></div>
+        <div className="brand">TikTok Shop Simulator <span className="badge">chạy cục bộ / dữ liệu giả</span></div>
         <nav>
           <NavLink to="/" end>
             TikTok Shop

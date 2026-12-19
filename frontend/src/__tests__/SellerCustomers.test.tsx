@@ -16,13 +16,13 @@ it('loads customers with the seller session and searches real names, city and ID
   await screen.findByText('Customer 1');
   expect(fetcher).toHaveBeenCalledWith('/demo/shops/shop%2F1/buyers', expect.objectContaining({ headers: { 'x-demo-session': 'token-shop/1' } }));
   expect(screen.queryByText('Đặng Thị Hà')).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Trang sau' }));
   expect(screen.getByText('Đặng Thị Hà')).toBeTruthy();
-  fireEvent.change(screen.getByRole('textbox', { name: 'Search customers' }), { target: { value: 'dang thi ha' } });
+  fireEvent.change(screen.getByRole('textbox', { name: 'Tìm khách hàng' }), { target: { value: 'dang thi ha' } });
   expect(screen.getByText('Đặng Thị Hà')).toBeTruthy();
-  expect(screen.getByText('Page 1 of 1')).toBeTruthy();
-  fireEvent.change(screen.getByRole('textbox', { name: 'Search customers' }), { target: { value: 'not-found' } });
-  expect(screen.getByText('No customers match your search.')).toBeTruthy();
+  expect(screen.getByText('Trang 1 trong 1')).toBeTruthy();
+  fireEvent.change(screen.getByRole('textbox', { name: 'Tìm khách hàng' }), { target: { value: 'not-found' } });
+  expect(screen.getByText('Không có khách hàng phù hợp.')).toBeTruthy();
 });
 
 it('clears customer data and search when the seller changes shops', async () => {
@@ -30,11 +30,11 @@ it('clears customer data and search when the seller changes shops', async () => 
   vi.stubGlobal('fetch', vi.fn(async (url: string) => json({ items: [{ id: url.includes('shop-1') ? 'b1' : 'b2', name: url.includes('shop-1') ? 'First shop buyer' : 'Second shop buyer', city: 'Hanoi' }] })));
   const view = render(<SellerCustomers />);
   await screen.findByText('First shop buyer');
-  fireEvent.change(screen.getByRole('textbox', { name: 'Search customers' }), { target: { value: 'First' } });
+  fireEvent.change(screen.getByRole('textbox', { name: 'Tìm khách hàng' }), { target: { value: 'First' } });
   vi.mocked(useAuth).mockReturnValue(auth('shop-2'));
   view.rerender(<SellerCustomers />);
   expect(screen.queryByText('First shop buyer')).toBeNull();
-  expect((screen.getByRole('textbox', { name: 'Search customers' }) as HTMLInputElement).value).toBe('');
+  expect((screen.getByRole('textbox', { name: 'Tìm khách hàng' }) as HTMLInputElement).value).toBe('');
   expect(await screen.findByText('Second shop buyer')).toBeTruthy();
 });
 
@@ -44,6 +44,6 @@ it('shows backend failure and recovers with retry without substituting customer 
   vi.stubGlobal('fetch', fetcher);
   render(<SellerCustomers />);
   expect((await screen.findByRole('alert')).textContent).toContain('Access denied');
-  fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-  expect(await screen.findByText('No customers in this shop yet.')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
+  expect(await screen.findByText('Shop chưa có khách hàng.')).toBeTruthy();
 });

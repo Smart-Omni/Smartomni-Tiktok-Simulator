@@ -9,10 +9,10 @@ export const validText = (value: string, max: number) => value.trim().length > 0
 export interface VariantDraft { sellerSku: string; name: string; price: string; attributeName: string; stock: Record<string, string> }
 export const emptyVariant = (): VariantDraft => ({ sellerSku: '', name: '', price: '', attributeName: '', stock: {} });
 export function variantError(v: VariantDraft): string | undefined {
-  if (!validText(v.sellerSku, 100)) return 'Seller SKU must contain 1–100 characters.';
-  if (!validText(v.name, 200)) return 'Variant name must contain 1–200 characters.';
-  if (v.attributeName && !validText(v.attributeName, 100)) return 'Attribute name must contain 1–100 characters.';
-  if (!validPrice(v.price)) return 'Price must be a whole VND amount from 1 to 2,000,000,000.';
-  if (Object.values(v.stock).some((n) => !validStock(n))) return 'Stock must be a whole number from 0 to 99,999.';
+  if (!validText(v.sellerSku, 100)) return 'SKU người bán phải có 1–100 ký tự.';
+  if (!validText(v.name, 200)) return 'Tên phân loại phải có 1–200 ký tự.';
+  if (v.attributeName && !validText(v.attributeName, 100)) return 'Tên thuộc tính phải có 1–100 ký tự.';
+  if (!validPrice(v.price)) return 'Giá phải là số nguyên từ 1 đến 2.000.000.000 VND.';
+  if (Object.values(v.stock).some((n) => !validStock(n))) return 'Tồn kho phải là số nguyên từ 0 đến 99.999.';
 }
 export const variantBody = (v: VariantDraft) => ({ sellerSku: v.sellerSku.trim(), name: v.name.trim(), priceVnd: Number(v.price), ...(v.attributeName.trim() ? { attributeName: v.attributeName.trim() } : {}), ...(Object.keys(v.stock).length ? { stock: Object.fromEntries(Object.entries(v.stock).map(([k, n]) => [k, Number(n)])) } : {}) });

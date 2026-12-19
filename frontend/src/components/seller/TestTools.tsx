@@ -14,7 +14,7 @@ export function TestBadge({ className }: { className?: string }) {
 }
 
 export type TestScope = 'shop' | 'all';
-const scopeText: Record<TestScope, string> = { shop: 'This shop only', all: 'All shops' };
+const scopeText: Record<TestScope, string> = { shop: 'Chỉ shop này', all: 'Mọi shop' };
 
 export function TestScopeNote({ scope }: { scope: TestScope }) {
   return <span className="seller-test-scope">{scopeText[scope]}</span>;
@@ -62,7 +62,7 @@ export function TestToolsSheet({ title, description, tabs, open, onOpenChange, i
         </SheetHeader>
         {tabs.length > 1 && (
           <Tabs value={active?.label} onValueChange={setTab} className="px-4">
-            <TabsList variant="line" aria-label={`${title} tools`}>
+            <TabsList variant="line" aria-label={`Công cụ ${title}`}>
               {tabs.map((t) => <TabsTrigger key={t.label} value={t.label}>{t.label}</TabsTrigger>)}
             </TabsList>
           </Tabs>
@@ -84,7 +84,7 @@ export function TestToolsButton({ title, description, tabs, onClose, className }
   return (
     <>
       <Button type="button" variant="outline" className={cn('seller-test-button', className)} onClick={() => setOpen(true)}>
-        <FlaskConical aria-hidden="true" />Test tools
+        <FlaskConical aria-hidden="true" />Công cụ test
       </Button>
       {open && <TestToolsSheet title={title} description={description} tabs={tabs} open onOpenChange={(o) => { if (!o) { setOpen(false); onClose?.(); } }} />}
     </>

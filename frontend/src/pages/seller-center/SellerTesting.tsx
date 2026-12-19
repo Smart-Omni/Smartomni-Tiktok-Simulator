@@ -21,7 +21,7 @@ function TestingPage({ title, description, warning, tabs }: { title: string; des
       <SellerCard className="p-5">
         {tabs.length > 1 && (
           <Tabs value={active.label} onValueChange={(v) => setParams(v === tabs[0].label ? {} : { tab: v }, { replace: true })}>
-            <TabsList variant="line" className="mb-3" aria-label={`${title} tools`}>
+            <TabsList variant="line" className="mb-3" aria-label={`Công cụ ${title}`}>
               {tabs.map((t) => <TabsTrigger key={t.label} value={t.label}>{t.label}</TabsTrigger>)}
             </TabsList>
           </Tabs>
@@ -40,12 +40,12 @@ export function SellerTestingIntegration() {
   const { seller } = useAuth();
   if (!seller) return null;
   const tabs: TestTab[] = [
-    { label: 'Authorization', scope: 'shop', render: () => <TokensPanel shopId={seller.shopId} /> },
-    { label: 'Webhooks', scope: 'shop', render: () => <WebhooksPanel shopId={seller.shopId} /> },
+    { label: 'Ủy quyền', scope: 'shop', render: () => <TokensPanel shopId={seller.shopId} /> },
+    { label: 'Webhook', scope: 'shop', render: () => <WebhooksPanel shopId={seller.shopId} /> },
     { label: 'HTTP log', scope: 'all', render: () => <HttpLogPanel shopId={seller.shopId} /> },
-    { label: 'Faults', scope: 'all', render: () => <FaultsPanel shopId={seller.shopId} /> },
+    { label: 'Lỗi giả lập', scope: 'all', render: () => <FaultsPanel shopId={seller.shopId} /> },
   ];
-  return <TestingPage title="Integration testing" description="Test how SmartOmni handles tokens, webhooks, request logs and API faults. Lists may include other shops; new items use this shop." tabs={tabs} />;
+  return <TestingPage title="Kiểm thử tích hợp" description="Kiểm tra cách SmartOmni xử lý token, webhook, log request và lỗi API. Danh sách có thể gồm shop khác; mục tạo mới dùng shop này." tabs={tabs} />;
 }
 
 /** Simulator-wide tools. Reset stays in the Test Console only (decided 2026-11-27). */
@@ -53,8 +53,8 @@ export function SellerTestingSystem() {
   const { seller } = useAuth();
   if (!seller) return null;
   const tabs: TestTab[] = [
-    { label: 'Status & seed', scope: 'all', render: () => <StatusPanel onSeeded={() => undefined} /> },
-    { label: 'Business clock', scope: 'all', render: () => <ClockPanel /> },
+    { label: 'Trạng thái & seed', scope: 'all', render: () => <StatusPanel onSeeded={() => undefined} /> },
+    { label: 'Đồng hồ nghiệp vụ', scope: 'all', render: () => <ClockPanel /> },
   ];
-  return <TestingPage title="Simulator system" description="Simulator health, seed data and the business clock." warning="These tools affect every shop. Resetting data is only available in the Test Console." tabs={tabs} />;
+  return <TestingPage title="Hệ thống simulator" description="Tình trạng simulator, dữ liệu seed và đồng hồ nghiệp vụ." warning="Các công cụ này ảnh hưởng mọi shop. Chỉ có thể xóa dữ liệu trong Test Console." tabs={tabs} />;
 }

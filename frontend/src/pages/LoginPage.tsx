@@ -37,13 +37,13 @@ export function destination(role: Role, next: string | null): string {
 
 function nextLabel(next: string): string {
   const product = /^\/product\/([^/?#]+)/.exec(next);
-  if (product) return mockCatalog.find((p) => p.id === decodeURIComponent(product[1]))?.title ?? 'this product';
-  if (next.startsWith('/cart')) return 'your cart';
-  if (next.startsWith('/checkout')) return 'checkout';
-  if (next.startsWith('/account')) return 'your orders';
+  if (product) return mockCatalog.find((p) => p.id === decodeURIComponent(product[1]))?.title ?? 'sản phẩm này';
+  if (next.startsWith('/cart')) return 'giỏ hàng';
+  if (next.startsWith('/checkout')) return 'trang thanh toán';
+  if (next.startsWith('/account')) return 'đơn hàng của bạn';
   if (next.startsWith('/seller-center')) return 'Seller Center';
-  if (next.startsWith('/seller/authorize')) return 'app authorization';
-  return 'the page you were on';
+  if (next.startsWith('/seller/authorize')) return 'trang ủy quyền ứng dụng';
+  return 'trang bạn đang xem';
 }
 
 /**
@@ -86,10 +86,10 @@ function SignInBrand() {
       <Link to="/" className="signin-brand"><ShieldCheck size={27} /><span>TikTok<small>SHOP SIMULATOR</small></span></Link>
       <div className="signin-brand-content">
         <div className="signin-brand-art" aria-hidden="true"><span><ShoppingBag size={35} strokeWidth={1.25} /></span><span><Store size={35} strokeWidth={1.25} /></span><span><MessageCircle size={35} strokeWidth={1.25} /></span></div>
-        <h2>Shop. Sell.<br /><span>Stay connected.</span></h2>
-        <div className="signin-workspaces"><span><ShoppingBag size={15} /> Buyer workspace</span><span><Store size={15} /> Seller workspace</span></div>
+        <h2>Mua sắm. Bán hàng.<br /><span>Luôn kết nối.</span></h2>
+        <div className="signin-workspaces"><span><ShoppingBag size={15} /> Không gian người mua</span><span><Store size={15} /> Không gian người bán</span></div>
       </div>
-      <div className="signin-brand-footer"><span>TikTok Shop Simulator</span><span>One connected experience</span></div>
+      <div className="signin-brand-footer"><span>TikTok Shop Simulator</span><span>Một trải nghiệm liền mạch</span></div>
     </aside>
   );
 }
@@ -112,15 +112,15 @@ function AccountList({
   if (accounts.length === 0) {
     return (
       <div className="rounded-xl border border-dashed border-line p-5 text-center text-sm">
-        <p className="text-muted-foreground">No {role === 'BUYER' ? 'buyer' : 'seller'} accounts yet.</p>
+        <p className="text-muted-foreground">Chưa có tài khoản {role === 'BUYER' ? 'người mua' : 'người bán'} nào.</p>
         <Link to="/console" className="mt-1 inline-block font-semibold text-buyer hover:underline">
-          Open Test Console and run Seed
+          Mở Test Console và chạy Seed
         </Link>
       </div>
     );
   }
   return (
-    <div ref={accountList} className="signin-accounts"><RadioGroup value={value} onValueChange={onChange} aria-label={role === 'BUYER' ? 'Buyer accounts' : 'Seller accounts'}>
+    <div ref={accountList} className="signin-accounts"><RadioGroup value={value} onValueChange={onChange} aria-label={role === 'BUYER' ? 'Tài khoản người mua' : 'Tài khoản người bán'}>
       {accounts.map((a) => {
         const id = `account-${a.key}`;
         return (
@@ -188,30 +188,30 @@ export function LoginPage() {
         <SignInBrand />
         <section className="signin-form-panel">
           <div className="signin-form-content">
-            <header className="signin-heading"><span>WELCOME BACK</span><h1>Sign in</h1><p>Choose your workspace and account.</p></header>
+            <header className="signin-heading"><span>CHÀO MỪNG TRỞ LẠI</span><h1>Đăng nhập</h1><p>Chọn không gian làm việc và tài khoản của bạn.</p></header>
             {next ? (
               <div className="signin-destination">
-                {next.startsWith('/product/') ? 'Sign in to buy.' : 'Sign in to continue.'} You will return to{' '}
-                <strong>{nextLabel(next)}</strong> after signing in.
+                {next.startsWith('/product/') ? 'Đăng nhập để mua hàng.' : 'Đăng nhập để tiếp tục.'} Bạn sẽ quay lại{' '}
+                <strong>{nextLabel(next)}</strong> sau khi đăng nhập.
               </div>
             ) : null}
             <Tabs value={tab} onValueChange={(v) => { setTab(v as Role); setError(undefined); }} className="signin-tabs">
               <TabsList className="signin-roles">
-                <TabsTrigger value="BUYER"><ShoppingBag size={16} /> Buyer</TabsTrigger>
-                <TabsTrigger value="SELLER"><Store size={16} /> Seller</TabsTrigger>
+                <TabsTrigger value="BUYER"><ShoppingBag size={16} /> Người mua</TabsTrigger>
+                <TabsTrigger value="SELLER"><Store size={16} /> Người bán</TabsTrigger>
               </TabsList>
               {(['BUYER', 'SELLER'] as const).map((role) => (
                 <TabsContent key={role} value={role} className="signin-account-panel">
-                  <div className="signin-account-label"><span>Select account</span>{ids.data && <span>{accounts[role].length} available</span>}</div>
+                  <div className="signin-account-label"><span>Chọn tài khoản</span>{ids.data && <span>{accounts[role].length} tài khoản</span>}</div>
                   {ids.loading && !ids.data ? (
-                    <div className="flex flex-col gap-2" role="status" aria-label="Loading accounts">
+                    <div className="flex flex-col gap-2" role="status" aria-label="Đang tải tài khoản">
                       {[0, 1, 2].map((i) => <Skeleton key={i} className="h-[62px] rounded-xl" />)}
                     </div>
                   ) : ids.error && !ids.data ? (
                     <Alert variant="destructive">
                       <AlertDescription>
-                        <p>Could not load demo accounts: {ids.error.message}</p>
-                        <Button variant="outline" size="sm" className="mt-1" onClick={ids.reload}>Try again</Button>
+                        <p>Không tải được tài khoản demo: {ids.error.message}</p>
+                        <Button variant="outline" size="sm" className="mt-1" onClick={ids.reload}>Thử lại</Button>
                       </AlertDescription>
                     </Alert>
                   ) : (
@@ -223,16 +223,16 @@ export function LoginPage() {
             <form onSubmit={submit}>
               <div className="signin-fields">
                 <label>Email<Input type="email" autoComplete="username" value={email} onChange={(e) => setTyped((t) => ({ ...t, [tab]: e.target.value }))} /></label>
-                <label>Password<Input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></label>
+                <label>Mật khẩu<Input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></label>
               </div>
               {error ? <Alert variant="destructive" className="mt-3"><AlertDescription>{error}</AlertDescription></Alert> : null}
               <Button type="submit" className="signin-submit" disabled={!ready}>
-                <span>{busy ? 'Signing in...' : selected ? `Sign in as ${selected.name}` : 'Sign in'}</span>{busy ? <Loader2 size={16} className="animate-spin" /> : <ArrowRight size={16} />}
+                <span>{busy ? 'Đang đăng nhập...' : selected ? `Đăng nhập với ${selected.name}` : 'Đăng nhập'}</span>{busy ? <Loader2 size={16} className="animate-spin" /> : <ArrowRight size={16} />}
               </Button>
             </form>
-            <Link to="/" className="signin-guest">Continue browsing as guest<ArrowRight size={13} /></Link>
+            <Link to="/" className="signin-guest">Tiếp tục xem với tư cách khách<ArrowRight size={13} /></Link>
           </div>
-          <div className="signin-form-footer"><ShieldCheck size={13} /><span>Demo accounts · Password: 123</span></div>
+          <div className="signin-form-footer"><ShieldCheck size={13} /><span>Tài khoản demo · Mật khẩu: 123</span></div>
         </section>
       </main>
     </div>

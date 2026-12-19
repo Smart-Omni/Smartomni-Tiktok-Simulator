@@ -54,26 +54,26 @@ describe('MyReviewsPage', () => {
 
   it('lists items to rate and posts a rating for the shop of the order', async () => {
     renderPage();
-    const order = await screen.findByRole('listitem', { name: 'Order o2 to rate' });
-    expect(screen.getByRole('tab', { name: 'To rate (1)' })).toBeTruthy();
-    expect(within(order).getByText('Rate before 2026-11-19')).toBeTruthy();
-    fireEvent.click(within(order).getByRole('button', { name: 'Rate' }));
+    const order = await screen.findByRole('listitem', { name: 'Đơn hàng o2 chờ đánh giá' });
+    expect(screen.getByRole('tab', { name: 'Chờ đánh giá (1)' })).toBeTruthy();
+    expect(within(order).getByText('Đánh giá trước 2026-11-19')).toBeTruthy();
+    fireEvent.click(within(order).getByRole('button', { name: 'Đánh giá' }));
     const dialog = await screen.findByRole('dialog');
-    fireEvent.click(within(dialog).getByRole('checkbox', { name: 'Rate Basic tee anonymously' }));
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Submit' }));
+    fireEvent.click(within(dialog).getByRole('checkbox', { name: 'Đánh giá ẩn danh Basic tee' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Gửi đánh giá' }));
     await waitFor(() => expect(calls.find((c) => c.url === '/demo/shops/shop-3/orders/o2/reviews')?.body).toEqual({ items: [{ skuId: 's9', rating: 5, productQuality: null, sellerService: null, deliverySpeed: null, text: '', mediaUris: [], anonymous: true }] }));
   });
 
   it('shows own reviews with the seller response and edits once', async () => {
     renderPage('/account/reviews?tab=mine');
-    const item = await screen.findByRole('listitem', { name: 'Review of Ceramic mug' });
+    const item = await screen.findByRole('listitem', { name: 'Đánh giá về Ceramic mug' });
     expect(within(item).getByText('Sorry to hear that')).toBeTruthy();
     expect(within(item).getByRole('link', { name: 'Ceramic mug' }).getAttribute('href')).toBe('/product/shop-2/p1');
-    fireEvent.click(within(item).getByRole('button', { name: 'Edit' }));
+    fireEvent.click(within(item).getByRole('button', { name: 'Sửa' }));
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText('Edit review')).toBeTruthy();
-    fireEvent.click(within(within(dialog).getByRole('radiogroup', { name: 'Rating for Ceramic mug' })).getByRole('radio', { name: '5 stars' }));
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+    expect(within(dialog).getByText('Sửa đánh giá')).toBeTruthy();
+    fireEvent.click(within(within(dialog).getByRole('radiogroup', { name: 'Điểm cho Ceramic mug' })).getByRole('radio', { name: '5 sao' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Lưu thay đổi' }));
     await waitFor(() => expect(calls.find((c) => c.url === '/demo/buyer/reviews/r1')).toMatchObject({ method: 'PATCH', body: { rating: 5, text: 'Okay', anonymous: false } }));
   });
 });

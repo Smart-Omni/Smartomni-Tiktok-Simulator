@@ -114,15 +114,15 @@ describe('CheckoutPage', () => {
 
   it('places the order, shows the real amounts, then pays and opens My orders', async () => {
     renderCheckout();
-    const items = await screen.findByRole('list', { name: 'Items from Mộc Lan Shop' });
+    const items = await screen.findByRole('list', { name: 'Sản phẩm từ Mộc Lan Shop' });
     expect(within(items).getAllByRole('listitem')).toHaveLength(1);
     expect(screen.getByTestId('total').textContent).toBe('₫129.000');
 
-    fireEvent.change(screen.getByLabelText('Message to seller'), { target: { value: 'Please wrap it' } });
-    fireEvent.change(screen.getByLabelText('Voucher code'), { target: { value: 'SALE10' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Place order' }));
+    fireEvent.change(screen.getByLabelText('Lời nhắn cho người bán'), { target: { value: 'Please wrap it' } });
+    fireEvent.change(screen.getByLabelText('Mã voucher'), { target: { value: 'SALE10' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Đặt hàng' }));
 
-    expect(await screen.findByText('Order placed · UNPAID')).toBeTruthy();
+    expect(await screen.findByText('Đã đặt hàng · Chờ thanh toán')).toBeTruthy();
     expect(screen.getByTestId('total').textContent).toBe('₫141.100');
     expect(screen.getByText('-₫12.900')).toBeTruthy();
     expect(screen.getByText('₫25.000')).toBeTruthy();
@@ -133,7 +133,7 @@ describe('CheckoutPage', () => {
     // 2 in the cart, 1 bought
     await waitFor(() => expect(calls).toContainEqual({ url: '/demo/shops/shop-1/cart/items', method: 'PUT', body: { skuId: 'sku-a', quantity: 1 } }));
 
-    fireEvent.click(screen.getByRole('button', { name: 'Pay now (simulated)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Thanh toán ngay (giả lập)' }));
     await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/account/orders'));
     expect(posts('/orders/576000111/pay')).toHaveLength(1);
   });
@@ -141,16 +141,16 @@ describe('CheckoutPage', () => {
   it('shows a voucher error under the voucher field and retries with the same checkout key', async () => {
     checkoutError = { code: 'coupon_expired', message: 'This voucher has expired' };
     renderCheckout();
-    fireEvent.change(await screen.findByLabelText('Voucher code'), { target: { value: 'OLD' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Place order' }));
-    const error = await screen.findByText('This voucher has expired');
-    expect(screen.getByLabelText('Voucher code').getAttribute('aria-describedby')).toBe(error.id);
-    expect(screen.queryByText(/Order placed/)).toBeNull();
+    fireEvent.change(await screen.findByLabelText('Mã voucher'), { target: { value: 'OLD' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Đặt hàng' }));
+    const error = await screen.findByText('Voucher đã hết hạn.');
+    expect(screen.getByLabelText('Mã voucher').getAttribute('aria-describedby')).toBe(error.id);
+    expect(screen.queryByText(/Đã đặt hàng/)).toBeNull();
 
     checkoutError = null;
-    fireEvent.change(screen.getByLabelText('Voucher code'), { target: { value: '' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Place order' }));
-    expect(await screen.findByText('Order placed · UNPAID')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Mã voucher'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Đặt hàng' }));
+    expect(await screen.findByText('Đã đặt hàng · Chờ thanh toán')).toBeTruthy();
     const [first, second] = posts('/checkout');
     expect(second.body?.checkoutKey).toBe(first.body?.checkoutKey);
     expect(second.body).not.toHaveProperty('couponCode');
@@ -159,54 +159,54 @@ describe('CheckoutPage', () => {
   it('shows a stock error under the items', async () => {
     checkoutError = { code: 'insufficient_stock', message: 'Not enough stock for Trắng / M' };
     renderCheckout();
-    fireEvent.click(await screen.findByRole('button', { name: 'Place order' }));
-    const error = await screen.findByText('Not enough stock for Trắng / M');
-    expect(within(screen.getByRole('region', { name: 'Mộc Lan Shop' })).getByText('Not enough stock for Trắng / M')).toBe(error);
+    fireEvent.click(await screen.findByRole('button', { name: 'Đặt hàng' }));
+    const error = await screen.findByText('Không đủ hàng trong kho cho tất cả sản phẩm.');
+    expect(within(screen.getByRole('region', { name: 'Mộc Lan Shop' })).getByText('Không đủ hàng trong kho cho tất cả sản phẩm.')).toBe(error);
   });
 
   it('sends a recipient entered in the Change dialog, after validating it', async () => {
     renderCheckout();
-    fireEvent.click(await screen.findByRole('button', { name: 'Change' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Thay đổi' }));
     const dialog = await screen.findByRole('dialog');
-    fireEvent.change(within(dialog).getByLabelText('Phone'), { target: { value: '12' } });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Save address' }));
-    expect(within(dialog).getByText('At least 5 characters.')).toBeTruthy();
+    fireEvent.change(within(dialog).getByLabelText('Số điện thoại'), { target: { value: '12' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Lưu địa chỉ' }));
+    expect(within(dialog).getByText('Tối thiểu 5 ký tự.')).toBeTruthy();
 
-    fireEvent.change(within(dialog).getByLabelText('Phone'), { target: { value: '0911222333' } });
-    fireEvent.change(within(dialog).getByLabelText('Address line'), { target: { value: '3 Hai Bà Trưng' } });
-    fireEvent.change(within(dialog).getByLabelText('District'), { target: { value: 'Hoàn Kiếm' } });
-    fireEvent.change(within(dialog).getByLabelText('City'), { target: { value: 'Hà Nội' } });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Save address' }));
+    fireEvent.change(within(dialog).getByLabelText('Số điện thoại'), { target: { value: '0911222333' } });
+    fireEvent.change(within(dialog).getByLabelText('Địa chỉ'), { target: { value: '3 Hai Bà Trưng' } });
+    fireEvent.change(within(dialog).getByLabelText('Quận/Huyện'), { target: { value: 'Hoàn Kiếm' } });
+    fireEvent.change(within(dialog).getByLabelText('Tỉnh/Thành phố'), { target: { value: 'Hà Nội' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Lưu địa chỉ' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(screen.getByTestId('address').textContent).toContain('3 Hai Bà Trưng, Hoàn Kiếm, Hà Nội');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Place order' }));
-    await screen.findByText('Order placed · UNPAID');
+    fireEvent.click(screen.getByRole('button', { name: 'Đặt hàng' }));
+    await screen.findByText('Đã đặt hàng · Chờ thanh toán');
     expect(posts('/checkout')[0].body?.recipient).toEqual({ name: 'Trần Văn An', phone: '0911222333', addressLine: '3 Hai Bà Trưng', district: 'Hoàn Kiếm', city: 'Hà Nội', postalCode: null });
   });
 
   it('shows the buyer API response without requiring status and upper-cases a typed code', async () => {
     renderCheckout();
-    const chips = await screen.findByRole('group', { name: 'Available vouchers' });
-    expect(within(chips).getAllByRole('button').map((b) => b.textContent)).toEqual(['SALE1010% off']);
+    const chips = await screen.findByRole('group', { name: 'Voucher có thể dùng' });
+    expect(within(chips).getAllByRole('button').map((b) => b.textContent)).toEqual(['SALE10Giảm 10%']);
     fireEvent.click(within(chips).getByRole('button'));
-    expect((screen.getByLabelText('Voucher code') as HTMLInputElement).value).toBe('SALE10');
-    fireEvent.change(screen.getByLabelText('Voucher code'), { target: { value: 'e2eoff50' } });
-    expect((screen.getByLabelText('Voucher code') as HTMLInputElement).value).toBe('E2EOFF50');
+    expect((screen.getByLabelText('Mã voucher') as HTMLInputElement).value).toBe('SALE10');
+    fireEvent.change(screen.getByLabelText('Mã voucher'), { target: { value: 'e2eoff50' } });
+    expect((screen.getByLabelText('Mã voucher') as HTMLInputElement).value).toBe('E2EOFF50');
   });
 
   it('places one order per shop with its own key, message and voucher, then pays both', async () => {
     twoShops = true;
     renderCheckout({ items: [{ shopId: 'shop-1', skuId: 'sku-a', quantity: 1 }, { shopId: 'shop-2', skuId: 'sku-z', quantity: 1 }] });
-    await screen.findByRole('list', { name: 'Items from Mộc Lan Shop' });
-    expect(screen.getByRole('list', { name: 'Items from Pottery Shop' })).toBeTruthy();
+    await screen.findByRole('list', { name: 'Sản phẩm từ Mộc Lan Shop' });
+    expect(screen.getByRole('list', { name: 'Sản phẩm từ Pottery Shop' })).toBeTruthy();
     expect(screen.getByTestId('total').textContent).toBe('₫388.000');
-    const [msg1, msg2] = screen.getAllByLabelText('Message to seller');
+    const [msg1, msg2] = screen.getAllByLabelText('Lời nhắn cho người bán');
     fireEvent.change(msg1, { target: { value: 'for shop one' } });
     fireEvent.change(msg2, { target: { value: 'for shop two' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Place order' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Đặt hàng' }));
 
-    expect(await screen.findByText('2 orders placed')).toBeTruthy();
+    expect(await screen.findByText('Đã đặt 2 đơn hàng')).toBeTruthy();
     const [one] = posts('/checkout');
     const [two] = posts('/checkout', 'shop-2');
     expect(one.body).toMatchObject({ items: [{ skuId: 'sku-a', quantity: 1 }], buyerMessage: 'for shop one' });
@@ -215,7 +215,7 @@ describe('CheckoutPage', () => {
     // the total is the sum of both orders
     expect(screen.getByTestId('total').textContent).toBe('₫282.200');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Pay now (simulated)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Thanh toán ngay (giả lập)' }));
     await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/account/orders'));
     expect(posts('/orders/576000111/pay')).toHaveLength(1);
     expect(posts('/orders/576000222/pay', 'shop-2')).toHaveLength(1);
@@ -225,20 +225,20 @@ describe('CheckoutPage', () => {
     twoShops = true;
     checkoutError = { code: 'insufficient_stock', message: 'Not enough stock for Trắng / M' };
     renderCheckout({ items: [{ shopId: 'shop-1', skuId: 'sku-a', quantity: 1 }, { shopId: 'shop-2', skuId: 'sku-z', quantity: 1 }] });
-    fireEvent.click(await screen.findByRole('button', { name: 'Place order' }));
-    expect(await screen.findByText(/Order placed/)).toBeTruthy();
-    expect(within(screen.getByRole('region', { name: 'Mộc Lan Shop' })).getByText('Not enough stock for Trắng / M')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Pay now (simulated)' })).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Đặt hàng' }));
+    expect(await screen.findByText(/Đã đặt hàng/)).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: 'Mộc Lan Shop' })).getByText('Không đủ hàng trong kho cho tất cả sản phẩm.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Thanh toán ngay (giả lập)' })).toBeNull();
 
     checkoutError = null;
-    fireEvent.click(screen.getByRole('button', { name: 'Place remaining orders' }));
-    expect(await screen.findByText('2 orders placed')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Đặt các đơn còn lại' }));
+    expect(await screen.findByText('Đã đặt 2 đơn hàng')).toBeTruthy();
     expect(posts('/checkout', 'shop-2')).toHaveLength(1); // not placed twice
   });
 
   it('uses the available cart lines when opened without a selection', async () => {
     renderCheckout(null);
-    const items = await screen.findByRole('list', { name: 'Items from Mộc Lan Shop' });
+    const items = await screen.findByRole('list', { name: 'Sản phẩm từ Mộc Lan Shop' });
     expect(within(items).getAllByRole('listitem')).toHaveLength(2);
     expect(screen.getByTestId('total').textContent).toBe('₫347.000');
   });
@@ -248,9 +248,9 @@ describe('validateRecipient', () => {
   it('applies the checkout schema limits', () => {
     expect(validateRecipient({ name: 'A', phone: '12345', addressLine: 'x', district: 'y', city: 'z' })).toEqual({});
     expect(validateRecipient({ name: ' ', phone: '1234', addressLine: 'x', district: 'y', city: 'z', postalCode: '1'.repeat(21) })).toEqual({
-      name: 'Required.',
-      phone: 'At least 5 characters.',
-      postalCode: 'At most 20 characters.',
+      name: 'Bắt buộc.',
+      phone: 'Tối thiểu 5 ký tự.',
+      postalCode: 'Tối đa 20 ký tự.',
     });
   });
 });

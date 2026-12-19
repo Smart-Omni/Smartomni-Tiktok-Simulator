@@ -25,8 +25,8 @@ export function filterQuery(f: ReviewFilter): ReviewQuery {
 
 /** Chips with counts, Shopee-style: All, 5 Star ... 1 Star, With comments, With media. */
 export function filterChips(s: ReviewSummary): { key: ReviewFilter; label: string }[] {
-  const stars = (['5', '4', '3', '2', '1'] as const).map((k) => ({ key: k as ReviewFilter, label: `${k} Star (${compactCount(s.distribution[k])})` }));
-  return [{ key: 'all', label: 'All' }, ...stars, { key: 'text', label: `With comments (${compactCount(s.withText)})` }, { key: 'media', label: `With media (${compactCount(s.withMedia)})` }];
+  const stars = (['5', '4', '3', '2', '1'] as const).map((k) => ({ key: k as ReviewFilter, label: `${k} sao (${compactCount(s.distribution[k])})` }));
+  return [{ key: 'all', label: 'Tất cả' }, ...stars, { key: 'text', label: `Có bình luận (${compactCount(s.withText)})` }, { key: 'media', label: `Có hình ảnh (${compactCount(s.withMedia)})` }];
 }
 
 /** "2026-10-12 14:30" in local time. */
@@ -43,7 +43,7 @@ export function ReviewMediaStrip({ media, label }: { media: ReviewMedia[]; label
     <>
       <div className="flex flex-wrap gap-2" role="group" aria-label={label}>
         {media.map((m, i) => (
-          <button key={m.uri} type="button" className="size-20 cursor-zoom-in overflow-hidden rounded-md border border-line-soft bg-surface" aria-label={`Open photo ${i + 1}`} onClick={() => setOpen(m)}>
+          <button key={m.uri} type="button" className="size-20 cursor-zoom-in overflow-hidden rounded-md border border-line-soft bg-surface" aria-label={`Mở ảnh ${i + 1}`} onClick={() => setOpen(m)}>
             <img src={m.url} alt="" className="size-full object-cover" loading="lazy" />
           </button>
         ))}
@@ -51,10 +51,10 @@ export function ReviewMediaStrip({ media, label }: { media: ReviewMedia[]; label
       <Dialog open={open !== null} onOpenChange={(o) => !o && setOpen(null)}>
         <DialogContent className="font-sans sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Review photo</DialogTitle>
-            <DialogDescription className="sr-only">Enlarged review photo</DialogDescription>
+            <DialogTitle>Ảnh đánh giá</DialogTitle>
+            <DialogDescription className="sr-only">Ảnh đánh giá phóng to</DialogDescription>
           </DialogHeader>
-          {open ? <img src={open.url} alt="Review photo" className="max-h-[70vh] w-full rounded-md object-contain" /> : null}
+          {open ? <img src={open.url} alt="Ảnh đánh giá" className="max-h-[70vh] w-full rounded-md object-contain" /> : null}
         </DialogContent>
       </Dialog>
     </>
@@ -63,9 +63,9 @@ export function ReviewMediaStrip({ media, label }: { media: ReviewMedia[]; label
 
 function SubRatings({ r }: { r: Review }) {
   const parts = [
-    ['Product quality', r.productQuality],
-    ['Seller service', r.sellerService],
-    ['Delivery speed', r.deliverySpeed],
+    ['Chất lượng sản phẩm', r.productQuality],
+    ['Dịch vụ của người bán', r.sellerService],
+    ['Tốc độ giao hàng', r.deliverySpeed],
   ].filter((p): p is [string, number] => p[1] != null);
   if (!parts.length) return null;
   return (
@@ -82,9 +82,9 @@ function SubRatings({ r }: { r: Review }) {
 
 export function SellerResponse({ reply }: { reply: NonNullable<Review['sellerReply']> }) {
   return (
-    <div className="rounded-md bg-surface px-3 py-2 text-sm" aria-label="Seller's response">
+    <div className="rounded-md bg-surface px-3 py-2 text-sm" aria-label="Phản hồi của người bán">
       <span className="flex items-center gap-1.5 text-xs font-semibold text-ink">
-        <MessageSquareText className="size-3.5" aria-hidden /> Seller&apos;s response
+        <MessageSquareText className="size-3.5" aria-hidden /> Phản hồi của người bán
       </span>
       <p className="mt-1 whitespace-pre-line text-muted-foreground">{reply.text}</p>
     </div>
@@ -93,23 +93,23 @@ export function SellerResponse({ reply }: { reply: NonNullable<Review['sellerRep
 
 function ReviewItem({ r, onHelpful }: { r: Review; onHelpful: (r: Review) => void }) {
   return (
-    <li className="flex gap-3 py-4" aria-label={`Review by ${r.author}`}>
+    <li className="flex gap-3 py-4" aria-label={`Đánh giá của ${r.author}`}>
       <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface text-sm font-semibold uppercase text-muted-foreground" aria-hidden>
         {r.author.charAt(0)}
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <span className="text-sm font-semibold">
           {r.author}
-          {r.isMine ? <span className="ml-2 rounded bg-buyer-soft px-1.5 py-0.5 text-[10px] font-semibold text-buyer-ink">Your review</span> : null}
+          {r.isMine ? <span className="ml-2 rounded bg-buyer-soft px-1.5 py-0.5 text-[10px] font-semibold text-buyer-ink">Đánh giá của bạn</span> : null}
         </span>
         <Stars value={r.rating} />
         <span className="text-xs text-muted-foreground">
-          {reviewDate(r.createdAt)} | Variation: {r.variant}
-          {r.edited ? ' | Edited' : ''}
+          {reviewDate(r.createdAt)} | Phân loại: {r.variant}
+          {r.edited ? ' | Đã sửa' : ''}
         </span>
         <SubRatings r={r} />
         {r.text ? <p className="whitespace-pre-line text-sm text-ink">{r.text}</p> : null}
-        <ReviewMediaStrip media={r.media} label={`Photos of the review by ${r.author}`} />
+        <ReviewMediaStrip media={r.media} label={`Ảnh trong đánh giá của ${r.author}`} />
         {r.sellerReply ? <SellerResponse reply={r.sellerReply} /> : null}
         {!r.isMine ? (
           <button
@@ -118,10 +118,10 @@ function ReviewItem({ r, onHelpful }: { r: Review; onHelpful: (r: Review) => voi
             onClick={() => onHelpful(r)}
             className={cn('flex w-fit cursor-pointer items-center gap-1.5 text-xs', r.votedHelpful ? 'font-semibold text-buyer-ink' : 'text-muted-foreground hover:text-ink')}
           >
-            <ThumbsUp className={cn('size-3.5', r.votedHelpful && 'fill-current')} aria-hidden /> Helpful{r.helpfulCount ? ` (${r.helpfulCount})` : ''}
+            <ThumbsUp className={cn('size-3.5', r.votedHelpful && 'fill-current')} aria-hidden /> Hữu ích{r.helpfulCount ? ` (${r.helpfulCount})` : ''}
           </button>
         ) : r.helpfulCount ? (
-          <span className="text-xs text-muted-foreground">{r.helpfulCount} found this helpful</span>
+          <span className="text-xs text-muted-foreground">{r.helpfulCount} người thấy hữu ích</span>
         ) : null}
       </div>
     </li>
@@ -134,12 +134,12 @@ function SummaryBlock({ s }: { s: ReviewSummary }) {
       <div className="flex flex-col items-start">
         <span className="text-4xl font-bold" data-testid="review-average">
           {s.average != null ? s.average.toFixed(1) : '–'}
-          <span className="text-lg text-muted-foreground"> out of 5</span>
+          <span className="text-lg text-muted-foreground"> trên 5</span>
         </span>
         <Stars value={s.average ?? 0} className="mt-1" />
-        <span className="mt-1 text-xs text-muted-foreground">{compactCount(s.total)} ratings</span>
+        <span className="mt-1 text-xs text-muted-foreground">{compactCount(s.total)} đánh giá</span>
       </div>
-      <ul className="flex min-w-[220px] flex-1 flex-col gap-1.5" aria-label="Rating distribution">
+      <ul className="flex min-w-[220px] flex-1 flex-col gap-1.5" aria-label="Phân bố đánh giá">
         {(['5', '4', '3', '2', '1'] as const).map((k) => (
           <li key={k} className="flex items-center gap-2 text-xs text-muted-foreground">
             <span className="w-6">{k}★</span>
@@ -198,7 +198,7 @@ export function ProductReviews({ shopId, productId }: { shopId: string; productI
 
   const onHelpful = async (r: Review) => {
     if (!buyer) {
-      toast.info('Sign in as a buyer to vote');
+      toast.info('Đăng nhập tài khoản người mua để bình chọn');
       return;
     }
     try {
@@ -213,11 +213,11 @@ export function ProductReviews({ shopId, productId }: { shopId: string; productI
   return (
     <section aria-labelledby="reviews" className="flex flex-col gap-5">
       <h2 id="reviews" className="text-lg font-bold">
-        Ratings & reviews
+        Đánh giá & nhận xét
       </h2>
       {summary ? <SummaryBlock s={summary} /> : loading ? <Skeleton className="h-28 rounded-card" /> : null}
       {summary ? (
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Filter reviews">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Lọc đánh giá">
           {filterChips(summary).map((f) => (
             <button
               key={f.key}
@@ -231,32 +231,32 @@ export function ProductReviews({ shopId, productId }: { shopId: string; productI
           ))}
         </div>
       ) : null}
-      {filter === 'media' && photos.length ? <ReviewMediaStrip media={photos} label="Review photos" /> : null}
+      {filter === 'media' && photos.length ? <ReviewMediaStrip media={photos} label="Ảnh đánh giá" /> : null}
       {error ? (
         <Alert variant="destructive">
           <AlertDescription>
-            <p>Could not load the reviews: {error}</p>
+            <p>Không tải được đánh giá: {error}</p>
             <Button variant="outline" size="sm" className="mt-1" onClick={() => setAttempt((n) => n + 1)}>
-              Try again
+              Thử lại
             </Button>
           </AlertDescription>
         </Alert>
       ) : null}
       {!error && !loading && items.length === 0 ? (
         <p className="rounded-card border border-dashed border-line py-10 text-center text-sm text-muted-foreground">
-          {summary?.total ? 'No reviews match this filter.' : 'No reviews yet.'}
+          {summary?.total ? 'Không có đánh giá phù hợp với bộ lọc.' : 'Chưa có đánh giá.'}
           {!summary?.total && !buyer ? (
             <>
               {' '}
               <Link to="/login" className="underline">
-                Sign in
+                Đăng nhập
               </Link>{' '}
-              to rate products you bought.
+              để đánh giá sản phẩm bạn đã mua.
             </>
           ) : null}
         </p>
       ) : null}
-      <ul className="flex flex-col divide-y divide-line-soft" aria-label="Reviews">
+      <ul className="flex flex-col divide-y divide-line-soft" aria-label="Đánh giá">
         {items.map((r) => (
           <ReviewItem key={r.id} r={r} onHelpful={(x) => void onHelpful(x)} />
         ))}
@@ -264,7 +264,7 @@ export function ProductReviews({ shopId, productId }: { shopId: string; productI
       {loading && items.length > 0 ? <Skeleton className="h-16 rounded-card" /> : null}
       {next && !loading ? (
         <Button variant="outline" className="self-center" onClick={() => void loadMore()}>
-          Load more reviews
+          Xem thêm đánh giá
         </Button>
       ) : null}
     </section>

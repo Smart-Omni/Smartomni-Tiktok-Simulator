@@ -17,14 +17,14 @@ describe('InventoryHistoryView', () => {
         }}
       />,
     );
-    expect(screen.getByText('no-op retry')).toBeTruthy();
+    expect(screen.getByText('gửi lại, không đổi')).toBeTruthy();
     expect(screen.getByText('40')).toBeTruthy();
     expect(screen.getByText('TIMEOUT_AFTER_WRITE')).toBeTruthy();
   });
 
   it('explains empty history', () => {
     render(<InventoryHistoryView data={{ changes: [], attempts: [] }} />);
-    expect(screen.getByText('No stock changes yet.')).toBeTruthy();
-    expect(screen.getByText('No inventory update requests yet.')).toBeTruthy();
+    expect(screen.getByText('Chưa có thay đổi tồn kho.')).toBeTruthy();
+    expect(screen.getByText('Chưa có request cập nhật tồn kho.')).toBeTruthy();
   });
 });

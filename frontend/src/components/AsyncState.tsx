@@ -14,11 +14,11 @@ interface Props<T> {
 }
 
 /** One consistent loading / error / empty treatment for every list and panel. */
-export function AsyncState<T>({ data, loading, error, isEmpty, emptyText = 'Nothing here yet.', onRetry, children }: Props<T>) {
+export function AsyncState<T>({ data, loading, error, isEmpty, emptyText = 'Chưa có dữ liệu.', onRetry, children }: Props<T>) {
   if (loading && data === undefined) return (
     <div className="state state-loading" role="status">
       <LoaderCircle className="state-icon state-spinner" aria-hidden="true" />
-      <span>Loading...</span>
+      <span>Đang tải...</span>
     </div>
   );
   if (error && data === undefined) {
@@ -26,11 +26,11 @@ export function AsyncState<T>({ data, loading, error, isEmpty, emptyText = 'Noth
       <div className="state state-error" role="alert">
         <CircleAlert className="state-icon" aria-hidden="true" />
         <div className="state-copy">
-          <strong>Something went wrong.</strong>
+          <strong>Đã xảy ra lỗi.</strong>
           <div>{error.message}</div>
-          {error instanceof ApiError && error.requestId ? <div className="muted">request id: {error.requestId}</div> : null}
+          {error instanceof ApiError && error.requestId ? <div className="muted">mã request: {error.requestId}</div> : null}
         </div>
-        {onRetry ? <button type="button" onClick={onRetry}>Retry</button> : null}
+        {onRetry ? <button type="button" onClick={onRetry}>Thử lại</button> : null}
       </div>
     );
   }
