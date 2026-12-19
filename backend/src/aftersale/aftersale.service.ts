@@ -294,9 +294,17 @@ export class AftersaleService implements OnModuleInit {
 
   /** Buyer hands the approved return to the (fake) carrier. */
   async buyerShipBack(buyer: Buyer, externalId: string, requestId?: string): Promise<AftersaleRow> {
-    const req = await this.ownedByBuyer(buyer, externalId, 'RETURN');
+    return this.shipBack(await this.ownedByBuyer(buyer, externalId, 'RETURN'), 'BUYER', 'return shipped', requestId);
+  }
+
+  /** Test Console: the same step without a buyer session, recorded as OPERATOR. */
+  async operatorShipBack(ref: string, shopId?: string, requestId?: string): Promise<AftersaleRow> {
+    return this.shipBack(await this.findForAdmin(ref, shopId), 'OPERATOR', 'return shipped (test action for the buyer)', requestId);
+  }
+
+  private async shipBack(req: AftersaleRow, actor: Actor, note: string, requestId?: string): Promise<AftersaleRow> {
     if (req.status === RETURN.SHIPPED) return req;
-    return this.move(req.id, [RETURN.AWAITING_SHIP], RETURN.SHIPPED, 'BUYER', 'return shipped', { patch: { returnTrackingNumber: `SIMRET${String(Date.now()).slice(-9)}` }, requestId });
+    return this.move(req.id, [RETURN.AWAITING_SHIP], RETURN.SHIPPED, actor, note, { patch: { returnTrackingNumber: `SIMRET${String(Date.now()).slice(-9)}` }, requestId });
   }
 
   // ---- dispute & arbitration state machine ---------------------------------------------------------------------

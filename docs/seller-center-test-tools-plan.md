@@ -65,6 +65,7 @@ Ký hiệu cột "Thành phần":
 | **Order detail** `/seller-center/orders/:id` | `POST /test-admin/orders/:ref/transition` | Cùng menu "Force status" ở đầu trang | 2 |
 | | `GET /test-admin/orders/:ref/audit` | Sheet → `OrderAuditPanel` (dùng lại). Hiện actor (`TEST_CONSOLE`, `SELLER`...) và note, những thông tin mà lịch sử `/demo` không có | 2 |
 | **Returns & refunds** `/seller-center/returns` | `GET /test-admin/aftersale/:ref/records` | Nút "Records" trên từng yêu cầu → Sheet (mới, gọi hàm có sẵn trong `aftersale.console.tsx`) | 3 |
+| | `POST /test-admin/aftersale/:ref/ship-back` | Nút "Buyer shipped return" trên từng yêu cầu (chỉ hiện khi `AWAITING_BUYER_SHIP`), gửi hàng trả thay buyer | 3 |
 | | `POST /test-admin/aftersale/:ref/complete` | Nút "Complete refund" trên từng yêu cầu (chỉ bật khi trạng thái cho phép, API là bên quyết định) | 3 |
 | | `POST /test-admin/aftersale/:ref/arbitration` | Sheet → `ArbitrationPanel` (dùng lại, `initialRef` = yêu cầu đang chọn) | 3 |
 | | `GET /api/v2/simulator/dispute` | Sheet → `DisputesPanel` (dùng lại) | 3 |
@@ -116,7 +117,7 @@ Ký hiệu cột "Thành phần":
 | `GET /demo/shops/:shopId/products` | API cũ, đã được thay bằng `/catalog` | Không dùng; đề xuất xóa ở một việc riêng |
 | `POST /demo/shops/:shopId/aftersale/:id/arbitrate` | Trùng với `/test-admin/aftersale/:ref/arbitration` (bước 3) | Không dùng; đề xuất xóa ở một việc riêng |
 
-**Kiểm tra độ phủ:** 40 API `/test-admin` + 3 API dispute + 1 API media upload = 44 API.
+**Kiểm tra độ phủ:** 41 API `/test-admin` + 3 API dispute + 1 API media upload = 45 API.
 - 39 API có chỗ trong Seller Center (mục 3.1 và 3.2).
 - 3 API là danh sách trùng và 2 API reset, được giải thích ở mục 3.3.
 - Bước 10 có test tự động để kiểm tra lại con số này.
@@ -230,7 +231,7 @@ Ký hiệu cột "Thành phần":
 
 ### Bước 10: Tổng kiểm tra
 
-- `__tests__/sellerTestToolsCoverage.test.ts`: danh sách cứng 44 API ở mục 3, kèm trang và component tương ứng.
+- `__tests__/sellerTestToolsCoverage.test.ts`: danh sách cứng 45 API ở mục 3, kèm trang và component tương ứng.
   Test fail nếu có API không có trong cả Seller Center lẫn danh sách loại trừ ở mục 3.3.
 - Thêm một test e2e Playwright `e2e/tests/seller-test-tools.spec.ts`:
   1. Đăng nhập seller.

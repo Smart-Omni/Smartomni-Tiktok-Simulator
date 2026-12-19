@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useAsync } from '@/lib/useAsync';
 import { ArbitrationPanel } from '@/pages/console/ArbitrationPanel';
-import { completeAftersale, getAftersaleRecords } from '@/pages/console/adminEndpoints';
+import { completeAftersale, getAftersaleRecords, shipBackAftersale } from '@/pages/console/adminEndpoints';
 
 /** Status history of one aftersale request, with actor (GET /test-admin/aftersale/:ref/records). */
 export function AftersaleRecordsPanel({ shopId, requestId }: { shopId: string; requestId: string }) {
@@ -24,14 +24,27 @@ export function AftersaleRecordsPanel({ shopId, requestId }: { shopId: string; r
 }
 
 /**
- * TEST actions on one return/cancellation: its records, arbitration (returns only) and "refund paid out" (SUCCESS -> COMPLETE),
- * which TikTok does on its side and a seller cannot do.
+ * TEST actions on one return/cancellation: its records, arbitration (returns only), shipping an approved return back for the buyer,
+ * and "refund paid out" (SUCCESS -> COMPLETE), which TikTok does on its side. A seller cannot do these.
  */
 export function AftersaleTestActions({ shopId, request, onChanged }: { shopId: string; request: { id: string; kind: string; status: string }; onChanged: () => void }) {
   const [sheet, setSheet] = useState<'Records' | 'Arbitration'>();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const canComplete = request.status.endsWith('REQUEST_SUCCESS');
+  const canShipBack = request.status === 'AWAITING_BUYER_SHIP';
+  const shipBack = async () => {
+    setBusy(true);
+    try {
+      await shipBackAftersale(shopId, request.id);
+      toast.success(`${request.id}: return shipped by the buyer`);
+      onChanged();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
   const complete = async () => {
     setBusy(true);
     try {
@@ -61,6 +74,7 @@ export function AftersaleTestActions({ shopId, request, onChanged }: { shopId: s
           <DropdownMenuLabel className="text-xs">TEST · simulator only</DropdownMenuLabel>
           <DropdownMenuItem onSelect={() => setSheet('Records')}>View records</DropdownMenuItem>
           {request.kind === 'RETURN' && <DropdownMenuItem onSelect={() => setSheet('Arbitration')}>Arbitrate dispute</DropdownMenuItem>}
+          {canShipBack && <DropdownMenuItem disabled={busy} onSelect={() => void shipBack()}>Buyer shipped return</DropdownMenuItem>}
           {canComplete && <DropdownMenuItem onSelect={() => setConfirming(true)}>Complete refund</DropdownMenuItem>}
         </DropdownMenuContent>
       </DropdownMenu>

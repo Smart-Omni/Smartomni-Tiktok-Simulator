@@ -251,6 +251,15 @@ export const paths: PathsFragment = {
       errors: { 400: 'Aftersale id is ambiguous across shops; pass `shopId`.', 401: E401, 404: 'Unknown aftersale request.' },
     }),
   },
+  '/test-admin/aftersale/{ref}/ship-back': {
+    post: op({
+      tag: T_DATA, summary: 'Ship an approved return back for the buyer', handler: 'TestAdminController.shipBackAftersale', security: SEC, errorShape: E, status: 201,
+      description: "Stands in for the buyer: moves a RETURN_AND_REFUND request from AWAITING_BUYER_SHIP to BUYER_SHIPPED_ITEM, sets a simulated tracking number, writes an OPERATOR record and emits the return webhooks, like the buyer's own ship-back. A request that is already BUYER_SHIPPED_ITEM is returned as is (idempotent). From any other status, or for a cancellation, it is refused with 400 `invalid_decision`. No body.",
+      pathParams: [{ name: 'ref', description: 'Aftersale row id or external id', example: '7700000000000001' }], query: [shopIdQuery],
+      ok: { description: 'Resulting request (201 Created).', schema: obj({ id: str(), status: str(), returnTrackingNumber: str() }, ['id', 'status', 'returnTrackingNumber']), example: { id: '7700000000000001', status: 'BUYER_SHIPPED_ITEM', returnTrackingNumber: 'SIMRET123456789' } },
+      errors: { 400: `Id ambiguous across shops, or ${ruleError400} Code \`invalid_decision\`: the request is not in AWAITING_BUYER_SHIP.`, 401: E401, 404: 'Unknown aftersale request.' },
+    }),
+  },
   '/test-admin/aftersale/{ref}/complete': {
     post: op({
       tag: T_DATA, summary: 'Mark the refund as paid out (SUCCESS to COMPLETE)', handler: 'TestAdminController.completeAftersale', security: SEC, errorShape: E, status: 201,

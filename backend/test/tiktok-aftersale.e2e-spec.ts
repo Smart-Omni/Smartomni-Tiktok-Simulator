@@ -153,6 +153,25 @@ describe('Phase 07b: cancellations, returns/refunds and aftersale', () => {
       await askReturn(buyer, id, 2).expect(201); // both units are free again
     });
 
+    it('test-admin ship-back stands in for the buyer: only from AWAITING_BUYER_SHIP, idempotent, recorded as OPERATOR', async () => {
+      const a = await t.connect(0);
+      const buyer = await t.buyerSession(0);
+      const id = await deliveredOrder(buyer, 'key-ret-opship', 1);
+      const rid = (await askReturn(buyer, id, 1, 'RETURN_AND_REFUND').expect(201)).body.request.id as string;
+      const ship = () => http.post(`/test-admin/aftersale/${rid}/ship-back?shopId=${buyer.shopId}`).set(admin);
+      await http.post(`/test-admin/aftersale/${rid}/ship-back`).expect(401);
+      await http.post('/test-admin/aftersale/nope/ship-back').set(admin).expect(404);
+      expect((await ship().expect(400)).body.code).toBe('invalid_decision'); // the seller has not approved yet
+      await t.call('POST', `/return_refund/202309/returns/${rid}/approve`, a.accessToken, { body: {} }).expect(200);
+      const first = (await ship().expect(201)).body;
+      expect(first).toEqual({ id: rid, status: 'BUYER_SHIPPED_ITEM', returnTrackingNumber: expect.stringMatching(/^SIMRET/) });
+      expect((await ship().expect(201)).body).toEqual(first); // repeat: same tracking number, no new record
+      const row = await prisma.aftersaleRequest.findFirstOrThrow({ where: { externalId: rid }, include: { records: { orderBy: { createdAt: 'asc' } } } });
+      expect(row.records.map((r) => [r.toStatus, r.actor])).toEqual([['RETURN_OR_REFUND_REQUEST_PENDING', 'BUYER'], ['AWAITING_BUYER_SHIP', 'SELLER'], ['BUYER_SHIPPED_ITEM', 'OPERATOR']]);
+      await t.call('POST', `/return_refund/202309/returns/${rid}/approve`, a.accessToken, { body: {} }).expect(200); // the seller can now accept the package
+      expect((await prisma.aftersaleRequest.findFirstOrThrow({ where: { externalId: rid } })).status).toBe('RETURN_OR_REFUND_REQUEST_SUCCESS');
+    });
+
     it('a buyer can withdraw a pending return (units freed); a rejected REFUND request ends in REFUND_OR_RETURN_REQUEST_REJECT', async () => {
       const a = await t.connect(0);
       const buyer = await t.buyerSession(0);

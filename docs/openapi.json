@@ -28858,6 +28858,106 @@
         ]
       }
     },
+    "/test-admin/aftersale/{ref}/ship-back": {
+      "post": {
+        "tags": [
+          "Test Admin: Data"
+        ],
+        "summary": "Ship an approved return back for the buyer",
+        "description": "Stands in for the buyer: moves a RETURN_AND_REFUND request from AWAITING_BUYER_SHIP to BUYER_SHIPPED_ITEM, sets a simulated tracking number, writes an OPERATOR record and emits the return webhooks, like the buyer's own ship-back. A request that is already BUYER_SHIPPED_ITEM is returned as is (idempotent). From any other status, or for a cancellation, it is refused with 400 `invalid_decision`. No body.\n\nHandler: `TestAdminController.shipBackAftersale`.",
+        "operationId": "TestAdminController_shipBackAftersale",
+        "security": [
+          {
+            "TestAdminToken": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Resulting request (201 Created).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "returnTrackingNumber": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "status",
+                    "returnTrackingNumber"
+                  ]
+                },
+                "example": {
+                  "id": "7700000000000001",
+                  "status": "BUYER_SHIPPED_ITEM",
+                  "returnTrackingNumber": "SIMRET123456789"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Id ambiguous across shops, or Business rule violated. Body is `{ code, message }` (Nest `BadRequestException` with an object; no `statusCode`). Code `invalid_decision`: the request is not in AWAITING_BUYER_SHIP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NestError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid `x-test-admin-token` header (`Missing or invalid x-test-admin-token`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NestError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown aftersale request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NestError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "description": "Aftersale row id or external id",
+            "schema": {
+              "type": "string"
+            },
+            "example": "7700000000000001"
+          },
+          {
+            "name": "shopId",
+            "in": "query",
+            "required": false,
+            "description": "Internal shop id (UUID, the `id` returned by GET /test-admin/shops).",
+            "schema": {
+              "type": "string"
+            },
+            "example": "3f0c9a52-1d3e-4c52-9a53-0f7a6a2c1b11"
+          }
+        ]
+      }
+    },
     "/test-admin/aftersale/{ref}/complete": {
       "post": {
         "tags": [

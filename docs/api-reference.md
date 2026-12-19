@@ -5254,6 +5254,32 @@ Looks up the request by row id or external id (pass `shopId` when the external i
 
 </details>
 
+#### `POST /test-admin/aftersale/{ref}/ship-back`
+
+Gửi trả hàng thay buyer cho yêu cầu đã được duyệt. _(Ship an approved return back for the buyer)_
+
+- Xác thực: Header `x-test-admin-token`
+
+**Tham số**:
+
+| Tên | Vị trí | Bắt buộc | Kiểu | Mô tả |
+|---|---|---|---|---|
+| `ref` | path | có | string | Aftersale row id or external id |
+| `shopId` | query |  | string | Internal shop id (UUID, the `id` returned by GET /test-admin/shops). |
+
+**Phản hồi**:
+
+- `201`: Resulting request (201 Created): `id`, `status`, `returnTrackingNumber`.
+- `400`: Id ambiguous across shops, or Business rule violated. Code `invalid_decision`: the request is not in AWAITING_BUYER_SHIP.
+- `401`: Missing or invalid `x-test-admin-token` header (`Missing or invalid x-test-admin-token`).
+- `404`: Unknown aftersale request.
+
+<details><summary>Ghi chú kỹ thuật (trích OpenAPI)</summary>
+
+Stands in for the buyer: moves a RETURN_AND_REFUND request from AWAITING_BUYER_SHIP to BUYER_SHIPPED_ITEM, sets a simulated tracking number, writes an OPERATOR record and emits the return webhooks, like the buyer's own ship-back. A request that is already BUYER_SHIPPED_ITEM is returned as is (idempotent). From any other status, or for a cancellation, it is refused with 400 `invalid_decision`. No body.
+
+</details>
+
 #### `POST /test-admin/aftersale/{ref}/complete`
 
 Đánh dấu đã chi trả hoàn tiền (SUCCESS sang COMPLETE). _(Mark the refund as paid out (SUCCESS to COMPLETE))_

@@ -118,12 +118,28 @@ describe('Seller Center test tools', () => {
     vi.unstubAllGlobals();
   });
 
+  it('ships an approved return back for the buyer', async () => {
+    const calls: { url: string; method: string }[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      calls.push({ url, method: init?.method ?? 'GET' });
+      return json({});
+    }));
+    const onChanged = vi.fn();
+    render(<AftersaleTestActions shopId="shop-1" request={{ id: 'ret 1', kind: 'RETURN', status: 'AWAITING_BUYER_SHIP' }} onChanged={onChanged} />);
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Test actions for ret 1' }), { key: 'Enter' });
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Buyer shipped return' }));
+    await waitFor(() => expect(onChanged).toHaveBeenCalled());
+    expect(calls).toEqual([{ url: '/test-admin/aftersale/ret%201/ship-back?shopId=shop-1', method: 'POST' }]);
+    vi.unstubAllGlobals();
+  });
+
   it('offers no arbitration or completion when they do not apply', async () => {
     render(<AftersaleTestActions shopId="shop-1" request={{ id: 'c-1', kind: 'CANCELLATION', status: 'CANCELLATION_REQUEST_PENDING' }} onChanged={() => undefined} />);
     fireEvent.keyDown(screen.getByRole('button', { name: 'Test actions for c-1' }), { key: 'Enter' });
     expect(await screen.findByRole('menuitem', { name: 'View records' })).toBeTruthy();
     expect(screen.queryByRole('menuitem', { name: 'Arbitrate dispute' })).toBeNull();
     expect(screen.queryByRole('menuitem', { name: 'Complete refund' })).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: 'Buyer shipped return' })).toBeNull();
   });
 
   it('generates bulk test products for the working shop within the API limits', async () => {
