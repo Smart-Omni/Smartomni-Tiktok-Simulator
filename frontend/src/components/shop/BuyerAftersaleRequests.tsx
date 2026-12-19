@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { cancelReturnRequest } from '@/lib/endpoints';
 import { shopPrice } from '@/lib/format';
 import { cancelReasonLabel, labelOf } from '@/lib/labels';
-import type { Aftersale, DemoSession } from '@/lib/types';
+import type { Aftersale, Order, DemoSession } from '@/lib/types';
 
 const RETURN_STATUS: Record<string, { label: string; tone: string }> = {
   RETURN_OR_REFUND_REQUEST_PENDING: { label: 'Chờ người bán duyệt', tone: 'pending' },
@@ -27,6 +27,13 @@ const RETURN_IN_PROGRESS = ['RETURN_OR_REFUND_REQUEST_PENDING', 'AWAITING_BUYER_
 /** While this holds, the order card offers only tracking and cancelling the return. */
 export function isReturnInProgress(request: Aftersale): boolean {
   return request.kind === 'RETURN' && (RETURN_IN_PROGRESS.includes(request.status) || request.arbitrationStatus === 'IN_ARBITRATION');
+}
+
+/** True when every unit of the order has an accepted refund: nothing is left to confirm, return or rate. */
+export function isFullyRefunded(order: Pick<Order, 'items'>, requests: Aftersale[]): boolean {
+  const units = (items: { quantity: number }[]) => items.reduce((sum, item) => sum + item.quantity, 0);
+  const refunded = requests.filter((r) => r.kind === 'RETURN' && ['RETURN_OR_REFUND_REQUEST_SUCCESS', 'RETURN_OR_REFUND_REQUEST_COMPLETE'].includes(r.status));
+  return refunded.length > 0 && units(refunded.flatMap((r) => r.items)) >= units(order.items);
 }
 
 /** Mirrors buyerCancelReturn in the backend: a parcel already on its way back can no longer be cancelled. */
