@@ -28,20 +28,20 @@ interface MenuGroup {
 
 const base = '/seller-center';
 const menu: MenuGroup[] = [
-  { label: 'Home', icon: LayoutDashboard, to: base },
+  { label: 'Trang chủ', icon: LayoutDashboard, to: base },
   {
-    label: 'Orders',
+    label: 'Đơn hàng',
     icon: ClipboardList,
     items: [
-      { to: `${base}/orders`, label: 'Manage orders' },
-      { to: `${base}/returns`, label: 'Returns & refunds' },
+      { to: `${base}/orders`, label: 'Quản lý đơn hàng' },
+      { to: `${base}/returns`, label: 'Trả hàng & hoàn tiền' },
     ],
   },
-  { label: 'Products', icon: Package, to: `${base}/products` },
-  { label: 'Marketing', icon: Megaphone, items: [{ to: `${base}/vouchers`, label: 'Vouchers' }] },
-  { label: 'Customer service', icon: Headset, items: [{ to: `${base}/messages`, label: 'Messages' }, { to: `${base}/customers`, label: 'Customers' }, { to: `${base}/reviews`, label: 'Reviews' }] },
+  { label: 'Sản phẩm', icon: Package, to: `${base}/products` },
+  { label: 'Tiếp thị', icon: Megaphone, items: [{ to: `${base}/vouchers`, label: 'Voucher' }] },
+  { label: 'Chăm sóc khách hàng', icon: Headset, items: [{ to: `${base}/messages`, label: 'Tin nhắn' }, { to: `${base}/customers`, label: 'Khách hàng' }, { to: `${base}/reviews`, label: 'Đánh giá' }] },
   { label: 'Shop', icon: Store, to: `${base}/shop` },
-  { label: 'Testing', icon: FlaskConical, items: [{ to: `${base}/testing/integration`, label: 'Integration' }, { to: `${base}/testing/system`, label: 'System' }] },
+  { label: 'Kiểm thử', icon: FlaskConical, items: [{ to: `${base}/testing/integration`, label: 'Tích hợp' }, { to: `${base}/testing/system`, label: 'Hệ thống' }] },
 ];
 
 /** Same navigation hierarchy as the Console, using the existing Seller routes. */
@@ -53,7 +53,7 @@ function SideMenu() {
   }, [pathname]);
   return <nav ref={ref} aria-label="Seller Center" className="seller-nav">
     {menu.map(({ label, icon: Icon, to, items }) => <div className="seller-nav-group" key={label}>
-      <div className="seller-nav-group-label">{to === base ? 'Workspace' : label}</div>
+      <div className="seller-nav-group-label">{to === base ? 'Không gian làm việc' : label}</div>
       {(to ? [{ to, label }] : items ?? []).map((item) => <NavLink key={item.to} to={item.to} end={item.to === base} className={({ isActive }) => cn('seller-nav-link', isActive && 'is-active')}>
         <Icon size={16} aria-hidden="true" /><span>{item.label}</span><ChevronRight size={13} className="seller-nav-current" aria-hidden="true" />
       </NavLink>)}
@@ -103,11 +103,11 @@ function ShopPicker({ owner }: { owner: SellerIdentity | undefined }) {
 function SellerMenu({ owner }: { owner: SellerIdentity | undefined }) {
   const { signOut } = useAuth();
   const navigate = useNavigate();
-  const name = owner?.name ?? 'Seller';
+  const name = owner?.name ?? 'Người bán';
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button type="button" aria-label="Seller account menu" className="cursor-pointer rounded-full">
+        <button type="button" aria-label="Menu tài khoản người bán" className="cursor-pointer rounded-full">
           <Avatar className="size-8">
             <AvatarFallback className="!bg-[#e8e8e8] text-xs font-semibold !text-[#333]">{name.charAt(0).toUpperCase()}</AvatarFallback>
           </Avatar>
@@ -117,7 +117,7 @@ function SellerMenu({ owner }: { owner: SellerIdentity | undefined }) {
         <DropdownMenuLabel>{name}</DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
-          <Link to="/">Go to TikTok Shop</Link>
+          <Link to="/">Đến TikTok Shop</Link>
         </DropdownMenuItem>
         <DropdownMenuItem
           onSelect={async () => {
@@ -125,7 +125,7 @@ function SellerMenu({ owner }: { owner: SellerIdentity | undefined }) {
             navigate('/');
           }}
         >
-          Sign out
+          Đăng xuất
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -153,16 +153,16 @@ export function SellerLayout() {
         <aside className="seller-sidebar">
           <Link to={base} className="seller-sidebar-brand"><ShieldCheck size={25} /><span>TikTok<small>SHOP SIMULATOR</small></span></Link>
           <SideMenu />
-          <section className="seller-shop-context" aria-label="Working shop"><div><Store size={17} /><span>Working shop<small>{owner?.name ?? (ids.loading ? 'Loading seller…' : 'Seller account')}</small></span></div><ShopPicker owner={owner} /></section>
+          <section className="seller-shop-context" aria-label="Shop đang làm việc"><div><Store size={17} /><span>Shop đang làm việc<small>{owner?.name ?? (ids.loading ? 'Đang tải người bán…' : 'Tài khoản người bán')}</small></span></div><ShopPicker owner={owner} /></section>
         </aside>
         <div className="seller-workspace" ref={workspace}>
           <header className="seller-context-bar"><strong>Seller Center</strong><div className="seller-header-actions">
-            <Link to="/" className="seller-role-link" aria-label="Open TikTok Shop" title="TikTok Shop"><ShoppingBag size={17} /></Link>
-            <Link to="/console" className="seller-role-link" aria-label="Open Test Console" title="Test Console"><ShieldCheck size={17} /></Link>
+            <Link to="/" className="seller-role-link" aria-label="Mở TikTok Shop" title="TikTok Shop"><ShoppingBag size={17} /></Link>
+            <Link to="/console" className="seller-role-link" aria-label="Mở Test Console" title="Test Console"><ShieldCheck size={17} /></Link>
             <SellerMenu owner={owner} />
           </div></header>
           <main className="seller-content">
-            {ids.error && <div className="seller-load-notice" role="alert">Could not load seller information. <button onClick={ids.reload}>Retry</button></div>}
+            {ids.error && <div className="seller-load-notice" role="alert">Không tải được thông tin người bán. <button onClick={ids.reload}>Thử lại</button></div>}
             <div className="seller-page-content"><Outlet context={{ sellerName: owner?.name } satisfies SellerContext} /></div>
           </main>
         </div>

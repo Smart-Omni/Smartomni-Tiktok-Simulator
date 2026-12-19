@@ -23,10 +23,6 @@ const CreateReturn = z.object({
 const CreateCancellation = z.object({ orderId: z.string().min(1).max(100), reason: z.string().trim().min(1).max(300).default('CHANGED_MIND') });
 const Approve = z.object({ decision: z.string().max(60).optional() });
 const Reject = z.object({ reason: z.string().min(1).max(100), comment: z.string().max(500).optional(), decision: z.string().max(60).optional() });
-const Arbitrate = z.object({
-  decision: z.enum(['WIN', 'LOSS', 'ARBITRATION_WIN', 'ARBITRATION_LOSS']),
-  note: z.string().max(500).optional(),
-});
 
 function principal(req: DemoRequest): DemoPrincipal {
   return req.demo!;
@@ -150,29 +146,13 @@ export class AftersaleDemoController {
     return { changed: r.changed, request: aftersaleView(r.request) };
   }
 
-  /** Buyer raises arbitration / dispute: transitions arbitration_status to IN_ARBITRATION. */
+  /** Buyer opens a dispute on their own request. The ruling is an operator action: POST /test-admin/aftersale/:ref/arbitration. */
   @Post('shops/:shopId/aftersale/:id/dispute')
   @UseGuards(DemoSessionGuard)
   async raiseDispute(@Req() req: DemoRequest, @Param('shopId') shopId: string, @Param('id') id: string) {
     const p = principal(req);
     await assertShopAccess(p, shopId, this.prisma);
-    const r = await this.aftersale.arbitrate(shopId, id, 'IN_ARBITRATION', p.role === 'BUYER' ? 'BUYER' : 'OPERATOR', { requestId: this.rid(req) });
-    return { changed: r.changed, request: aftersaleView(r.request) };
-  }
-
-  /** TikTok Admin / Operator arbitrates: transitions to ARBITRATION_WIN or ARBITRATION_LOSS. */
-  @Post('shops/:shopId/aftersale/:id/arbitrate')
-  @UseGuards(DemoSessionGuard)
-  async arbitrate(
-    @Req() req: DemoRequest,
-    @Param('shopId') shopId: string,
-    @Param('id') id: string,
-    @Body(new ZodPipe(Arbitrate)) body: z.infer<typeof Arbitrate>,
-  ) {
-    const p = principal(req);
-    await assertShopAccess(p, shopId, this.prisma);
-    const targetStatus = body.decision.includes('WIN') ? 'ARBITRATION_WIN' : 'ARBITRATION_LOSS';
-    const r = await this.aftersale.arbitrate(shopId, id, targetStatus, 'OPERATOR', { note: body.note, requestId: this.rid(req) });
+    const r = await this.aftersale.buyerDispute(buyerOf(p, shopId), id, this.rid(req));
     return { changed: r.changed, request: aftersaleView(r.request) };
   }
 }

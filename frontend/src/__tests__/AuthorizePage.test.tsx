@@ -42,7 +42,7 @@ describe('AuthorizePage', () => {
     render(<MemoryRouter initialEntries={['/seller/authorize?app_key=k&state=st']}><AuthorizePage navigate={navigate} /></MemoryRouter>);
     expect(await screen.findByText('Shop A')).toBeTruthy();
     expect(screen.getByText('sim.authorized_shops.read')).toBeTruthy();
-    fireEvent.click(screen.getByText('Authorize'));
+    fireEvent.click(screen.getByText('Cho phép'));
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('http://localhost:8080/cb?code=C&state=st'));
     const post = calls.find((c) => c.init?.method === 'POST')!;
     expect(JSON.parse(post.init!.body as string)).toMatchObject({ app_key: 'k', state: 'st', decision: 'accept' });
@@ -61,12 +61,12 @@ describe('AuthorizePage', () => {
       ...consent, scopes: ['sim.product.read', 'sim.product.write', 'sim.finance.read', 'future.custom.permission'],
     }), { status: 200, headers: { 'content-type': 'application/json' } })));
     renderWithLocation('/seller/authorize?app_key=k');
-    expect(await screen.findByText('Products')).toBeTruthy();
-    expect(screen.getByText('View & Edit')).toBeTruthy();
-    expect(screen.getByText('Finance & settlements')).toBeTruthy();
-    expect(screen.getByText('View')).toBeTruthy();
+    expect(await screen.findByText('Sản phẩm')).toBeTruthy();
+    expect(screen.getByText('Xem & Sửa')).toBeTruthy();
+    expect(screen.getByText('Tài chính & đối soát')).toBeTruthy();
+    expect(screen.getByText('Xem')).toBeTruthy();
     expect(screen.getAllByText('future.custom.permission')).toHaveLength(2);
-    fireEvent.click(screen.getByText('View permission identifiers'));
+    fireEvent.click(screen.getByText('Xem mã định danh quyền'));
     expect(screen.getByText('sim.product.read').closest('details')?.open).toBe(true);
     expect(screen.getByText('sim.product.write')).toBeTruthy();
     expect(screen.getByText('sim.finance.read')).toBeTruthy();
@@ -91,17 +91,17 @@ describe('AuthorizePage', () => {
   it('sends deny and reports a missing app_key', async () => {
     const navigate = vi.fn();
     const { unmount } = render(<MemoryRouter initialEntries={['/seller/authorize?app_key=k']}><AuthorizePage navigate={navigate} /></MemoryRouter>);
-    fireEvent.click(await screen.findByText('Return to SmartOmni'));
+    fireEvent.click(await screen.findByText('Quay về SmartOmni'));
     await waitFor(() => expect(navigate).toHaveBeenCalled());
     expect(JSON.parse(calls.find((c) => c.init?.method === 'POST')!.init!.body as string).decision).toBe('deny');
     unmount();
     render(<MemoryRouter initialEntries={['/seller/authorize']}><AuthorizePage navigate={navigate} /></MemoryRouter>);
-    expect(screen.getByRole('alert').textContent).toMatch(/Missing app_key/);
+    expect(screen.getByRole('alert').textContent).toMatch(/Thiếu app_key/);
   });
 
   it.each([
-    ['Authorize', 'accept', 'smartomni://oauth/tiktok?code=C&state=st'],
-    ['Return to SmartOmni', 'deny', 'smartomni://oauth/tiktok?error=access_denied&state=st'],
+    ['Cho phép', 'accept', 'smartomni://oauth/tiktok?code=C&state=st'],
+    ['Quay về SmartOmni', 'deny', 'smartomni://oauth/tiktok?error=access_denied&state=st'],
   ])('sends the mobile redirect and navigates to the API URL on %s', async (button, decision, redirectUrl) => {
     vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
       calls.push({ url, init });

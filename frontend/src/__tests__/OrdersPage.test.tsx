@@ -75,8 +75,8 @@ describe('tab and action rules', () => {
 
   it('tells the buyer a paid order is with the seller at once (no hold)', () => {
     const paid = order('p', 'AWAITING_SHIPMENT', '2026-10-21T05:00:00.000Z');
-    expect(hint(paid)).toBe('The seller is preparing your order.');
-    expect(hint({ ...paid, buyerRequestedCancel: true })).toBe('Cancellation requested, waiting for the seller.');
+    expect(hint(paid)).toBe('Người bán đang chuẩn bị đơn hàng.');
+    expect(hint({ ...paid, buyerRequestedCancel: true })).toBe('Đã yêu cầu hủy, đang chờ người bán.');
   });
 
   it('offers the buyer actions per status', () => {
@@ -150,41 +150,41 @@ describe('OrdersPage', () => {
     vi.unstubAllGlobals();
   });
 
-  const card = (id: string) => screen.getByRole('article', { name: `Order ${id}` });
+  const card = (id: string) => screen.getByRole('article', { name: `Đơn hàng ${id}` });
 
   it('shows the seller proposal returned with an aftersale request without changing its type', async () => {
     returns = [{ ...returnRequest('proposal', 'RETURN_OR_REFUND_REQUEST_PENDING'), sellerProposedReturnType: 'REFUND' }];
     renderOrders();
-    expect(await screen.findByText('Seller proposal: Refund only')).toBeTruthy();
-    expect(within(screen.getByRole('group', { name: 'Return proposal' })).getByText('Return and refund')).toBeTruthy();
+    expect(await screen.findByText('Đề xuất của người bán: Chỉ hoàn tiền')).toBeTruthy();
+    expect(within(screen.getByRole('group', { name: 'Yêu cầu trả hàng proposal' })).getByText('Trả hàng và hoàn tiền')).toBeTruthy();
     expect(calls.filter((c) => c.method !== 'GET')).toHaveLength(0);
   });
 
   it('counts orders per tab and filters by tab', async () => {
     renderOrders();
-    expect(await screen.findByRole('tab', { name: 'All (5)' })).toBeTruthy();
-    for (const name of ['To pay (1)', 'To ship (1)', 'Shipping (1)', 'Delivered (1)', 'Cancelled (1)']) expect(screen.getByRole('tab', { name })).toBeTruthy();
+    expect(await screen.findByRole('tab', { name: 'Tất cả (5)' })).toBeTruthy();
+    for (const name of ['Chờ thanh toán (1)', 'Chờ giao hàng (1)', 'Đang giao (1)', 'Đã giao (1)', 'Đã hủy (1)']) expect(screen.getByRole('tab', { name })).toBeTruthy();
     expect(screen.getAllByRole('article')).toHaveLength(5);
-    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Delivered (1)' }));
-    expect(screen.getAllByRole('article').map((a) => a.getAttribute('aria-label'))).toEqual(['Order o4']);
-    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Cancelled (1)' }));
-    expect(within(card('o5')).getByText('Cancelled: Changed mind')).toBeTruthy();
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Đã giao (1)' }));
+    expect(screen.getAllByRole('article').map((a) => a.getAttribute('aria-label'))).toEqual(['Đơn hàng o4']);
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Đã hủy (1)' }));
+    expect(within(card('o5')).getByText('Đã hủy: Đổi ý, không muốn mua nữa')).toBeTruthy();
   });
 
   it('counts and filters completed orders separately from delivered orders', async () => {
     listedOrders.push(order('o6', 'COMPLETED', '2026-10-22T00:00:00Z'));
     renderOrders();
-    const completed = await screen.findByRole('tab', { name: 'Completed (1)' });
-    expect(screen.getByRole('tab', { name: 'Delivered (1)' })).toBeTruthy();
+    const completed = await screen.findByRole('tab', { name: 'Hoàn thành (1)' });
+    expect(screen.getByRole('tab', { name: 'Đã giao (1)' })).toBeTruthy();
     fireEvent.mouseDown(completed);
-    expect(screen.getAllByRole('article').map((item) => item.getAttribute('aria-label'))).toEqual(['Order o6']);
-    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Delivered (1)' }));
-    expect(screen.getAllByRole('article').map((item) => item.getAttribute('aria-label'))).toEqual(['Order o4']);
+    expect(screen.getAllByRole('article').map((item) => item.getAttribute('aria-label'))).toEqual(['Đơn hàng o6']);
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Đã giao (1)' }));
+    expect(screen.getAllByRole('article').map((item) => item.getAttribute('aria-label'))).toEqual(['Đơn hàng o4']);
   });
 
   it('lists the orders of every shop and names the shop on each card', async () => {
     renderOrders();
-    await screen.findByRole('article', { name: 'Order o1' });
+    await screen.findByRole('article', { name: 'Đơn hàng o1' });
     expect(within(card('o1')).getByText('Mộc Lan Shop')).toBeTruthy();
     expect(within(card('o4')).getByText('Pottery Shop')).toBeTruthy();
     expect(calls.filter((c) => c.url.endsWith('/aftersale')).map((c) => c.url).sort()).toEqual(['/demo/shops/shop-1/aftersale', '/demo/shops/shop-2/aftersale']);
@@ -192,22 +192,22 @@ describe('OrdersPage', () => {
 
   it('shows the actions of each status on the cards', async () => {
     renderOrders();
-    await screen.findByRole('article', { name: 'Order o1' });
+    await screen.findByRole('article', { name: 'Đơn hàng o1' });
     const names = (id: string) => within(card(id)).queryAllByRole('button').filter((b) => !b.hasAttribute('aria-controls')).map((b) => b.textContent);
-    expect(names('o1')).toEqual(['Cancel', 'Pay now']);
-    expect(names('o2')).toEqual(['Cancel']);
-    expect(names('o3')).toEqual(['Track']);
-    expect(names('o4')).toEqual(['Order received', 'Track', 'Request return']);
+    expect(names('o1')).toEqual(['Hủy', 'Thanh toán ngay']);
+    expect(names('o2')).toEqual(['Hủy']);
+    expect(names('o3')).toEqual(['Theo dõi']);
+    expect(names('o4')).toEqual(['Đã nhận hàng', 'Theo dõi', 'Yêu cầu trả hàng']);
     expect(names('o5')).toEqual([]);
   });
 
   it('confirms receipt of a delivered order in the shop that sold it', async () => {
     renderOrders();
-    await screen.findByRole('article', { name: 'Order o4' });
-    fireEvent.click(within(card('o4')).getByRole('button', { name: 'Order received' }));
+    await screen.findByRole('article', { name: 'Đơn hàng o4' });
+    fireEvent.click(within(card('o4')).getByRole('button', { name: 'Đã nhận hàng' }));
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText('Confirm you received order #o4?')).toBeTruthy();
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm' }));
+    expect(within(dialog).getByText('Xác nhận đã nhận đơn hàng #o4?')).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Xác nhận' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.url === '/demo/shops/shop-2/orders/o4/confirm-receipt')).toBe(true));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
@@ -217,16 +217,16 @@ describe('OrdersPage', () => {
     pendingReviews = [{ orderId: 'o6', shop: { id: 'shop-1', name: 'Mộc Lan Shop' }, completedAt: '2026-10-22T00:00:00Z', rateBefore: '2026-11-21T00:00:00Z', items: [{ skuId: 'o6-sku', productId: 'p', productName: 'Áo thun cotton basic', variant: 'Trắng / M', quantity: 2 }] }];
     myReviews = [{ id: 'r9', shopId: 'shop-1', orderId: 'o7' }];
     renderOrders();
-    const rated = await screen.findByRole('article', { name: 'Order o7' });
-    await waitFor(() => expect(within(card('o6')).getByRole('button', { name: 'Rate' })).toBeTruthy());
-    expect(within(rated).getByRole('link', { name: 'View rating' }).getAttribute('href')).toBe('/account/reviews?tab=mine');
+    const rated = await screen.findByRole('article', { name: 'Đơn hàng o7' });
+    await waitFor(() => expect(within(card('o6')).getByRole('button', { name: 'Đánh giá' })).toBeTruthy());
+    expect(within(rated).getByRole('link', { name: 'Xem đánh giá' }).getAttribute('href')).toBe('/account/reviews?tab=mine');
 
-    fireEvent.click(within(card('o6')).getByRole('button', { name: 'Rate' }));
+    fireEvent.click(within(card('o6')).getByRole('button', { name: 'Đánh giá' }));
     const dialog = await screen.findByRole('dialog');
-    fireEvent.click(within(within(dialog).getByRole('radiogroup', { name: 'Rating for Áo thun cotton basic' })).getByRole('radio', { name: '4 stars' }));
-    fireEvent.change(within(dialog).getByLabelText('Share more about the product'), { target: { value: '  Nice fabric ' } });
-    fireEvent.click(within(within(dialog).getByRole('radiogroup', { name: 'Seller service for Áo thun cotton basic' })).getByRole('radio', { name: '5 stars' }));
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Submit' }));
+    fireEvent.click(within(within(dialog).getByRole('radiogroup', { name: 'Điểm cho Áo thun cotton basic' })).getByRole('radio', { name: '4 sao' }));
+    fireEvent.change(within(dialog).getByLabelText('Chia sẻ thêm về sản phẩm'), { target: { value: '  Nice fabric ' } });
+    fireEvent.click(within(within(dialog).getByRole('radiogroup', { name: 'Dịch vụ của người bán của Áo thun cotton basic' })).getByRole('radio', { name: '5 sao' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Gửi đánh giá' }));
     await waitFor(() => expect(calls.some((c) => c.url === '/demo/shops/shop-1/orders/o6/reviews')).toBe(true));
     expect(calls.find((c) => c.url === '/demo/shops/shop-1/orders/o6/reviews')?.body).toEqual({
       items: [{ skuId: 'o6-sku', rating: 4, productQuality: null, sellerService: 5, deliverySpeed: null, text: 'Nice fabric', mediaUris: [], anonymous: false }],
@@ -235,49 +235,49 @@ describe('OrdersPage', () => {
 
   it('collapses each order independently while keeping its summary and total visible', async () => {
     renderOrders();
-    const unpaid = await screen.findByRole('article', { name: 'Order o1' });
-    const toggle = within(unpaid).getByRole('button', { name: 'Collapse order o1' });
+    const unpaid = await screen.findByRole('article', { name: 'Đơn hàng o1' });
+    const toggle = within(unpaid).getByRole('button', { name: 'Thu gọn đơn hàng o1' });
     fireEvent.click(toggle);
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
-    expect(within(unpaid).queryByRole('button', { name: 'Pay now' })).toBeNull();
+    expect(within(unpaid).queryByRole('button', { name: 'Thanh toán ngay' })).toBeNull();
     const header = unpaid.querySelector('header')!;
     expect(within(header).getByText('Mộc Lan Shop')).toBeTruthy();
-    expect(within(header).getByText('To pay')).toBeTruthy();
+    expect(within(header).getByText('Chờ thanh toán')).toBeTruthy();
     expect(header.textContent).toContain('283.000');
-    expect(within(card('o4')).getByRole('button', { name: 'Request return' })).toBeTruthy();
-    fireEvent.click(within(unpaid).getByRole('button', { name: 'Expand order o1' }));
-    expect(within(unpaid).getByRole('button', { name: 'Pay now' })).toBeTruthy();
+    expect(within(card('o4')).getByRole('button', { name: 'Yêu cầu trả hàng' })).toBeTruthy();
+    fireEvent.click(within(unpaid).getByRole('button', { name: 'Mở rộng đơn hàng o1' }));
+    expect(within(unpaid).getByRole('button', { name: 'Thanh toán ngay' })).toBeTruthy();
   });
 
   it('pays an unpaid order', async () => {
     renderOrders();
-    fireEvent.click(within(await screen.findByRole('article', { name: 'Order o1' })).getByRole('button', { name: 'Pay now' }));
+    fireEvent.click(within(await screen.findByRole('article', { name: 'Đơn hàng o1' })).getByRole('button', { name: 'Thanh toán ngay' }));
     await waitFor(() => expect(calls).toContainEqual({ url: '/demo/shops/shop-1/orders/o1/pay', method: 'POST', body: undefined }));
   });
 
   it('cancels an unpaid order at once and asks the seller for an order awaiting shipment', async () => {
     renderOrders();
-    fireEvent.click(within(await screen.findByRole('article', { name: 'Order o1' })).getByRole('button', { name: 'Cancel' }));
-    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancel order' }));
+    fireEvent.click(within(await screen.findByRole('article', { name: 'Đơn hàng o1' })).getByRole('button', { name: 'Hủy' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Hủy đơn hàng' }));
     await waitFor(() => expect(calls).toContainEqual({ url: '/demo/shops/shop-1/orders/o1/cancel', method: 'POST', body: { reason: 'Changed mind' } }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    fireEvent.click(within(card('o2')).getByRole('button', { name: 'Cancel' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Request cancellation' });
-    fireEvent.click(within(dialog).getByRole('radio', { name: 'Ordered by mistake' }));
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Send request' }));
+    fireEvent.click(within(card('o2')).getByRole('button', { name: 'Hủy' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Yêu cầu hủy đơn' });
+    fireEvent.click(within(dialog).getByRole('radio', { name: 'Đặt nhầm' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Gửi yêu cầu' }));
     await waitFor(() => expect(calls).toContainEqual({ url: '/demo/shops/shop-1/aftersale/cancellations', method: 'POST', body: { orderId: 'o2', reason: 'ORDERED_BY_MISTAKE' } }));
   });
 
   it('shows tracking of the shipping order, then of the order chosen with Track', async () => {
     renderOrders();
-    const panel = await screen.findByRole('region', { name: 'Tracking' });
+    const panel = await screen.findByRole('region', { name: 'Theo dõi vận chuyển' });
     expect(await within(panel).findByText('SIM-o3')).toBeTruthy();
     expect(within(panel).getByText('Simulator Express (fake carrier)')).toBeTruthy();
-    const timeline = within(panel).getByRole('list', { name: 'Tracking timeline' });
+    const timeline = within(panel).getByRole('list', { name: 'Hành trình vận chuyển' });
     expect(within(timeline).getAllByRole('listitem')[0].textContent).toContain('Parcel is in transit.');
 
-    fireEvent.click(within(card('o4')).getByRole('button', { name: 'Track' }));
+    fireEvent.click(within(card('o4')).getByRole('button', { name: 'Theo dõi' }));
     expect(await within(panel).findByText('SIM-o4')).toBeTruthy();
     // the tracking of an order bought in another shop is read from that shop
     expect(calls).toContainEqual({ url: '/demo/shops/shop-2/orders/o4/fulfillment', method: 'GET', body: undefined });
@@ -285,16 +285,16 @@ describe('OrdersPage', () => {
 
   it('requests a return with type, reason and items', async () => {
     renderOrders();
-    fireEvent.click(within(await screen.findByRole('article', { name: 'Order o4' })).getByRole('button', { name: 'Request return' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Request return' });
-    const submit = within(dialog).getByRole('button', { name: 'Submit request' }) as HTMLButtonElement;
+    fireEvent.click(within(await screen.findByRole('article', { name: 'Đơn hàng o4' })).getByRole('button', { name: 'Yêu cầu trả hàng' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Yêu cầu trả hàng' });
+    const submit = within(dialog).getByRole('button', { name: 'Gửi yêu cầu' }) as HTMLButtonElement;
     expect(submit.disabled).toBe(true);
 
-    fireEvent.click(within(dialog).getByRole('radio', { name: 'Return and refund' }));
-    fireEvent.click(within(dialog).getByRole('radio', { name: 'Damaged item' }));
-    fireEvent.click(within(dialog).getByRole('checkbox', { name: 'Return Áo thun cotton basic (Trắng / M)' }));
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Increase quantity' }));
-    expect(within(dialog).getByRole('button', { name: 'Increase quantity' }).hasAttribute('disabled')).toBe(true); // bought 2
+    fireEvent.click(within(dialog).getByRole('radio', { name: 'Trả hàng và hoàn tiền' }));
+    fireEvent.click(within(dialog).getByRole('radio', { name: 'Hàng bị lỗi hoặc hư hỏng' }));
+    fireEvent.click(within(dialog).getByRole('checkbox', { name: 'Trả Áo thun cotton basic (Trắng / M)' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Tăng số lượng' }));
+    expect(within(dialog).getByRole('button', { name: 'Tăng số lượng' }).hasAttribute('disabled')).toBe(true); // bought 2
     fireEvent.click(submit);
     await waitFor(() =>
       expect(calls).toContainEqual({
@@ -307,34 +307,34 @@ describe('OrdersPage', () => {
   it('keeps every return visible and scopes confirmed actions to the order shop', async () => {
     returns = [returnRequest('r1', 'RETURN_OR_REFUND_REQUEST_PENDING'), returnRequest('r2', 'AWAITING_BUYER_SHIP')];
     renderOrders();
-    const shipped = await screen.findByRole('group', { name: 'Return r2' });
-    expect(screen.getByRole('group', { name: 'Return r1' })).toBeTruthy();
-    fireEvent.click(within(shipped).getByRole('button', { name: 'I shipped the return' }));
+    const shipped = await screen.findByRole('group', { name: 'Yêu cầu trả hàng r2' });
+    expect(screen.getByRole('group', { name: 'Yêu cầu trả hàng r1' })).toBeTruthy();
+    fireEvent.click(within(shipped).getByRole('button', { name: 'Tôi đã gửi hàng trả' }));
     expect(calls.filter((c) => c.method === 'POST')).toHaveLength(0);
-    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Confirm return shipment?' })).getByRole('button', { name: 'Confirm shipment' }));
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Xác nhận đã gửi hàng trả?' })).getByRole('button', { name: 'Xác nhận đã gửi' }));
     await waitFor(() => expect(calls).toContainEqual({ url: '/demo/shops/shop-2/aftersale/r2/ship-back', method: 'POST', body: undefined }));
     await screen.findByText('SIMRET123');
-    expect(within(screen.getByRole('group', { name: 'Return r2' })).queryByRole('button', { name: 'I shipped the return' })).toBeNull();
-    const pending = screen.getByRole('group', { name: 'Return r1' });
-    fireEvent.click(within(pending).getByRole('button', { name: 'Cancel return request' }));
-    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Cancel return request?' })).getByRole('button', { name: 'Cancel return request' }));
+    expect(within(screen.getByRole('group', { name: 'Yêu cầu trả hàng r2' })).queryByRole('button', { name: 'Tôi đã gửi hàng trả' })).toBeNull();
+    const pending = screen.getByRole('group', { name: 'Yêu cầu trả hàng r1' });
+    fireEvent.click(within(pending).getByRole('button', { name: 'Rút yêu cầu trả hàng' }));
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Rút yêu cầu trả hàng?' })).getByRole('button', { name: 'Rút yêu cầu trả hàng' }));
     await waitFor(() => expect(calls).toContainEqual({ url: '/demo/shops/shop-2/aftersale/r1/cancel', method: 'POST', body: undefined }));
-    await waitFor(() => expect(within(screen.getByRole('group', { name: 'Return r1' })).queryByRole('button', { name: 'Cancel return request' })).toBeNull());
+    await waitFor(() => expect(within(screen.getByRole('group', { name: 'Yêu cầu trả hàng r1' })).queryByRole('button', { name: 'Rút yêu cầu trả hàng' })).toBeNull());
   });
 
   it('shows API errors without changing the return, then displays arbitration progress after success', async () => {
     returns = [returnRequest('r1', 'REFUND_OR_RETURN_REQUEST_REJECT')];
     returnFailure = true;
     renderOrders();
-    fireEvent.click(within(await screen.findByRole('group', { name: 'Return r1' })).getByRole('button', { name: 'Open dispute' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Open a dispute?' });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Open dispute' }));
-    expect(await within(dialog).findByRole('alert')).toHaveProperty('textContent', 'The request changed. Refresh and try again.');
-    expect(screen.queryByText('Dispute under review')).toBeNull();
+    fireEvent.click(within(await screen.findByRole('group', { name: 'Yêu cầu trả hàng r1' })).getByRole('button', { name: 'Mở khiếu nại' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Mở khiếu nại?' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Mở khiếu nại' }));
+    expect(await within(dialog).findByRole('alert')).toHaveProperty('textContent', 'Không thể thực hiện thao tác này ở trạng thái hiện tại. Hãy tải lại trang.');
+    expect(screen.queryByText('Khiếu nại đang phân xử')).toBeNull();
     returnFailure = false;
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Open dispute' }));
-    await screen.findByText('Dispute under review');
-    expect(within(screen.getByRole('group', { name: 'Return r1' })).queryByRole('button', { name: 'Open dispute' })).toBeNull();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Mở khiếu nại' }));
+    await screen.findByText('Khiếu nại đang phân xử');
+    expect(within(screen.getByRole('group', { name: 'Yêu cầu trả hàng r1' })).queryByRole('button', { name: 'Mở khiếu nại' })).toBeNull();
     expect(calls).toContainEqual({ url: '/demo/shops/shop-2/aftersale/r1/dispute', method: 'POST', body: undefined });
   });
 

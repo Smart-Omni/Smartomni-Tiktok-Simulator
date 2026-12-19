@@ -38,7 +38,7 @@ const AuthorizePage = named(() => import('./pages/AuthorizePage'), 'AuthorizePag
 
 /** A lazy page with its own loading state, so the surrounding layout stays on screen. */
 const page = (Page: LazyExoticComponent<ComponentType>) => (
-  <Suspense fallback={<p role="status" className="p-6 text-sm text-muted-foreground">Loading…</p>}>
+  <Suspense fallback={<p role="status" className="p-6 text-sm text-muted-foreground">Đang tải…</p>}>
     <Page />
   </Suspense>
 );
@@ -102,7 +102,7 @@ export function App() {
           <Route element={<LegacyLayout />}>
             <Route path="seller/authorize" element={page(AuthorizePage)} />
             <Route path="console/*" element={page(ConsolePage)} />
-            <Route path="*" element={<div className="state state-empty">Page not found.</div>} />
+            <Route path="*" element={<div className="state state-empty">Không tìm thấy trang.</div>} />
           </Route>
         </Routes>
         <SessionExpiryWatcher />

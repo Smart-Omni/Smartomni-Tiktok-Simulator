@@ -54,7 +54,7 @@ function ReplyBox({ seller, review, onSaved, onCancel }: { seller: DemoSession; 
     setBusy(true);
     try {
       const r = await replyToReview(seller, review.id, text.trim());
-      toast.success(review.sellerReply ? 'Reply updated' : 'Reply posted');
+      toast.success(review.sellerReply ? 'Đã cập nhật phản hồi' : 'Đã đăng phản hồi');
       onSaved(r.review);
     } catch (e) {
       toast.error((e as Error).message);
@@ -64,11 +64,11 @@ function ReplyBox({ seller, review, onSaved, onCancel }: { seller: DemoSession; 
   return (
     <div className="flex flex-col gap-1.5">
       <Textarea
-        aria-label={`Reply to ${review.author}`}
+        aria-label={`Phản hồi ${review.author}`}
         value={text}
         maxLength={MAX_REPLY_TEXT}
         rows={2}
-        placeholder="Thank the buyer or answer their concern"
+        placeholder="Cảm ơn người mua hoặc giải đáp thắc mắc"
         onChange={(e) => setText(e.target.value)}
       />
       <div className="flex items-center gap-2">
@@ -77,11 +77,11 @@ function ReplyBox({ seller, review, onSaved, onCancel }: { seller: DemoSession; 
         </span>
         {onCancel ? (
           <Button variant="outline" size="sm" className="ml-auto" onClick={onCancel}>
-            Cancel
+            Hủy
           </Button>
         ) : null}
         <Button size="sm" className={cn(!onCancel && 'ml-auto')} disabled={busy || !text.trim()} onClick={() => void save()}>
-          {review.sellerReply ? 'Save reply' : 'Reply'}
+          {review.sellerReply ? 'Lưu phản hồi' : 'Phản hồi'}
         </Button>
       </div>
     </div>
@@ -91,33 +91,33 @@ function ReplyBox({ seller, review, onSaved, onCancel }: { seller: DemoSession; 
 function ReviewRow({ seller, r, onChange }: { seller: DemoSession; r: Review; onChange: (r: Review) => void }) {
   const [editing, setEditing] = useState(false);
   return (
-    <li className="flex flex-col gap-2 py-4" aria-label={`Review by ${r.author} of ${r.productTitle}`}>
+    <li className="flex flex-col gap-2 py-4" aria-label={`Đánh giá của ${r.author} về ${r.productTitle}`}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
         <Link to={productPath({ id: r.productId, shop: { id: r.shopId } })} className="font-semibold hover:underline">
           {r.productTitle}
         </Link>
-        <span className="text-xs text-muted-foreground">Variation: {r.variant}</span>
+        <span className="text-xs text-muted-foreground">Phân loại: {r.variant}</span>
         <span className={cn('ml-auto rounded px-2 py-0.5 text-[11px] font-semibold', r.sellerReply ? 'bg-surface text-muted-foreground' : 'bg-amber-100 text-amber-800')}>
-          {r.sellerReply ? 'Replied' : 'To reply'}
+          {r.sellerReply ? 'Đã phản hồi' : 'Chờ phản hồi'}
         </span>
       </div>
       <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
         <Stars value={r.rating} />
         <span>
           {r.author} | {reviewDate(r.createdAt)}
-          {r.orderId ? ` | Order #${r.orderId}` : ''}
-          {r.edited ? ' | Edited' : ''}
+          {r.orderId ? ` | Đơn hàng #${r.orderId}` : ''}
+          {r.edited ? ' | Đã sửa' : ''}
         </span>
       </div>
-      {r.text ? <p className="whitespace-pre-line text-sm">{r.text}</p> : <p className="text-sm italic text-muted-foreground">No comment</p>}
-      <ReviewMediaStrip media={r.media} label={`Photos of the review by ${r.author}`} />
+      {r.text ? <p className="whitespace-pre-line text-sm">{r.text}</p> : <p className="text-sm italic text-muted-foreground">Không có bình luận</p>}
+      <ReviewMediaStrip media={r.media} label={`Ảnh trong đánh giá của ${r.author}`} />
       {r.sellerReply && !editing ? (
-        <div className="rounded-md bg-surface px-3 py-2 text-sm" aria-label="Your reply">
+        <div className="rounded-md bg-surface px-3 py-2 text-sm" aria-label="Phản hồi của bạn">
           <span className="flex items-center gap-1.5 text-xs font-semibold">
-            <MessageSquareText className="size-3.5" aria-hidden /> Your reply
+            <MessageSquareText className="size-3.5" aria-hidden /> Phản hồi của bạn
             {r.sellerReply.repliedAt ? <span className="font-normal text-muted-foreground">{reviewDate(r.sellerReply.repliedAt)}</span> : null}
             <Button variant="link" size="sm" className="ml-auto h-auto p-0 text-xs" onClick={() => setEditing(true)}>
-              Edit reply
+              Sửa phản hồi
             </Button>
           </span>
           <p className="mt-1 whitespace-pre-line text-muted-foreground">{r.sellerReply.text}</p>
@@ -184,30 +184,30 @@ function Reviews({ seller }: { seller: DemoSession }) {
   const replyRate = s && s.total ? `${Math.round(((s.total - s.toReply) / s.total) * 100)}%` : '–';
 
   return (
-    <SellerCard label="Product reviews">
-      <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Review statistics" role="group">
-        <Stat label="Shop rating" value={s?.average != null ? `${s.average.toFixed(1)} / 5` : '–'} />
-        <Stat label="Total reviews" value={s ? String(s.total) : '–'} />
-        <Stat label="To reply" value={s ? String(s.toReply) : '–'} />
-        <Stat label="Reply rate" value={replyRate} />
+    <SellerCard label="Đánh giá sản phẩm">
+      <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Thống kê đánh giá" role="group">
+        <Stat label="Điểm của shop" value={s?.average != null ? `${s.average.toFixed(1)} / 5` : '–'} />
+        <Stat label="Tổng số đánh giá" value={s ? String(s.total) : '–'} />
+        <Stat label="Chờ phản hồi" value={s ? String(s.toReply) : '–'} />
+        <Stat label="Tỷ lệ phản hồi" value={replyRate} />
       </div>
-      <div className="mb-3 flex flex-wrap items-center gap-2" role="group" aria-label="Filter reviews">
+      <div className="mb-3 flex flex-wrap items-center gap-2" role="group" aria-label="Lọc đánh giá">
         <Chip pressed={filters.rating === null} onClick={() => set({ rating: null })}>
-          All stars
+          Mọi số sao
         </Chip>
         {[5, 4, 3, 2, 1].map((n) => (
           <Chip key={n} pressed={filters.rating === n} onClick={() => set({ rating: n })}>
-            {n} <Star className="inline size-3.5 -translate-y-px" aria-label="star" />
+            {n} <Star className="inline size-3.5 -translate-y-px" aria-label="sao" />
             {s ? ` (${s.distribution[String(n) as '5']})` : ''}
           </Chip>
         ))}
       </div>
-      <div className="mb-2 flex flex-wrap items-center gap-2" role="group" aria-label="Reply status">
+      <div className="mb-2 flex flex-wrap items-center gap-2" role="group" aria-label="Trạng thái phản hồi">
         {(
           [
-            ['all', 'All'],
-            ['to-reply', 'To reply'],
-            ['replied', 'Replied'],
+            ['all', 'Tất cả'],
+            ['to-reply', 'Chờ phản hồi'],
+            ['replied', 'Đã phản hồi'],
           ] as const
         ).map(([k, label]) => (
           <Chip key={k} pressed={filters.status === k} onClick={() => set({ status: k })}>
@@ -215,31 +215,31 @@ function Reviews({ seller }: { seller: DemoSession }) {
           </Chip>
         ))}
         <label className="ml-2 flex items-center gap-2 text-sm">
-          <Checkbox checked={filters.withMedia} onCheckedChange={(v) => set({ withMedia: v === true })} aria-label="With media only" />
-          With media
+          <Checkbox checked={filters.withMedia} onCheckedChange={(v) => set({ withMedia: v === true })} aria-label="Chỉ có hình ảnh" />
+          Có hình ảnh
         </label>
         <Button variant="outline" size="sm" className="ml-auto" onClick={() => setAttempt((n) => n + 1)}>
-          <RefreshCw size={14} /> Refresh
+          <RefreshCw size={14} /> Làm mới
         </Button>
       </div>
       {error ? (
         <Alert variant="destructive">
           <AlertDescription>
-            <p>Could not load reviews: {error}</p>
+            <p>Không tải được đánh giá: {error}</p>
             <Button variant="outline" size="sm" className="mt-1" onClick={() => setAttempt((n) => n + 1)}>
-              Try again
+              Thử lại
             </Button>
           </AlertDescription>
         </Alert>
       ) : null}
-      {loading && !page ? <Skeleton className="h-40 rounded-card" role="status" aria-label="Loading reviews" /> : null}
+      {loading && !page ? <Skeleton className="h-40 rounded-card" role="status" aria-label="Đang tải đánh giá" /> : null}
       {page && !error && page.items.length === 0 && !loading ? (
         <p className="rounded-card border border-dashed border-line py-10 text-center text-sm text-muted-foreground">
-          {s?.total ? 'No reviews match these filters.' : 'No reviews for this shop yet.'}
+          {s?.total ? 'Không có đánh giá phù hợp với bộ lọc.' : 'Shop chưa có đánh giá.'}
         </p>
       ) : null}
       {page ? (
-        <ul className="flex flex-col divide-y divide-line-soft" aria-label="Reviews">
+        <ul className="flex flex-col divide-y divide-line-soft" aria-label="Đánh giá">
           {page.items.map((r) => (
             <ReviewRow
               key={r.id}
@@ -256,7 +256,7 @@ function Reviews({ seller }: { seller: DemoSession }) {
       ) : null}
       {page?.nextPageToken && !loading ? (
         <Button variant="outline" className="mt-3 self-center" onClick={() => void loadMore()}>
-          Load more reviews
+          Xem thêm đánh giá
         </Button>
       ) : null}
     </SellerCard>

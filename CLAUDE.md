@@ -59,7 +59,7 @@ Conventional Commits with scope (`fix(inventory): ...`). Branches `feature/*`/`f
 - Never push and never open a PR unless the user asks.
 
 ## Constraints
-- All UI text in English.
+- All UI text in Vietnamese (`frontend/src/lib/labels.ts` for API codes, `errorText.ts` for API errors). Keep technical codes as they are, never translate a value sent to the API, and keep the backend in English.
 - Data the backend does not provide yet comes from frontend/src/mocks/ (deletable as one folder).
 - Keep legacy routes (/buyer, /seller, /console, /seller/authorize) working until Step 13 so existing e2e tests still pass.
 - Reuse the existing helpers in frontend/src/lib/ (api(), ApiError, vnd, useAsync, sessionStorage key `sim.demo-session.{ROLE}`) rather than rewriting them.

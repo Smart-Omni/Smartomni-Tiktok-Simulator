@@ -21,8 +21,8 @@ test('chat is text only: the API states supported and not simulated types and th
   expect(list.unsupported).toContain('IMAGE');
 
   await signInAs(page, 'BUYER', BUYER_A, '/account/messages');
-  const thread = page.getByRole('region', { name: 'Chat thread' });
-  await expect(thread.getByRole('textbox', { name: 'Message' })).toBeVisible();
+  const thread = page.getByRole('region', { name: 'Nội dung trò chuyện' });
+  await expect(thread.getByRole('textbox', { name: 'Tin nhắn' })).toBeVisible();
   await expect(thread.locator('input[type="file"]')).toHaveCount(0);
   await shot(page, 'phase08-supported-types');
 });
@@ -34,23 +34,23 @@ test('buyer sends a message, seller sees it and replies, buyer sees the reply', 
   const seller = await sellerCtx.newPage();
   try {
     await signInAs(buyer, 'BUYER', BUYER_A, '/account/messages');
-    const thread = buyer.getByRole('region', { name: 'Chat thread' });
-    await thread.getByRole('textbox', { name: 'Message' }).fill(buyerText);
-    await thread.getByRole('button', { name: 'Send' }).click();
-    await expect(thread.getByRole('list', { name: 'Messages' }).getByText(buyerText)).toBeVisible();
+    const thread = buyer.getByRole('region', { name: 'Nội dung trò chuyện' });
+    await thread.getByRole('textbox', { name: 'Tin nhắn' }).fill(buyerText);
+    await thread.getByRole('button', { name: 'Gửi' }).click();
+    await expect(thread.getByRole('list', { name: 'Tin nhắn' }).getByText(buyerText)).toBeVisible();
 
     await signInAs(seller, 'SELLER', SELLER_A, '/seller-center/messages');
-    await seller.getByRole('list', { name: 'Conversations' }).getByRole('button', { name: new RegExp(BUYER_A) }).click();
-    const sthread = seller.getByRole('region', { name: 'Chat thread' });
+    await seller.getByRole('list', { name: 'Cuộc trò chuyện' }).getByRole('button', { name: new RegExp(BUYER_A) }).click();
+    const sthread = seller.getByRole('region', { name: 'Nội dung trò chuyện' });
     await expect(sthread.getByText(buyerText)).toBeVisible();
-    await sthread.getByRole('textbox', { name: 'Message' }).fill(sellerText);
-    await sthread.getByRole('button', { name: 'Send' }).click();
+    await sthread.getByRole('textbox', { name: 'Tin nhắn' }).fill(sellerText);
+    await sthread.getByRole('button', { name: 'Gửi' }).click();
     await expect(sthread.getByText(sellerText)).toBeVisible();
     await shot(seller, 'phase08-seller-thread');
 
     // the buyer view polls every 3 s
     await expect(thread.getByText(sellerText)).toBeVisible({ timeout: 15_000 });
-    const items = await thread.getByRole('list', { name: 'Messages' }).getByRole('listitem').allInnerTexts();
+    const items = await thread.getByRole('list', { name: 'Tin nhắn' }).getByRole('listitem').allInnerTexts();
     const iBuyer = items.findIndex((t) => t.includes(buyerText));
     const iSeller = items.findIndex((t) => t.includes(sellerText));
     expect(iBuyer).toBeGreaterThanOrEqual(0);
@@ -64,11 +64,11 @@ test('buyer sends a message, seller sees it and replies, buyer sees the reply', 
 
 test('an empty message cannot be sent and the seller sees only its own shop conversations', async ({ page }) => {
   await signInAs(page, 'SELLER', SELLER_A, '/seller-center/messages');
-  const list = page.getByRole('list', { name: 'Conversations' });
+  const list = page.getByRole('list', { name: 'Cuộc trò chuyện' });
   await expect(list.getByRole('button', { name: new RegExp(BUYER_A) })).toBeVisible();
   await expect(list.getByText('Hoàng Đức Long')).toHaveCount(0); // a buyer of the other shop
   await list.getByRole('button', { name: new RegExp(BUYER_A) }).click();
-  const thread = page.getByRole('region', { name: 'Chat thread' });
-  await thread.getByRole('textbox', { name: 'Message' }).fill('   ');
-  await expect(thread.getByRole('button', { name: 'Send' })).toBeDisabled();
+  const thread = page.getByRole('region', { name: 'Nội dung trò chuyện' });
+  await thread.getByRole('textbox', { name: 'Tin nhắn' }).fill('   ');
+  await expect(thread.getByRole('button', { name: 'Gửi' })).toBeDisabled();
 });

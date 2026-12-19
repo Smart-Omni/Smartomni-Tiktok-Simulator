@@ -17,6 +17,7 @@ import { useAuth } from '@/lib/auth';
 import type { CheckoutState } from '@/lib/checkout';
 import { checkout, getBuyerCoupons, getMarketplaceCart, getMe, inShop, listMarketplaceProducts, payOrder, setCartItem } from '@/lib/endpoints';
 import { shopPrice } from '@/lib/format';
+import { discountLabel, labelOf } from '@/lib/labels';
 import type { CartItem, DemoSession, Order, OrderAmounts, Recipient, ShopRef } from '@/lib/types';
 import { useAsync } from '@/lib/useAsync';
 import { cn } from '@/lib/utils';
@@ -33,20 +34,20 @@ export function newCheckoutKey(): string {
 
 /** Limits from the checkout `recipient` schema in docs/openapi.json. */
 const recipientFields: { key: keyof Recipient; label: string; min: number; max: number; autoComplete: string }[] = [
-  { key: 'name', label: 'Full name', min: 1, max: 200, autoComplete: 'name' },
-  { key: 'phone', label: 'Phone', min: 5, max: 30, autoComplete: 'tel' },
-  { key: 'addressLine', label: 'Address line', min: 1, max: 300, autoComplete: 'street-address' },
-  { key: 'district', label: 'District', min: 1, max: 100, autoComplete: 'address-level3' },
-  { key: 'city', label: 'City', min: 1, max: 100, autoComplete: 'address-level2' },
-  { key: 'postalCode', label: 'Postal code (optional)', min: 0, max: 20, autoComplete: 'postal-code' },
+  { key: 'name', label: 'Họ và tên', min: 1, max: 200, autoComplete: 'name' },
+  { key: 'phone', label: 'Số điện thoại', min: 5, max: 30, autoComplete: 'tel' },
+  { key: 'addressLine', label: 'Địa chỉ', min: 1, max: 300, autoComplete: 'street-address' },
+  { key: 'district', label: 'Quận/Huyện', min: 1, max: 100, autoComplete: 'address-level3' },
+  { key: 'city', label: 'Tỉnh/Thành phố', min: 1, max: 100, autoComplete: 'address-level2' },
+  { key: 'postalCode', label: 'Mã bưu chính (không bắt buộc)', min: 0, max: 20, autoComplete: 'postal-code' },
 ];
 
 export function validateRecipient(r: Partial<Record<keyof Recipient, string>>): Partial<Record<keyof Recipient, string>> {
   const errors: Partial<Record<keyof Recipient, string>> = {};
   for (const f of recipientFields) {
     const v = (r[f.key] ?? '').trim();
-    if (v.length < f.min) errors[f.key] = f.min === 1 ? 'Required.' : `At least ${f.min} characters.`;
-    else if (v.length > f.max) errors[f.key] = `At most ${f.max} characters.`;
+    if (v.length < f.min) errors[f.key] = f.min === 1 ? 'Bắt buộc.' : `Tối thiểu ${f.min} ký tự.`;
+    else if (v.length > f.max) errors[f.key] = `Tối đa ${f.max} ký tự.`;
   }
   return errors;
 }
@@ -66,8 +67,8 @@ function AddressDialog({ open, initial, onOpenChange, onSave }: { open: boolean;
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="font-sans sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Shipping address</DialogTitle>
-          <DialogDescription>Used for this order only.</DialogDescription>
+          <DialogTitle>Địa chỉ giao hàng</DialogTitle>
+          <DialogDescription>Chỉ dùng cho đơn hàng này.</DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} noValidate className="grid gap-3 sm:grid-cols-2">
           {recipientFields.map((f) => (
@@ -91,10 +92,10 @@ function AddressDialog({ open, initial, onOpenChange, onSave }: { open: boolean;
           ))}
           <DialogFooter className="mt-2 sm:col-span-2">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
+              Hủy
             </Button>
             <Button type="submit" className="bg-buyer text-white hover:bg-buyer/90">
-              Save address
+              Lưu địa chỉ
             </Button>
           </DialogFooter>
         </form>
@@ -125,13 +126,13 @@ function FieldError({ id, children }: { id: string; children: ReactNode }) {
 }
 
 function PaymentDetails({ productTotal, amounts }: { productTotal: number; amounts: OrderAmounts | null }) {
-  const later = <span className="text-muted-foreground">Calculated at order</span>;
+  const later = <span className="text-muted-foreground">Tính khi đặt hàng</span>;
   const rows: [string, ReactNode][] = [
-    ['Product total', shopPrice(amounts?.productTotalVnd ?? productTotal)],
-    ['Seller discount', amounts ? `-${shopPrice(amounts.sellerDiscountVnd)}` : later],
-    ['Platform discount', amounts ? `-${shopPrice(amounts.platformDiscountVnd)}` : later],
-    ['Shipping fee', amounts ? shopPrice(amounts.shippingFeeVnd) : later],
-    ['Tax', amounts ? shopPrice(amounts.taxVnd) : later],
+    ['Tổng tiền hàng', shopPrice(amounts?.productTotalVnd ?? productTotal)],
+    ['Giảm giá của người bán', amounts ? `-${shopPrice(amounts.sellerDiscountVnd)}` : later],
+    ['Giảm giá của sàn', amounts ? `-${shopPrice(amounts.platformDiscountVnd)}` : later],
+    ['Phí vận chuyển', amounts ? shopPrice(amounts.shippingFeeVnd) : later],
+    ['Thuế', amounts ? shopPrice(amounts.taxVnd) : later],
   ];
   return (
     <dl className="flex flex-col gap-2 text-sm">
@@ -142,7 +143,7 @@ function PaymentDetails({ productTotal, amounts }: { productTotal: number; amoun
         </div>
       ))}
       <div className="mt-1 flex items-baseline justify-between border-t border-line-soft pt-3">
-        <dt className="font-semibold">{amounts ? 'Total' : 'Estimated total'}</dt>
+        <dt className="font-semibold">{amounts ? 'Tổng cộng' : 'Tổng tạm tính'}</dt>
         <dd className="text-xl font-semibold text-ink" data-testid="total">
           {shopPrice(amounts?.totalVnd ?? productTotal)}
         </dd>
@@ -192,14 +193,14 @@ function VoucherPicker({ buyer, shopId, value, disabled, error, onChange }: { bu
         <Ticket className="size-4 text-buyer" aria-hidden /> Voucher
       </span>
       <Label htmlFor={inputId} className="sr-only">
-        Voucher code
+        Mã voucher
       </Label>
       <Input
         id={inputId}
         value={value}
         maxLength={20}
         disabled={disabled}
-        placeholder="Enter a voucher code"
+        placeholder="Nhập mã voucher"
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${inputId}-error` : undefined}
         onChange={(e) => onChange(e.target.value.toUpperCase())}
@@ -208,19 +209,19 @@ function VoucherPicker({ buyer, shopId, value, disabled, error, onChange }: { bu
       {error ? <FieldError id={`${inputId}-error`}>{error}</FieldError> : null}
       {!disabled && usable.length ? (
         <div className="mt-1 flex flex-col gap-2">
-          <span className="text-xs font-semibold text-muted-foreground">Available vouchers</span>
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Available vouchers">
+          <span className="text-xs font-semibold text-muted-foreground">Voucher có thể dùng</span>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Voucher có thể dùng">
             {usable.map((v) => (
               <button
                 key={v.id}
                 type="button"
                 aria-pressed={value === v.promoCode}
-                title={v.minSpendVnd != null ? `Min spend ${shopPrice(v.minSpendVnd)}` : undefined}
+                title={v.minSpendVnd != null ? `Đơn tối thiểu ${shopPrice(v.minSpendVnd)}` : undefined}
                 onClick={() => onChange(value === v.promoCode ? '' : (v.promoCode ?? ''))}
                 className={cn('flex cursor-pointer flex-col items-start rounded-lg border border-dashed px-3 py-1.5 text-left', value === v.promoCode ? 'border-buyer bg-buyer-soft' : 'border-line hover:bg-surface-2')}
               >
                 <span className="font-mono text-xs font-bold">{v.promoCode}</span>
-                <span className="text-[11px] text-muted-foreground">{v.discountText}</span>
+                <span className="text-[11px] text-muted-foreground">{discountLabel(v.discountText)}</span>
               </button>
             ))}
           </div>
@@ -252,7 +253,7 @@ function ShopCard({
   const messageId = `buyer-message-${group.shop.id}`;
   return (
     <Card title={group.shop.name} icon={<Store className="size-5" aria-hidden />}>
-      <ul className="divide-y divide-line-soft" aria-label={`Items from ${group.shop.name}`}>
+      <ul className="divide-y divide-line-soft" aria-label={`Sản phẩm từ ${group.shop.name}`}>
         {group.lines.map((l) => (
           <li key={l.skuId} className="flex items-center gap-3 py-3">
             <ProductImage product={l.product ?? ({ imageUrl: '', imageBg: imageBackgrounds[0] } as EnrichedProduct)} className="w-16 shrink-0" />
@@ -271,18 +272,18 @@ function ShopCard({
       {errors.general ? <FieldError id={`general-error-${group.shop.id}`}>{errors.general}</FieldError> : null}
       {placed ? (
         <p className="mt-3 flex items-center gap-2 text-sm text-free-ship" role="status">
-          <CheckCircle2 className="size-4" aria-hidden /> Placed as <span className="font-mono">{placed.id}</span> · {placed.status}
+          <CheckCircle2 className="size-4" aria-hidden /> Đã đặt thành đơn <span className="font-mono">{placed.id}</span> · {labelOf(placed.status)}
         </p>
       ) : null}
 
       <div className="mt-4 flex flex-col gap-1.5">
-        <Label htmlFor={messageId}>Message to seller</Label>
+        <Label htmlFor={messageId}>Lời nhắn cho người bán</Label>
         <Textarea
           id={messageId}
           value={message}
           maxLength={MESSAGE_MAX}
           disabled={placed !== undefined}
-          placeholder="Optional"
+          placeholder="Không bắt buộc"
           onChange={(e) => onMessage(e.target.value.slice(0, MESSAGE_MAX))}
           className="min-h-16"
         />
@@ -296,8 +297,8 @@ function ShopCard({
       <div className="mt-4 flex items-center gap-3 rounded-lg bg-surface-2 px-4 py-3 text-sm">
         <Truck className="size-5 text-free-ship" aria-hidden />
         <div className="flex flex-col">
-          <span className="font-semibold">Shipping · Simulator Express</span>
-          <span className="text-xs text-muted-foreground">Fake carrier. The fee is calculated when the order is placed.</span>
+          <span className="font-semibold">Vận chuyển · Simulator Express</span>
+          <span className="text-xs text-muted-foreground">Đơn vị vận chuyển giả lập. Phí được tính khi đặt hàng.</span>
         </div>
       </div>
     </Card>
@@ -333,7 +334,7 @@ function Checkout({ buyer }: { buyer: DemoSession }) {
 
   if (data.loading && !data.data) {
     return (
-      <div className="transaction-grid" role="status" aria-label="Loading checkout">
+      <div className="transaction-grid" role="status" aria-label="Đang tải trang thanh toán">
         <div className="flex flex-col gap-4">
           {[0, 1, 2].map((i) => <Skeleton key={i} className="h-32 rounded-card" />)}
         </div>
@@ -345,9 +346,9 @@ function Checkout({ buyer }: { buyer: DemoSession }) {
     return (
       <Alert variant="destructive">
         <AlertDescription>
-          <p>Could not load checkout: {data.error.message}</p>
+          <p>Không tải được trang thanh toán: {data.error.message}</p>
           <Button variant="outline" size="sm" className="mt-1" onClick={data.reload}>
-            Try again
+            Thử lại
           </Button>
         </AlertDescription>
       </Alert>
@@ -380,9 +381,9 @@ function Checkout({ buyer }: { buyer: DemoSession }) {
   if (!shops.length && !anyPlaced) {
     return (
       <div className="mx-auto mt-10 flex max-w-md flex-col items-center gap-4 rounded-card border border-dashed border-line p-12 text-center">
-        <p className="text-lg font-semibold">Nothing to check out</p>
+        <p className="text-lg font-semibold">Không có sản phẩm để thanh toán</p>
         <Button asChild variant="outline">
-          <Link to="/cart">Back to cart</Link>
+          <Link to="/cart">Về giỏ hàng</Link>
         </Button>
       </div>
     );
@@ -430,7 +431,7 @@ function Checkout({ buyer }: { buyer: DemoSession }) {
     setPaying(true);
     try {
       for (const o of placedOrders) await payOrder(inShop(buyer, o.shopId ?? o.shop?.id ?? buyer.shopId), o.id);
-      toast.success(placedOrders.length > 1 ? 'Payments successful (simulated)' : 'Payment successful (simulated)');
+      toast.success('Thanh toán thành công (giả lập)');
       navigate('/account/orders');
     } catch (e) {
       setErrors({ general: (e as Error).message, shops: {} });
@@ -441,26 +442,26 @@ function Checkout({ buyer }: { buyer: DemoSession }) {
   const recipient = placedOrders[0]?.recipient ?? address;
   return (
     <div>
-      <h1 className="mb-5 text-2xl font-bold">Checkout</h1>
+      <h1 className="mb-5 text-2xl font-bold">Thanh toán</h1>
       {anyPlaced ? (
         <div className="mb-5 flex flex-wrap items-center gap-3 rounded-card bg-teal-soft px-5 py-4 text-ink" role="status">
           <CheckCircle2 className="size-6 text-free-ship" aria-hidden />
           <div className="flex flex-col">
             <span className="font-bold">
-              {placedOrders.length > 1 ? `${placedOrders.length} orders placed` : `Order placed · ${placedOrders[0].status}`}
-              {placedAll ? '' : ` (${shops.length - placedOrders.length} still to place)`}
+              {placedOrders.length > 1 ? `Đã đặt ${placedOrders.length} đơn hàng` : `Đã đặt hàng · ${labelOf(placedOrders[0].status)}`}
+              {placedAll ? '' : ` (còn ${shops.length - placedOrders.length} đơn chưa đặt)`}
             </span>
             <span className="text-sm text-muted-foreground">
               {placedOrders.length > 1 ? (
                 <>
-                  Orders <span className="font-mono">{placedOrders.map((o) => o.id).join(', ')}</span>.
+                  Đơn hàng <span className="font-mono">{placedOrders.map((o) => o.id).join(', ')}</span>.
                 </>
               ) : (
                 <>
-                  Order <span className="font-mono">{placedOrders[0].id}</span>.
+                  Đơn hàng <span className="font-mono">{placedOrders[0].id}</span>.
                 </>
               )}{' '}
-              {placedAll ? 'Pay now to send them to the sellers.' : 'Place the rest to continue.'}
+              {placedAll ? 'Thanh toán ngay để gửi đơn tới người bán.' : 'Đặt các đơn còn lại để tiếp tục.'}
             </span>
           </div>
         </div>
@@ -469,12 +470,12 @@ function Checkout({ buyer }: { buyer: DemoSession }) {
       <div className="transaction-grid">
         <div className="flex min-w-0 flex-col gap-4">
           <Card
-            title="Shipping address"
+            title="Địa chỉ giao hàng"
             icon={<MapPin className="size-5 text-buyer" aria-hidden />}
             action={
               anyPlaced ? null : (
                 <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
-                  Change
+                  Thay đổi
                 </Button>
               )
             }
@@ -488,9 +489,9 @@ function Checkout({ buyer }: { buyer: DemoSession }) {
               </div>
             ) : (
               <div className="text-sm" data-testid="address">
-                <p className="font-semibold">{me?.buyer?.name ?? 'Your account'}</p>
+                <p className="font-semibold">{me?.buyer?.name ?? 'Tài khoản của bạn'}</p>
                 <p className="text-muted-foreground">
-                  {me?.buyer?.city ? `${me.buyer.city} · ` : ''}Saved address of your account
+                  {me?.buyer?.city ? `${me.buyer.city} · ` : ''}Địa chỉ đã lưu của tài khoản
                 </p>
               </div>
             )}
@@ -515,13 +516,13 @@ function Checkout({ buyer }: { buyer: DemoSession }) {
           <section aria-labelledby="payment-details" className="flex flex-col gap-3 rounded-card bg-white p-5 shadow-xs ring-1 ring-line-soft">
             <div className="flex items-center gap-2">
               <h2 id="payment-details" className="text-lg font-bold">
-                Payment details
+                Chi tiết thanh toán
               </h2>
               <Badge variant="outline" className="ml-auto gap-1 rounded-full border-free-ship/40 text-free-ship">
-                <ShieldCheck /> Simulated payment
+                <ShieldCheck /> Thanh toán giả lập
               </Badge>
             </div>
-            {shops.length > 1 ? <p className="text-xs text-muted-foreground">{shops.length} shops: each one gets its own order.</p> : null}
+            {shops.length > 1 ? <p className="text-xs text-muted-foreground">{shops.length} shop: mỗi shop một đơn riêng.</p> : null}
             <PaymentDetails productTotal={productTotal} amounts={placedAll ? sumAmounts(placedOrders.map((o) => o.amounts)) : null} />
             {errors.general ? (
               <Alert variant="destructive">
@@ -531,18 +532,18 @@ function Checkout({ buyer }: { buyer: DemoSession }) {
             {placedAll ? (
               <>
                 <Button size="lg" className="h-12 !bg-[#171717] text-sm text-white hover:!bg-[#333333] !rounded-lg" disabled={paying} onClick={pay}>
-                  {paying ? 'Paying...' : 'Pay now (simulated)'}
+                  {paying ? 'Đang thanh toán...' : 'Thanh toán ngay (giả lập)'}
                 </Button>
                 <Button asChild variant="ghost" className="text-muted-foreground">
-                  <Link to="/account/orders">Pay later</Link>
+                  <Link to="/account/orders">Thanh toán sau</Link>
                 </Button>
               </>
             ) : (
               <Button size="lg" className="h-12 !bg-[#171717] text-sm text-white hover:!bg-[#333333] !rounded-lg" disabled={placing} onClick={place}>
-                {placing ? 'Placing order...' : anyPlaced ? 'Place remaining orders' : 'Place order'}
+                {placing ? 'Đang đặt hàng...' : anyPlaced ? 'Đặt các đơn còn lại' : 'Đặt hàng'}
               </Button>
             )}
-            <p className="text-xs text-muted-2">No real money is charged. Payment is simulated.</p>
+            <p className="text-xs text-muted-2">Không trừ tiền thật. Thanh toán chỉ là giả lập.</p>
           </section>
         </aside>
       </div>
@@ -565,5 +566,5 @@ function Checkout({ buyer }: { buyer: DemoSession }) {
 export function CheckoutPage() {
   const { buyer } = useAuth();
   // the route is guarded by RequireRole BUYER
-  return buyer ? <div className="buyer-transaction-page"><nav className="transaction-breadcrumb" aria-label="Breadcrumb"><Link to="/">Home</Link><span>/</span><Link to="/cart">Cart</Link><span>/</span><span aria-current="page">Checkout</span></nav><div className="transaction-content"><Checkout key={buyer.sessionToken} buyer={buyer} /></div><ShopFooter /></div> : null;
+  return buyer ? <div className="buyer-transaction-page"><nav className="transaction-breadcrumb" aria-label="Đường dẫn trang"><Link to="/">Trang chủ</Link><span>/</span><Link to="/cart">Giỏ hàng</Link><span>/</span><span aria-current="page">Thanh toán</span></nav><div className="transaction-content"><Checkout key={buyer.sessionToken} buyer={buyer} /></div><ShopFooter /></div> : null;
 }

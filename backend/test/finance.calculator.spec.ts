@@ -248,6 +248,22 @@ describe('finance.calculator (official TikTok Shop VN policy)', () => {
     expect(unsettled.est_fee_tax_amount).toBe(txn.fee_and_tax_amount);
   });
 
+  it.each([
+    ['NO_ARBITRATION', true],
+    ['IN_ARBITRATION', false],
+    ['ARBITRATION_WIN', true],
+    ['ARBITRATION_LOSS', true],
+  ])('a rejected return parcel with %s: settled = %s, without a refund', (arbitrationStatus, settled) => {
+    const order = makeOrder({
+      aftersaleRequests: [
+        { externalId: 'RET-REJ', kind: 'RETURN', type: 'RETURN_AND_REFUND', status: 'REJECT_RECEIVE_PACKAGE', reason: 'WRONG_ITEM', arbitrationStatus, refundSubtotal: 95000, refundShipping: 0, refundTotal: 95000 },
+      ],
+    });
+    expect(isOrderSettled(order)).toBe(settled);
+    expect(isOrderUnsettled(order)).toBe(!settled);
+    expect(buildOrderFinanceTransaction(order).revenue_breakdown.customer_refund_amount).toBe(buildOrderFinanceTransaction(makeOrder()).revenue_breakdown.customer_refund_amount);
+  });
+
   it('returns zeroed transaction for UNPAID and CANCELLED orders', () => {
     for (const status of ['UNPAID', 'CANCELLED']) {
       const txn = buildOrderFinanceTransaction(makeOrder({ status }));

@@ -55,7 +55,7 @@ function CartLine({
   return (
     <li className="flex gap-3 py-4" aria-label={name}>
       <div className="flex w-5 shrink-0 items-center">
-        {line.available ? <Checkbox checked={selected} onCheckedChange={(v) => onSelect(v === true)} aria-label={`Select ${name}`} /> : null}
+        {line.available ? <Checkbox checked={selected} onCheckedChange={(v) => onSelect(v === true)} aria-label={`Chọn ${name}`} /> : null}
       </div>
       <Link to={productPath({ id: line.productId, shop: { id: shopId } })} className={cn('w-20 shrink-0', !line.available && 'opacity-50')}>
         <ProductImage product={image} />
@@ -74,17 +74,17 @@ function CartLine({
               {was ? <span className="text-xs text-muted-2 line-through">{shopPrice(was)}</span> : null}
             </div>
             <div className="ml-auto flex items-center gap-2">
-              <QuantityStepper size="sm" className="transaction-quantity !rounded-md" value={line.quantity} max={Math.min(MAX_PER_LINE, stock ?? MAX_PER_LINE)} onChange={onQuantity} disabled={pending} label={`Quantity of ${name}`} />
-              <Button variant="ghost" size="icon" aria-label={`Remove ${name}`} disabled={pending} onClick={() => onQuantity(0)} className="text-muted-foreground hover:text-buyer">
+              <QuantityStepper size="sm" className="transaction-quantity !rounded-md" value={line.quantity} max={Math.min(MAX_PER_LINE, stock ?? MAX_PER_LINE)} onChange={onQuantity} disabled={pending} label={`Số lượng ${name}`} />
+              <Button variant="ghost" size="icon" aria-label={`Xóa ${name}`} disabled={pending} onClick={() => onQuantity(0)} className="text-muted-foreground hover:text-buyer">
                 <Trash2 />
               </Button>
             </div>
           </div>
         ) : (
           <div className="mt-auto flex items-center gap-3">
-            <span className="rounded bg-surface px-2 py-0.5 text-xs font-semibold text-muted-foreground">No longer available</span>
+            <span className="rounded bg-surface px-2 py-0.5 text-xs font-semibold text-muted-foreground">Không còn bán</span>
             <Button variant="outline" size="sm" className="ml-auto" disabled={pending} onClick={() => onQuantity(0)}>
-              Remove
+              Xóa
             </Button>
           </div>
         )}
@@ -99,10 +99,10 @@ function EmptyCart() {
       <span className="flex size-16 items-center justify-center rounded-full bg-buyer-soft">
         <ShoppingCart className="size-7 text-buyer" />
       </span>
-      <p className="text-lg font-semibold">Your cart is empty</p>
-      <p className="text-sm text-muted-foreground">Find something you like and add it here.</p>
+      <p className="text-lg font-semibold">Giỏ hàng trống</p>
+      <p className="text-sm text-muted-foreground">Tìm món bạn thích và thêm vào đây.</p>
       <Button asChild className="h-10 bg-buyer px-6 text-white hover:bg-buyer/90">
-        <Link to="/">Continue shopping</Link>
+        <Link to="/">Tiếp tục mua sắm</Link>
       </Button>
     </div>
   );
@@ -125,7 +125,7 @@ function Cart({ buyer }: { buyer: DemoSession }) {
 
   if (data.loading && !data.data) {
     return (
-      <div className="flex flex-col gap-3" role="status" aria-label="Loading cart">
+      <div className="flex flex-col gap-3" role="status" aria-label="Đang tải giỏ hàng">
         <Skeleton className="h-8 w-40" />
         {[0, 1, 2].map((i) => <Skeleton key={i} className="h-28 rounded-card" />)}
       </div>
@@ -135,9 +135,9 @@ function Cart({ buyer }: { buyer: DemoSession }) {
     return (
       <Alert variant="destructive">
         <AlertDescription>
-          <p>Could not load your cart: {data.error.message}</p>
+          <p>Không tải được giỏ hàng: {data.error.message}</p>
           <Button variant="outline" size="sm" className="mt-1" onClick={data.reload}>
-            Try again
+            Thử lại
           </Button>
         </AlertDescription>
       </Alert>
@@ -222,7 +222,7 @@ function Cart({ buyer }: { buyer: DemoSession }) {
   if (all.length === 0) {
     return (
       <>
-        <h1 className="text-2xl font-bold">Cart (0)</h1>
+        <h1 className="text-2xl font-bold">Giỏ hàng (0)</h1>
         <EmptyCart />
       </>
     );
@@ -230,12 +230,12 @@ function Cart({ buyer }: { buyer: DemoSession }) {
 
   return (
     <div>
-      <h1 className="mb-5 text-2xl font-bold">Cart ({all.length})</h1>
+      <h1 className="mb-5 text-2xl font-bold">Giỏ hàng ({all.length})</h1>
       <div className="transaction-grid">
         <div className="flex min-w-0 flex-col gap-4">
           <label className="flex items-center gap-3 rounded-card bg-white px-4 py-3 text-sm font-semibold shadow-xs ring-1 ring-line-soft">
             <Checkbox checked={allChecked} onCheckedChange={(v) => tickMany(selectable.map((x) => x.key), v === true)} disabled={!selectable.length} />
-            Select all ({selectable.length})
+            Chọn tất cả ({selectable.length})
           </label>
           {groups.map((g) => {
             const own = g.items.filter((l) => l.available).map((l) => ({ key: lineKey(g.shop.id, l.skuId) }));
@@ -247,7 +247,7 @@ function Cart({ buyer }: { buyer: DemoSession }) {
                     checked={stateOf(own, ownSelected)}
                     onCheckedChange={(v) => tickMany(own.map((x) => x.key), v === true)}
                     disabled={!own.length}
-                    aria-label={`Select all from ${g.shop.name}`}
+                    aria-label={`Chọn tất cả từ ${g.shop.name}`}
                   />
                   <Store className="size-4" aria-hidden />
                   <span className="text-sm font-semibold">{g.shop.name}</span>
@@ -278,32 +278,32 @@ function Cart({ buyer }: { buyer: DemoSession }) {
         <aside className="self-start lg:sticky lg:top-20">
           <section aria-labelledby="summary" className="flex flex-col gap-3 rounded-card bg-white p-5 shadow-xs ring-1 ring-line-soft">
             <h2 id="summary" className="text-lg font-bold">
-              Order summary
+              Tóm tắt đơn hàng
             </h2>
             <dl className="flex flex-col gap-2 text-sm">
               <div className="flex justify-between">
-                <dt className="text-muted-foreground">Items ({itemCount})</dt>
+                <dt className="text-muted-foreground">Sản phẩm ({itemCount})</dt>
                 <dd>{shopPrice(total)}</dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-muted-foreground">Shipping · vouchers · tax</dt>
-                <dd className="text-muted-foreground">At checkout</dd>
+                <dt className="text-muted-foreground">Phí ship · voucher · thuế</dt>
+                <dd className="text-muted-foreground">Tính khi thanh toán</dd>
               </div>
               <div className="mt-1 flex items-baseline justify-between border-t border-line-soft pt-3">
-                <dt className="font-semibold">Total</dt>
+                <dt className="font-semibold">Tổng cộng</dt>
                 <dd className="text-xl font-semibold text-ink" data-testid="total">
                   {shopPrice(total)}
                 </dd>
               </div>
             </dl>
-            {new Set(selected.map((x) => x.shopId)).size > 1 ? <p className="text-xs text-muted-foreground">Items from different shops are placed as separate orders.</p> : null}
+            {new Set(selected.map((x) => x.shopId)).size > 1 ? <p className="text-xs text-muted-foreground">Sản phẩm của mỗi shop được đặt thành một đơn riêng.</p> : null}
             <Button
               size="lg"
               className="mt-1 h-12 !bg-[#171717] text-sm text-white hover:!bg-[#333333] !rounded-lg"
               disabled={!selected.length || pending.size > 0}
               onClick={() => navigate('/checkout', { state: { items: selected.map((x) => ({ shopId: x.shopId, skuId: x.line.skuId, quantity: x.line.quantity })) } satisfies CheckoutState })}
             >
-              Check out ({selected.length})
+              Thanh toán ({selected.length})
             </Button>
           </section>
         </aside>
@@ -315,5 +315,5 @@ function Cart({ buyer }: { buyer: DemoSession }) {
 export function CartPage() {
   const { buyer } = useAuth();
   // the route is guarded by RequireRole BUYER
-  return buyer ? <div className="buyer-transaction-page"><nav className="transaction-breadcrumb" aria-label="Breadcrumb"><Link to="/">Home</Link><span>/</span><span aria-current="page">Cart</span></nav><div className="transaction-content"><Cart key={buyer.sessionToken} buyer={buyer} /></div><ShopFooter /></div> : null;
+  return buyer ? <div className="buyer-transaction-page"><nav className="transaction-breadcrumb" aria-label="Đường dẫn trang"><Link to="/">Trang chủ</Link><span>/</span><span aria-current="page">Giỏ hàng</span></nav><div className="transaction-content"><Cart key={buyer.sessionToken} buyer={buyer} /></div><ShopFooter /></div> : null;
 }

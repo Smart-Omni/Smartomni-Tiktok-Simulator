@@ -131,37 +131,37 @@ describe('Seller Center orders', () => {
         </AuthProvider>
       </MemoryRouter>,
     );
-  const row = (id: string) => screen.getByRole('row', { name: `Order ${id}` });
+  const row = (id: string) => screen.getByRole('row', { name: `Đơn hàng ${id}` });
   /** Seller actions only: the TEST Force status menu is checked on its own. */
-  const buttons = (el: HTMLElement) => within(el).queryAllByRole('button').map((b) => b.textContent).filter((t) => t !== 'Force status');
-  const forced = (el: HTMLElement) => within(el).queryAllByRole('button', { name: /^Force status of / }).length === 1;
+  const buttons = (el: HTMLElement) => within(el).queryAllByRole('button').map((b) => b.textContent).filter((t) => t !== 'Ép trạng thái');
+  const forced = (el: HTMLElement) => within(el).queryAllByRole('button', { name: /^Ép trạng thái của / }).length === 1;
 
   it('counts per tab, opens the tab from ?tab= and filters by order ID or buyer name', async () => {
     renderAt('/seller-center/orders?tab=to-ship');
-    expect(await screen.findByRole('tab', { name: 'All (7)' })).toBeTruthy();
-    for (const name of ['Unpaid (1)', 'Shipped (1)', 'Completed (1)', 'Cancelled (1)']) expect(screen.getByRole('tab', { name })).toBeTruthy();
-    expect(screen.getByRole('tab', { name: 'To ship (3)' }).getAttribute('aria-selected')).toBe('true');
-    expect(screen.getAllByRole('row', { name: /^Order / }).map((r) => r.getAttribute('aria-label'))).toEqual(['Order o4', 'Order o3', 'Order o2']);
+    expect(await screen.findByRole('tab', { name: 'Tất cả (7)' })).toBeTruthy();
+    for (const name of ['Chờ thanh toán (1)', 'Đang giao (1)', 'Hoàn thành (1)', 'Đã hủy (1)']) expect(screen.getByRole('tab', { name })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Chờ giao hàng (3)' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getAllByRole('row', { name: /^Đơn hàng / }).map((r) => r.getAttribute('aria-label'))).toEqual(['Đơn hàng o4', 'Đơn hàng o3', 'Đơn hàng o2']);
 
-    const filter = screen.getByRole('textbox', { name: 'Filter by order ID or buyer name' });
+    const filter = screen.getByRole('textbox', { name: 'Lọc theo mã đơn hoặc tên người mua' });
     fireEvent.change(filter, { target: { value: 'tran van' } });
-    expect(screen.getAllByRole('row', { name: /^Order / }).map((r) => r.getAttribute('aria-label'))).toEqual(['Order o3']);
-    fireEvent.mouseDown(screen.getByRole('tab', { name: 'All (7)' }));
+    expect(screen.getAllByRole('row', { name: /^Đơn hàng / }).map((r) => r.getAttribute('aria-label'))).toEqual(['Đơn hàng o3']);
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Tất cả (7)' }));
     fireEvent.change(filter, { target: { value: 'O6' } });
-    expect(screen.getAllByRole('row', { name: /^Order / }).map((r) => r.getAttribute('aria-label'))).toEqual(['Order o6']);
+    expect(screen.getAllByRole('row', { name: /^Đơn hàng / }).map((r) => r.getAttribute('aria-label'))).toEqual(['Đơn hàng o6']);
   });
 
   it('shows the actions of each status in the table', async () => {
     renderAt('/seller-center/orders');
-    await screen.findByRole('row', { name: 'Order o1' });
+    await screen.findByRole('row', { name: 'Đơn hàng o1' });
     await waitFor(() => expect(within(row('o4')).getByText('SIM-o4')).toBeTruthy());
     await waitFor(() => expect(within(row('o6')).getByText('SIM-o6')).toBeTruthy());
-    expect(buttons(row('o1'))).toEqual(['Cancel order']);
-    expect(buttons(row('o2'))).toEqual(['Arrange shipment', 'Cancel order']);
-    expect(buttons(row('o3'))).toEqual(['Arrange shipment', 'Cancel order']);
-    expect(buttons(row('o4'))).toEqual(['Print label', 'Simulate carrier']);
-    expect(buttons(row('o5'))).toEqual(['Print label', 'Simulate carrier']);
-    expect(buttons(row('o6'))).toEqual(['Print label']);
+    expect(buttons(row('o1'))).toEqual(['Hủy đơn hàng']);
+    expect(buttons(row('o2'))).toEqual(['Sắp xếp vận chuyển', 'Hủy đơn hàng']);
+    expect(buttons(row('o3'))).toEqual(['Sắp xếp vận chuyển', 'Hủy đơn hàng']);
+    expect(buttons(row('o4'))).toEqual(['In nhãn', 'Giả lập vận chuyển']);
+    expect(buttons(row('o5'))).toEqual(['In nhãn', 'Giả lập vận chuyển']);
+    expect(buttons(row('o6'))).toEqual(['In nhãn']);
     expect(buttons(row('o7'))).toEqual([]);
     // TEST Force status on every order that can still move; none on the cancelled one
     expect(['o1', 'o2', 'o3', 'o4', 'o5', 'o6'].every((id) => forced(row(id)))).toBe(true);
@@ -172,24 +172,24 @@ describe('Seller Center orders', () => {
     const tab = { opener: {} as unknown, location: { href: '' }, close: vi.fn() };
     vi.stubGlobal('open', vi.fn(() => tab));
     renderAt('/seller-center/orders');
-    await screen.findByRole('row', { name: 'Order o3' });
+    await screen.findByRole('row', { name: 'Đơn hàng o3' });
     const posted = (path: string) => calls.filter((c) => c.method === 'POST' && c.url === `/demo/shops/shop-1/orders/${path}`);
 
-    fireEvent.click(within(row('o3')).getByRole('button', { name: 'Arrange shipment' }));
+    fireEvent.click(within(row('o3')).getByRole('button', { name: 'Sắp xếp vận chuyển' }));
     await waitFor(() => expect(posted('o3/arrange-shipment')).toHaveLength(1));
 
-    await waitFor(() => expect(within(row('o4')).getByRole('button', { name: 'Simulate carrier' }).hasAttribute('disabled')).toBe(false));
-    fireEvent.click(within(row('o4')).getByRole('button', { name: 'Simulate carrier' }));
+    await waitFor(() => expect(within(row('o4')).getByRole('button', { name: 'Giả lập vận chuyển' }).hasAttribute('disabled')).toBe(false));
+    fireEvent.click(within(row('o4')).getByRole('button', { name: 'Giả lập vận chuyển' }));
     await waitFor(() => expect(posted('o4/advance-shipment')).toHaveLength(1));
 
-    fireEvent.click(within(row('o1')).getByRole('button', { name: 'Cancel order' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Cancel order' });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel order' }));
+    fireEvent.click(within(row('o1')).getByRole('button', { name: 'Hủy đơn hàng' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Hủy đơn hàng' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Hủy đơn hàng' }));
     await waitFor(() => expect(posted('o1/cancel')).toEqual([{ url: '/demo/shops/shop-1/orders/o1/cancel', method: 'POST', body: { reason: 'Out of stock' } }]));
 
-    await waitFor(() => expect(within(row('o4')).getByRole('button', { name: 'Print label' }).hasAttribute('disabled')).toBe(false));
-    fireEvent.change(within(row('o4')).getByRole('combobox', { name: 'Document type for o4' }), { target: { value: 'PACKING_SLIP' } });
-    fireEvent.click(within(row('o4')).getByRole('button', { name: 'Print packing slip' }));
+    await waitFor(() => expect(within(row('o4')).getByRole('button', { name: 'In nhãn' }).hasAttribute('disabled')).toBe(false));
+    fireEvent.change(within(row('o4')).getByRole('combobox', { name: 'Loại chứng từ của o4' }), { target: { value: 'PACKING_SLIP' } });
+    fireEvent.click(within(row('o4')).getByRole('button', { name: 'In phiếu đóng gói' }));
     expect(window.open).toHaveBeenCalledWith('', '_blank');
     await waitFor(() => expect(tab.location.href).toBe('http://localhost:8090/demo/files/shipping-documents/abc.pdf'));
     expect(tab.opener).toBeNull();
@@ -199,30 +199,30 @@ describe('Seller Center orders', () => {
 
   it('shows the order detail: progress, history, package, amounts and actions', async () => {
     renderAt('/seller-center/orders/o5');
-    expect(await screen.findByRole('heading', { name: 'Order o5' })).toBeTruthy();
-    const progress = screen.getByRole('region', { name: 'Order progress' });
-    expect(within(progress).getByText('In transit').closest('li')?.getAttribute('aria-current')).toBe('step');
+    expect(await screen.findByRole('heading', { name: 'Đơn hàng o5' })).toBeTruthy();
+    const progress = screen.getByRole('region', { name: 'Tiến trình đơn hàng' });
+    expect(within(progress).getByText('Đang giao').closest('li')?.getAttribute('aria-current')).toBe('step');
 
-    const historyRows = within(screen.getByRole('region', { name: 'Status history' })).getAllByRole('row').slice(1);
+    const historyRows = within(screen.getByRole('region', { name: 'Lịch sử trạng thái' })).getAllByRole('row').slice(1);
     expect(historyRows).toHaveLength(4);
-    expect(historyRows[1].textContent).toContain('Unpaid → Awaiting shipment');
-    expect(historyRows[1].textContent).toContain('Buyer');
+    expect(historyRows[1].textContent).toContain('Chờ thanh toán → Chờ giao hàng');
+    expect(historyRows[1].textContent).toContain('Người mua');
     expect(historyRows[1].textContent).toContain('fake payment');
 
-    const pkg = screen.getByRole('region', { name: 'Package' });
+    const pkg = screen.getByRole('region', { name: 'Kiện hàng' });
     expect(await within(pkg).findByText('SIM-o5')).toBeTruthy();
     expect(within(pkg).getByText('pkg-o5')).toBeTruthy();
     expect(within(pkg).getByText('Simulator Express (fake carrier)')).toBeTruthy();
 
-    expect(within(screen.getByRole('region', { name: 'Items' })).getByText('-₫25.800')).toBeTruthy();
-    expect(within(screen.getByRole('region', { name: 'Recipient' })).getByText('45 Trần Phú, Hà Đông, Hà Nội')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Print label' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Simulate carrier' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Arrange shipment' })).toBeNull();
+    expect(within(screen.getByRole('region', { name: 'Sản phẩm' })).getByText('-₫25.800')).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: 'Người nhận' })).getByText('45 Trần Phú, Hà Đông, Hà Nội')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'In nhãn' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Giả lập vận chuyển' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Sắp xếp vận chuyển' })).toBeNull();
   });
 
   it('says when an order does not exist', async () => {
     renderAt('/seller-center/orders/nope');
-    expect(await screen.findByText('Order not found.')).toBeTruthy();
+    expect(await screen.findByText('Không tìm thấy đơn hàng.')).toBeTruthy();
   });
 });

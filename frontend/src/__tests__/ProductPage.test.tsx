@@ -83,14 +83,14 @@ describe('ProductPage', () => {
 
   it('switches information tabs with keyboard and retains review filters', async () => {
     renderProduct('7500T', 'shop-2');
-    const info = await screen.findByRole('tab', { name: 'Product information' });
-    expect(document.querySelector('.detail-rating')?.textContent).toContain('4.5 / 5 (2 ratings)');
+    const info = await screen.findByRole('tab', { name: 'Thông tin sản phẩm' });
+    expect(document.querySelector('.detail-rating')?.textContent).toContain('4.5 / 5 (2 đánh giá)');
     fireEvent.keyDown(info, { key: 'ArrowRight' });
-    expect(screen.getByRole('tab', { name: 'Ratings & reviews' }).getAttribute('aria-selected')).toBe('true');
-    expect(await screen.findByRole('group', { name: 'Filter reviews' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Đánh giá & nhận xét' }).getAttribute('aria-selected')).toBe('true');
+    expect(await screen.findByRole('group', { name: 'Lọc đánh giá' })).toBeTruthy();
     expect(calls.some((c) => c.url === '/demo/catalog/shop-2/7500T/reviews?pageSize=10')).toBe(true);
-    fireEvent.keyDown(screen.getByRole('tab', { name: 'Ratings & reviews' }), { key: 'Home' });
-    expect(screen.getByRole('tabpanel', { name: 'Product information' })).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole('tab', { name: 'Đánh giá & nhận xét' }), { key: 'Home' });
+    expect(screen.getByRole('tabpanel', { name: 'Thông tin sản phẩm' })).toBeTruthy();
   });
   it('changes the price with the selected SKU', async () => {
     renderProduct('7500T', 'shop-2');
@@ -98,7 +98,7 @@ describe('ProductPage', () => {
     expect(screen.getByRole('radio', { name: 'Trắng / M' }).getAttribute('aria-checked')).toBe('true');
     fireEvent.click(screen.getByRole('radio', { name: 'Đen / M' }));
     expect(screen.getByTestId('price').textContent).toBe('₫135.000');
-    expect(screen.getByText('9 available')).toBeTruthy();
+    expect(screen.getByText('Còn 9 sản phẩm')).toBeTruthy();
   });
 
   it('disables sold-out variants in the selection grid', async () => {
@@ -119,7 +119,7 @@ describe('ProductPage', () => {
 
   it('sends a guest who adds to cart to sign in and come back', async () => {
     renderProduct('7500T', 'shop-2');
-    fireEvent.click(await screen.findByRole('button', { name: 'Add to cart' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Thêm vào giỏ hàng' }));
     expect(screen.getByTestId('location').textContent).toBe('/login?next=%2Fproduct%2Fshop-2%2F7500T');
     expect(calls.filter((c) => c.url.includes('/cart'))).toEqual([]);
   });
@@ -137,12 +137,12 @@ describe('ProductPage', () => {
     sessionStorage.setItem('sim.demo-session.BUYER', JSON.stringify(buyer));
     renderProduct('7500T', 'shop-2');
     expect(await screen.findByRole('radio', { name: 'Trắng / M' })).toBeTruthy();
-    expect(await screen.findByRole('link', { name: 'Chat with shop' })).toBeTruthy();
-    const plus = screen.getByRole('button', { name: 'Increase quantity' }) as HTMLButtonElement;
+    expect(await screen.findByRole('link', { name: 'Chat với shop' })).toBeTruthy();
+    const plus = screen.getByRole('button', { name: 'Tăng số lượng' }) as HTMLButtonElement;
     fireEvent.click(plus);
-    expect((screen.getByRole('spinbutton', { name: 'Quantity' }) as HTMLInputElement).value).toBe('2');
+    expect((screen.getByRole('spinbutton', { name: 'Số lượng' }) as HTMLInputElement).value).toBe('2');
     expect(plus.disabled).toBe(true); // stock is 2
-    fireEvent.click(screen.getByRole('button', { name: 'Add to cart' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Thêm vào giỏ hàng' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true));
     // 1 already in the cart + 2 chosen, in the shop that sells the product (not the buyer's own shop)
     expect(calls.filter((c) => c.url.includes('/cart'))).toEqual([
@@ -155,7 +155,7 @@ describe('ProductPage', () => {
     sessionStorage.setItem('sim.demo-session.BUYER', JSON.stringify(buyer));
     renderProduct('7500T', 'shop-2');
     fireEvent.click(await screen.findByRole('radio', { name: 'Đen / M' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Buy now' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mua ngay' }));
     await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/checkout'));
     expect(lastState).toEqual({ items: [{ shopId: 'shop-2', skuId: 'sku-bm', quantity: 1 }] });
   });
@@ -163,13 +163,13 @@ describe('ProductPage', () => {
   it('shows a not-available message when the product is not in the buyer shop', async () => {
     sessionStorage.setItem('sim.demo-session.BUYER', JSON.stringify(buyer));
     renderProduct('other', 'shop-2');
-    expect(await screen.findByText('This product is not available.')).toBeTruthy();
+    expect(await screen.findByText('Sản phẩm này hiện không có sẵn.')).toBeTruthy();
   });
 
   it('opens a product of another shop and links to chat with that shop', async () => {
     sessionStorage.setItem('sim.demo-session.BUYER', JSON.stringify(buyer));
     renderProduct('7500T', 'shop-2');
-    expect(await screen.findByRole('link', { name: 'Chat with shop' })).toHaveProperty('href', expect.stringContaining('/account/messages?shop=shop-2'));
+    expect(await screen.findByRole('link', { name: 'Chat với shop' })).toHaveProperty('href', expect.stringContaining('/account/messages?shop=shop-2'));
   });
 
   it('sends an old link without a shop to the shop that sells the product', async () => {
@@ -189,8 +189,8 @@ describe('ProductPage', () => {
   it('says a mock product is not available when no seeded product matches', async () => {
     sessionStorage.setItem('sim.demo-session.BUYER', JSON.stringify(buyer));
     renderProduct('mock-2');
-    expect(await screen.findByText('This item is not available.')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Back to shopping' }).getAttribute('href')).toBe('/');
+    expect(await screen.findByText('Sản phẩm này hiện không có sẵn.')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Về trang mua sắm' }).getAttribute('href')).toBe('/');
     expect(screen.getByTestId('location').textContent).toBe('/product/mock-2');
   });
 });

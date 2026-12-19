@@ -10,10 +10,10 @@ export function CategoryRow() {
     if (active === slug) next.delete('category'); else next.set('category', slug);
     return next.size ? `/?${next}` : '/';
   };
-  return <section className="buyer-category-section" aria-label="Categories">
-    <h2>Categories</h2>
+  return <section className="buyer-category-section" aria-label="Danh mục">
+    <h2>Danh mục</h2>
     <div className="buyer-category-list">
-      <Link to={params.get('q') ? `/?q=${encodeURIComponent(params.get('q')!)}` : '/'} aria-current={!active ? 'true' : undefined}>All</Link>
+      <Link to={params.get('q') ? `/?q=${encodeURIComponent(params.get('q')!)}` : '/'} aria-current={!active ? 'true' : undefined}>Tất cả</Link>
       {mockCategories.map((category) => <Link key={category.slug} to={linkFor(category.slug)} aria-current={active === category.slug ? 'true' : undefined}>{category.name}</Link>)}
     </div>
   </section>;

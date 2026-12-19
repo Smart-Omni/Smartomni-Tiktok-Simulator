@@ -164,6 +164,16 @@ describe('OAS alignment P1: Seller Cancel Order, Create Return, Calculate Refund
       await create({ ...body, order_id: other }, 'idem-1').expect(400); // same key, different order
     });
 
+    it('spreads a partial refund_total over the units so the lines add up to the request', async () => {
+      const buyer = await t.buyerSession(0);
+      const id = await deliveredOrder(buyer, 'key-cr-part1', 3);
+      const r = await create({ order_id: id, return_type: 'REFUND', return_reason: 'OTHER', skus: [{ sku_id: BAG, quantity: 3 }], refund_total: '100000' }).expect(200);
+      const found = await t.call('POST', '/return_refund/202309/returns/search', token, { body: { return_ids: [r.body.data.return_id] } }).expect(200);
+      const ret = found.body.data.return_orders[0];
+      expect(ret.refund_amount.refund_total).toBe('100000');
+      expect(ret.return_line_items.map((l: any) => l.refund_amount.refund_total).sort()).toEqual(['33333', '33333', '33334']);
+    });
+
     it('validates refund_total, currency, return_type, state and units', async () => {
       const buyer = await t.buyerSession(0);
       const id = await deliveredOrder(buyer, 'key-cr-val01', 2);
@@ -186,7 +196,7 @@ describe('OAS alignment P1: Seller Cancel Order, Create Return, Calculate Refund
   describe('Calculate Refund', () => {
     const calc = (body: unknown) => t.call('POST', '/return_refund/202309/refunds/calculate', token, { body });
 
-    it('returns string amounts, charges shipping only for CANCEL or the whole order, and writes nothing', async () => {
+    it('returns string amounts, charges shipping only for CANCEL, and writes nothing', async () => {
       const buyer = await t.buyerSession(0);
       const id = await deliveredOrder(buyer, 'key-calc-001', 3);
       const order = await prisma.order.findFirstOrThrow({ where: { externalId: id } });
@@ -195,7 +205,9 @@ describe('OAS alignment P1: Seller Cancel Order, Create Return, Calculate Refund
       expect(one.body.data.order_refund_amount).toEqual({ currency: 'VND', refund_subtotal: '99000', refund_shipping_fee: '0', refund_tax: '0', refund_total: '99000' });
       const all = await calc({ order_id: id, request_type: 'RETURN_AND_REFUND' }).expect(200);
       expect(all.body.data.order_refund_amount.refund_subtotal).toBe('297000');
-      expect(all.body.data.order_refund_amount.refund_shipping_fee).toBe(String(Math.max(0, ship)));
+      expect(all.body.data.order_refund_amount).toMatchObject({ refund_shipping_fee: '0', refund_total: '297000' }); // what a return of the whole order stores
+      const cancel = await calc({ order_id: id, request_type: 'CANCEL' }).expect(200);
+      expect(cancel.body.data.order_refund_amount).toMatchObject({ refund_shipping_fee: String(Math.max(0, ship)), refund_total: String(297000 + Math.max(0, ship)) });
       expect(await prisma.aftersaleRequest.count()).toBe(0);
       await calc({ order_id: id, request_type: 'NOPE' }).expect(400);
       await calc({ order_id: '1', request_type: 'REFUND' }).expect(404);

@@ -35,10 +35,10 @@ export interface DisputeTriggerResult {
 const path = '/api/v2/simulator/dispute';
 async function request<T>(suffix = '', body?: DisputeInput): Promise<T> {
   const result = await api<{ code: number; message: string; data: T; request_id?: string }>(`${path}${suffix}`, body ? { method: 'POST', body } : {});
-  if (result.code !== 0 || result.data == null) throw new ApiError(result.message || 'Invalid dispute response', 200, result.request_id);
+  if (result.code !== 0 || result.data == null) throw new ApiError(result.message || 'Phản hồi khiếu nại không hợp lệ', 200, result.request_id);
   return result.data;
 }
 export const listDisputes = () => request<{ disputes: DisputeRecord[] }>();
 export const getDispute = (id: string) => request<DisputeRecord>(`/${encodeURIComponent(id)}`);
 export const triggerDispute = (body: DisputeInput) => request<DisputeTriggerResult>('/trigger', body);
-export const disputeLabel = (status: DisputeStatus) => ({ DISPUTE_PENDING_REVIEW: 'Pending review', DISPUTE_APPROVED: 'Approved', DISPUTE_REJECTED: 'Rejected' })[status];
+export const disputeLabel = (status: DisputeStatus) => ({ DISPUTE_PENDING_REVIEW: 'Chờ xem xét', DISPUTE_APPROVED: 'Đã chấp nhận', DISPUTE_REJECTED: 'Đã từ chối' })[status];

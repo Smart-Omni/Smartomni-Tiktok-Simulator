@@ -13,49 +13,50 @@ import { SandboxPanel } from './console/SandboxPanel';
 import { DisputesPanel } from './console/DisputesPanel';
 import { MediaPanel } from './console/MediaPanel';
 import { consoleTabs } from '../features/registry';
+import { labelOf } from '@/lib/labels';
 import { api } from '../lib/api';
 import { useAsync } from '../lib/useAsync';
 import type { ShopSummary } from './console/types';
 
 interface Screen { label: string; title: string; description: string; icon: LucideIcon }
 const GROUPS: { label: string; screens: Screen[] }[] = [
-  { label: 'Workspace', screens: [
-    { label: 'Status', title: 'Overview', description: 'Live system health and a clear starting point for your tests.', icon: LayoutDashboard },
-    { label: 'Shop & scenario', title: 'Shops & scenarios', description: 'Manage test shops, activate scenarios and prepare product data.', icon: Store },
+  { label: 'Không gian làm việc', screens: [
+    { label: 'Status', title: 'Tổng quan', description: 'Tình trạng hệ thống theo thời gian thực và điểm bắt đầu cho việc kiểm thử.', icon: LayoutDashboard },
+    { label: 'Shop & scenario', title: 'Shop & kịch bản', description: 'Quản lý shop test, kích hoạt kịch bản và chuẩn bị dữ liệu sản phẩm.', icon: Store },
   ] },
-  { label: 'Commerce', screens: [
-    { label: 'Orders', title: 'Orders', description: 'Inspect orders and exercise the simulator order lifecycle.', icon: ListOrdered },
-    { label: 'Sandbox', title: 'Create test orders', description: 'Choose SKUs and create a batch of sandbox orders for the selected shop.', icon: FlaskConical },
-    { label: 'Fulfillment', title: 'Fulfillment', description: 'Control shipment progress and test delivery states.', icon: Truck },
-    { label: 'Aftersale', title: 'Returns & refunds', description: 'Review aftersale requests, their history, dispute arbitration and refund completion.', icon: ReceiptText },
-    { label: 'Inventory', title: 'Inventory', description: 'Inspect stock changes and inventory update requests.', icon: Boxes },
-    { label: 'Coupons', title: 'Coupons', description: 'Inspect vouchers available in the selected shop.', icon: Tag },
-    { label: 'Chat', title: 'Chat testing', description: 'Simulate buyer messages, agent activity and delivery faults.', icon: MessageSquare },
+  { label: 'Thương mại', screens: [
+    { label: 'Orders', title: 'Đơn hàng', description: 'Xem đơn hàng và thử vòng đời đơn hàng trong simulator.', icon: ListOrdered },
+    { label: 'Sandbox', title: 'Tạo đơn test', description: 'Chọn SKU và tạo một loạt đơn sandbox cho shop đã chọn.', icon: FlaskConical },
+    { label: 'Fulfillment', title: 'Vận chuyển', description: 'Điều khiển tiến trình vận chuyển và thử các trạng thái giao hàng.', icon: Truck },
+    { label: 'Aftersale', title: 'Trả hàng & hoàn tiền', description: 'Xem yêu cầu hoàn/hủy, lịch sử, phân xử khiếu nại và hoàn tất hoàn tiền.', icon: ReceiptText },
+    { label: 'Inventory', title: 'Tồn kho', description: 'Xem thay đổi tồn kho và các request cập nhật tồn kho.', icon: Boxes },
+    { label: 'Coupons', title: 'Voucher', description: 'Xem các voucher của shop đã chọn.', icon: Tag },
+    { label: 'Chat', title: 'Test chat', description: 'Giả lập tin nhắn người mua, hoạt động của nhân viên và lỗi gửi tin.', icon: MessageSquare },
   ] },
-  { label: 'Integration', screens: [
-    { label: 'Media', title: 'Media uploads', description: 'Upload a file and inspect the media ID and URL returned by the simulator.', icon: FileUp },
-    { label: 'Disputes', title: 'Dispute events', description: 'Inspect simulator disputes and trigger status changes and compensation webhooks.', icon: Scale },
-    { label: 'Authorization', title: 'Authorization', description: 'Inspect granted scopes and test token expiry or revocation.', icon: KeyRound },
-    { label: 'Webhooks', title: 'Webhooks', description: 'Inspect deliveries, queue test events and replay jobs.', icon: Webhook },
-    { label: 'HTTP log', title: 'HTTP request log', description: 'Trace requests and responses across simulator routers.', icon: ScrollText },
+  { label: 'Tích hợp', screens: [
+    { label: 'Media', title: 'Tải media', description: 'Tải một file lên và xem media ID, URL mà simulator trả về.', icon: FileUp },
+    { label: 'Disputes', title: 'Sự kiện khiếu nại', description: 'Xem khiếu nại trong simulator, đổi trạng thái và gửi webhook bồi thường.', icon: Scale },
+    { label: 'Authorization', title: 'Ủy quyền', description: 'Xem scope đã cấp và thử token hết hạn hoặc bị thu hồi.', icon: KeyRound },
+    { label: 'Webhooks', title: 'Webhook', description: 'Xem các lần gửi, xếp hàng sự kiện test và gửi lại job.', icon: Webhook },
+    { label: 'HTTP log', title: 'Log request HTTP', description: 'Theo dõi request và response qua các router của simulator.', icon: ScrollText },
   ] },
-  { label: 'System tools', screens: [
-    { label: 'Clock', title: 'Business clock', description: 'Control business time to test holds and time-dependent scenarios.', icon: Clock3 },
-    { label: 'Faults', title: 'Fault injection', description: 'Configure API and webhook faults for resilience testing.', icon: Zap },
-    { label: 'Reset', title: 'Reset data', description: 'Review the impact before resetting simulator data.', icon: RotateCcw },
+  { label: 'Công cụ hệ thống', screens: [
+    { label: 'Clock', title: 'Đồng hồ nghiệp vụ', description: 'Điều khiển giờ nghiệp vụ để thử các kịch bản phụ thuộc thời gian.', icon: Clock3 },
+    { label: 'Faults', title: 'Tạo lỗi giả lập', description: 'Cấu hình lỗi API và webhook để thử khả năng chịu lỗi.', icon: Zap },
+    { label: 'Reset', title: 'Xóa dữ liệu', description: 'Xem trước tác động trước khi xóa dữ liệu simulator.', icon: RotateCcw },
   ] },
 ];
 const SCREENS = GROUPS.flatMap((g) => g.screens);
 const SCOPE_NOTES: Record<string, string> = {
-  'Shop & scenario': 'This page shows all shops. Each scenario or product action applies to the shop shown on its card.',
-  Clock: 'The business clock is shared by all shops.',
-  Chat: 'Conversations from all shops are shown. New conversations use the selected shop.',
-  Webhooks: 'Delivery jobs from all shops are shown. New test events use the selected shop.',
-  Faults: 'Rules from all shops are shown. Use the form to choose a shop-specific or global rule.',
-  'HTTP log': 'Requests from all shops are shown unless “selected shop only” is enabled.',
-  Reset: 'The reset scope is chosen in the form. Review its impact before confirming.',
-  Disputes: 'Only disputes for the selected shop are shown. These simulator records are separate from aftersale arbitration and are cleared when the API restarts.',
-  Media: 'This upload API is shared across shops and does not take a shop ID. Product images are uploaded separately in Seller Center.',
+  'Shop & scenario': 'Trang này hiện mọi shop. Mỗi thao tác kịch bản hoặc sản phẩm áp dụng cho shop trên thẻ đó.',
+  Clock: 'Đồng hồ nghiệp vụ dùng chung cho mọi shop.',
+  Chat: 'Hiện cuộc trò chuyện của mọi shop. Cuộc trò chuyện mới dùng shop đã chọn.',
+  Webhooks: 'Hiện job gửi của mọi shop. Sự kiện test mới dùng shop đã chọn.',
+  Faults: 'Hiện luật của mọi shop. Dùng biểu mẫu để chọn luật cho một shop hoặc cho mọi shop.',
+  'HTTP log': 'Hiện request của mọi shop, trừ khi bật “chỉ shop đã chọn”.',
+  Reset: 'Phạm vi xóa được chọn trong biểu mẫu. Hãy xem trước tác động rồi mới xác nhận.',
+  Disputes: 'Chỉ hiện khiếu nại của shop đã chọn. Các bản ghi này tách biệt với phân xử hoàn/hủy và sẽ mất khi API khởi động lại.',
+  Media: 'API tải lên này dùng chung cho mọi shop và không nhận shop ID. Ảnh sản phẩm được tải riêng trong Seller Center.',
 };
 
 export function ConsolePage() {
@@ -67,7 +68,7 @@ export function ConsolePage() {
   const list = shops.data?.items ?? [];
   const selected = list.find((s) => s.id === shopId)?.id ?? list[0]?.id ?? '';
   const currentShop = list.find((s) => s.id === selected);
-  const screen = SCREENS.find((s) => s.label === tab) ?? { title: tab, description: 'Simulator test controls.' };
+  const screen = SCREENS.find((s) => s.label === tab) ?? { title: tab, description: 'Công cụ điều khiển simulator.' };
   const select = (label: string) => {
     setTab(label);
     if (workspaceRef.current) workspaceRef.current.scrollTop = 0;
@@ -77,7 +78,7 @@ export function ConsolePage() {
     <div className="admin-console">
       <aside className="admin-sidebar">
         <div className="admin-sidebar-brand"><span className="admin-brand-mark"><ShieldCheck size={20} /></span><div>TikTok<small>SHOP SIMULATOR</small></div></div>
-        <nav className="admin-nav" aria-label="Test Console navigation">
+        <nav className="admin-nav" aria-label="Điều hướng Test Console">
           {GROUPS.map((group) => (
             <div className="admin-nav-group" key={group.label}>
               <div className="admin-eyebrow">{group.label}</div>
@@ -96,41 +97,41 @@ export function ConsolePage() {
       </aside>
       <div className="admin-workspace" ref={workspaceRef}>
         <div className="admin-context-bar">
-          <div className="admin-workspace-welcome"><strong>Admin Console</strong></div>
-          <div className="admin-header-actions"><Link to="/" className="admin-role-link" aria-label="Open TikTok Shop" title="TikTok Shop"><ShoppingBag size={17} /></Link><Link to="/seller-center" className="admin-role-link" aria-label="Open Seller Center" title="Seller Center"><Store size={17} /></Link><span className="admin-operator" title="Admin test workspace">AD</span></div>
+          <div className="admin-workspace-welcome"><strong>Bảng quản trị</strong></div>
+          <div className="admin-header-actions"><Link to="/" className="admin-role-link" aria-label="Mở TikTok Shop" title="TikTok Shop"><ShoppingBag size={17} /></Link><Link to="/seller-center" className="admin-role-link" aria-label="Mở Seller Center" title="Seller Center"><Store size={17} /></Link><span className="admin-operator" title="Không gian test quản trị">AD</span></div>
         </div>
         <div className="admin-content">
-          {tab !== 'Shop & scenario' && <section className="admin-shop-context" aria-label="Shop context">
-            <div className="admin-shop-context-label"><Store size={17} aria-hidden="true" /><span>Working shop<small>Choose the shop for this workspace</small></span></div>
+          {tab !== 'Shop & scenario' && <section className="admin-shop-context" aria-label="Shop đang chọn">
+            <div className="admin-shop-context-label"><Store size={17} aria-hidden="true" /><span>Shop đang làm việc<small>Chọn shop cho không gian làm việc này</small></span></div>
             <label className="admin-shop-picker"><Store size={15} />
-            <select value={selected} onChange={(e) => setShopId(e.target.value)} disabled={list.length === 0} aria-label="Selected shop">
-              {list.length === 0 ? <option value="">{shops.loading ? 'Loading shops…' : 'No shops — run seed'}</option> : null}
+            <select value={selected} onChange={(e) => setShopId(e.target.value)} disabled={list.length === 0} aria-label="Shop đã chọn">
+              {list.length === 0 ? <option value="">{shops.loading ? 'Đang tải shop…' : 'Chưa có shop — hãy chạy seed'}</option> : null}
               {list.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
           </label>
-            {currentShop && <span className="admin-shop-context-status"><span />{currentShop.status === 'ACTIVE' ? 'Active shop' : currentShop.status}</span>}
-            <details className="admin-page-info" key={tab}><summary aria-label="Page information" title="Page information"><Info size={17} /></summary><div><p>{screen.description}</p>{SCOPE_NOTES[tab] && <p>{SCOPE_NOTES[tab]}</p>}</div></details>
+            {currentShop && <span className="admin-shop-context-status"><span />{currentShop.status === 'ACTIVE' ? 'Shop đang hoạt động' : labelOf(currentShop.status)}</span>}
+            <details className="admin-page-info" key={tab}><summary aria-label="Thông tin trang" title="Thông tin trang"><Info size={17} /></summary><div><p>{screen.description}</p>{SCOPE_NOTES[tab] && <p>{SCOPE_NOTES[tab]}</p>}</div></details>
           </section>}
-          {shops.error ? <div className="state state-error" role="alert">Could not load shops: {shops.error.message}<button onClick={shops.reload}>Retry</button></div> : null}
+          {shops.error ? <div className="state state-error" role="alert">Không tải được danh sách shop: {shops.error.message}<button onClick={shops.reload}>Thử lại</button></div> : null}
           {tab === 'Status' && (
             <>
               <div className="admin-overview-strip">
-                <div><Store size={18} /><span>Selected shop<strong>{currentShop?.name ?? 'No shop selected'}</strong></span></div>
-                <div><Package size={18} /><span>Products<strong>{currentShop?.counts.products ?? '—'}</strong></span></div>
-                <div><Activity size={18} /><span>Shop status<strong>{currentShop?.status ?? '—'}</strong></span></div>
-                <div><Database size={18} /><span>Available shops<strong>{shops.data ? list.length : '—'}</strong></span></div>
+                <div><Store size={18} /><span>Shop đã chọn<strong>{currentShop?.name ?? 'Chưa chọn shop'}</strong></span></div>
+                <div><Package size={18} /><span>Sản phẩm<strong>{currentShop?.counts.products ?? '—'}</strong></span></div>
+                <div><Activity size={18} /><span>Trạng thái shop<strong>{currentShop ? labelOf(currentShop.status) : '—'}</strong></span></div>
+                <div><Database size={18} /><span>Số shop<strong>{shops.data ? list.length : '—'}</strong></span></div>
               </div>
-              <div className="admin-section-title"><h2>System health</h2><span>Updates every 5 seconds</span></div>
+              <div className="admin-section-title"><h2>Tình trạng hệ thống</h2><span>Cập nhật mỗi 5 giây</span></div>
               <StatusPanel onSeeded={shops.reload} />
-              <div className="admin-section-title"><h2>Quick actions</h2></div>
+              <div className="admin-section-title"><h2>Thao tác nhanh</h2></div>
               <div className="admin-shortcuts">{[
-                ['Sandbox', 'Create test orders', 'Select products and prepare a batch of orders.'],
-                ['Orders', 'Inspect order lifecycle', 'Review history and exercise order transitions.'],
-                ['Webhooks', 'Inspect event deliveries', 'Review attempts and replay a webhook job.'],
+                ['Sandbox', 'Tạo đơn test', 'Chọn sản phẩm và chuẩn bị một loạt đơn hàng.'],
+                ['Orders', 'Xem vòng đời đơn hàng', 'Xem lịch sử và thử chuyển trạng thái đơn.'],
+                ['Webhooks', 'Xem các lần gửi sự kiện', 'Xem các lần thử và gửi lại một job webhook.'],
               ].map(([target, title]) => <button key={target} onClick={() => select(target)}><ArrowUpRight size={18} /><strong>{title}</strong></button>)}</div>
             </>
           )}
-          <div className={`admin-panel${['Orders', 'Fulfillment', 'Aftersale', 'Inventory', 'Chat', 'Authorization', 'Webhooks', 'HTTP log', 'Faults', 'Disputes', 'Media'].includes(tab) ? ' admin-register-panel' : ''}`} role="region" aria-label={`${screen.title} controls`} key={`${tab}:${selected}`}>
+          <div className={`admin-panel${['Orders', 'Fulfillment', 'Aftersale', 'Inventory', 'Chat', 'Authorization', 'Webhooks', 'HTTP log', 'Faults', 'Disputes', 'Media'].includes(tab) ? ' admin-register-panel' : ''}`} role="region" aria-label={`Điều khiển ${screen.title}`} key={`${tab}:${selected}`}>
             {tab === 'Media' && <MediaPanel />}
             {tab === 'Disputes' && <DisputesPanel shopId={selected} />}
             {tab === 'Shop & scenario' && <ShopsPanel shops={shops} />}
@@ -139,7 +140,7 @@ export function ConsolePage() {
             {tab === 'HTTP log' && <HttpLogPanel shopId={selected} />}
             {tab === 'Webhooks' && <WebhooksPanel shopId={selected} />}
             {tab === 'Faults' && <FaultsPanel shopId={selected} />}
-            {tab === 'Sandbox' && (selected ? <SandboxPanel shopId={selected} /> : <div className="state state-empty">Select a shop to create test orders.</div>)}
+            {tab === 'Sandbox' && (selected ? <SandboxPanel shopId={selected} /> : <div className="state state-empty">Chọn shop để tạo đơn test.</div>)}
             {tab === 'Authorization' && <TokensPanel shopId={selected} />}
             {extra.filter((e) => e.label === tab).map((e) => <div key={e.path}>{e.render({ shopId: selected })}</div>)}
           </div>

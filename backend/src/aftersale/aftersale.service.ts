@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Inject, Injectable, NotFoundExc
 import { Prisma } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import { BusinessClock } from '../clock/clock';
+import { distribute } from '../common/distribute';
 import { APP_CONFIG, AppConfig } from '../config/config';
 import { OrderRuleError, OrdersService, TransitionContext } from '../orders/orders.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -34,6 +35,9 @@ export const RETURN = {
 
 export const RETURN_TYPES = ['REFUND', 'RETURN_AND_REFUND', 'EXCHANGE', 'REPLACEMENT'] as const;
 export type ReturnType = (typeof RETURN_TYPES)[number];
+
+/** A dispute can no longer be opened here: the buyer withdrew the request, or the refund was granted (DECISIONS AF-1). */
+const DISPUTE_CLOSED: readonly string[] = [RETURN.CANCEL, RETURN.SUCCESS, RETURN.COMPLETE];
 
 export const ARBITRATION_STATUSES = [
   'NO_ARBITRATION',
@@ -258,7 +262,7 @@ export class AftersaleService implements OnModuleInit {
     }
   }
 
-  /** Calculate Refund (OAS CalculateRefund): a pure read using the same numbers a request would store. */
+  /** Calculate Refund (OAS CalculateRefund): a pure read using the same numbers a request would store (shipping is refunded by a cancellation only). */
   async calculateRefund(shopId: string, orderExternalId: string, input: { requestType: string; lineIds?: string[]; items?: { skuId: string; quantity: number }[] }) {
     const order = await this.prisma.order.findFirst({ where: { shopId, externalId: orderExternalId }, include: { lines: { orderBy: { externalId: 'asc' }, include: { aftersaleLines: { where: { active: true } } } } } });
     if (!order) throw new NotFoundException('Unknown order');
@@ -280,8 +284,7 @@ export class AftersaleService implements OnModuleInit {
       }
     }
     const subtotal = chosen.reduce((n, l) => n + unitPaid(l), 0);
-    const wholeOrder = chosen.length === order.lines.length;
-    const shipping = input.requestType === 'CANCEL' || wholeOrder ? Math.max(0, order.originalShippingFee - order.shippingFeeDiscount) : 0;
+    const shipping = input.requestType === 'CANCEL' ? Math.max(0, order.originalShippingFee - order.shippingFeeDiscount) : 0;
     return { currency: order.currency, refund_subtotal: String(subtotal), refund_shipping_fee: String(shipping), refund_tax: '0', refund_total: String(subtotal + shipping) };
   }
 
@@ -294,18 +297,32 @@ export class AftersaleService implements OnModuleInit {
 
   /** Buyer hands the approved return to the (fake) carrier. */
   async buyerShipBack(buyer: Buyer, externalId: string, requestId?: string): Promise<AftersaleRow> {
-    const req = await this.ownedByBuyer(buyer, externalId, 'RETURN');
+    return this.shipBack(await this.ownedByBuyer(buyer, externalId, 'RETURN'), 'BUYER', 'return shipped', requestId);
+  }
+
+  /** Test Console: the same step without a buyer session, recorded as OPERATOR. */
+  async operatorShipBack(ref: string, shopId?: string, requestId?: string): Promise<AftersaleRow> {
+    return this.shipBack(await this.findForAdmin(ref, shopId), 'OPERATOR', 'return shipped (test action for the buyer)', requestId);
+  }
+
+  private async shipBack(req: AftersaleRow, actor: Actor, note: string, requestId?: string): Promise<AftersaleRow> {
     if (req.status === RETURN.SHIPPED) return req;
-    return this.move(req.id, [RETURN.AWAITING_SHIP], RETURN.SHIPPED, 'BUYER', 'return shipped', { patch: { returnTrackingNumber: `SIMRET${String(Date.now()).slice(-9)}` }, requestId });
+    return this.move(req.id, [RETURN.AWAITING_SHIP], RETURN.SHIPPED, actor, note, { patch: { returnTrackingNumber: `SIMRET${String(Date.now()).slice(-9)}` }, requestId });
   }
 
   // ---- dispute & arbitration state machine ---------------------------------------------------------------------
+
+  /** Buyer opens a dispute on their OWN return request; someone else's request is a 404. */
+  async buyerDispute(buyer: Buyer, externalId: string, requestId?: string): Promise<{ request: AftersaleRow; changed: boolean }> {
+    const req = await this.ownedByBuyer(buyer, externalId, 'RETURN');
+    return this.arbitrate(buyer.shopId, req.externalId, 'IN_ARBITRATION', 'BUYER', { requestId });
+  }
 
   /**
    * Transitions arbitration_status for a return request:
    * NO_ARBITRATION -> IN_ARBITRATION (buyer dispute)
    * IN_ARBITRATION -> ARBITRATION_WIN | ARBITRATION_LOSS (TikTok admin adjudication)
-   * Automatically emits REVERSE_STATUS_UPDATE webhook.
+   * The return status never changes here, whatever the ruling: no refund is made. Emits the return webhooks.
    */
   async arbitrate(
     shopId: string,
@@ -322,6 +339,7 @@ export class AftersaleService implements OnModuleInit {
       if (toStatus !== 'IN_ARBITRATION') {
         throw new OrderRuleError('invalid_arbitration_transition', `cannot jump from NO_ARBITRATION to ${toStatus}; must move to IN_ARBITRATION first`);
       }
+      if (DISPUTE_CLOSED.includes(req.status)) throw new OrderRuleError('dispute_not_allowed', `a return in ${req.status} cannot be disputed`);
     } else if (current === 'IN_ARBITRATION') {
       if (toStatus !== 'ARBITRATION_WIN' && toStatus !== 'ARBITRATION_LOSS') {
         throw new OrderRuleError('invalid_arbitration_transition', `invalid arbitration transition from IN_ARBITRATION to ${toStatus}`);
@@ -336,8 +354,9 @@ export class AftersaleService implements OnModuleInit {
         where: { id: req.id },
         data: { arbitrationStatus: toStatus, updatedAt: now },
       });
-      const note = opts.note ?? (toStatus === 'IN_ARBITRATION' ? 'Buyer raised arbitration dispute' : `TikTok admin adjudicated arbitration: ${toStatus}`);
-      await this.record(tx, req.id, current, req.status, actor, note, now);
+      // from/to are return statuses, which an arbitration does not change; the arbitration change itself goes in the note
+      const note = `arbitration: ${current} -> ${toStatus}${opts.note ? ` (${opts.note})` : ''}`;
+      await this.record(tx, req.id, req.status, req.status, actor, note, now);
       await this.emit(tx, req, now, opts.requestId);
       return { request: await this.mustFind(tx, req.id), changed: true };
     }, TX_OPTIONS);
@@ -506,6 +525,8 @@ export class AftersaleService implements OnModuleInit {
     },
   ) {
     const id = randomUUID();
+    // a partial refund_total (or the 0 of an unpaid cancel) is spread over the units, so the lines always add up to the request
+    const shares = distribute(a.refundSubtotal, a.lines.map(unitPaid));
     await tx.aftersaleRequest.create({
       data: {
         id,
@@ -525,7 +546,7 @@ export class AftersaleService implements OnModuleInit {
         refundTotal: a.refundSubtotal + a.refundShipping,
         createdAt: a.now,
         updatedAt: a.now,
-        lines: { create: a.lines.map((l) => ({ id: randomUUID(), orderLineId: l.id, externalId: numericId('5791', `aline:${id}:${l.id}`), refundSubtotal: unitPaid(l), active: true })) },
+        lines: { create: a.lines.map((l, i) => ({ id: randomUUID(), orderLineId: l.id, externalId: numericId('5791', `aline:${id}:${l.id}`), refundSubtotal: shares[i], active: true })) },
       },
     });
     return { id, kind: a.kind };

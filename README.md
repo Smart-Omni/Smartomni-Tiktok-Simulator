@@ -86,7 +86,7 @@ Xem [quy trình GitHub](docs/github-workflow.md) để tạo nhánh, kiểm tra,
 
 ## Frontend (TikTok Shop UI)
 
-React 18 + Vite, Tailwind CSS v4 and shadcn/ui (`frontend/src/components/ui/`). All UI text is English. Sign-in is the demo sign-in of `/demo/sessions` with a fake account (see [Demo accounts](#demo-accounts)); the session of each role is kept in `sessionStorage` (`sim.demo-session.BUYER` / `.SELLER`), so a tab can hold a buyer and a seller at the same time. The last seller sign-in is also kept in `localStorage`; the consent page uses only that one.
+React 18 + Vite, Tailwind CSS v4 and shadcn/ui (`frontend/src/components/ui/`). UI text is Vietnamese; the API stays in English. Sign-in is the demo sign-in of `/demo/sessions` with a fake account (see [Demo accounts](#demo-accounts)); the session of each role is kept in `sessionStorage` (`sim.demo-session.BUYER` / `.SELLER`), so a tab can hold a buyer and a seller at the same time. The last seller sign-in is also kept in `localStorage`; the consent page uses only that one.
 
 | Route | Page | Who |
 |---|---|---|

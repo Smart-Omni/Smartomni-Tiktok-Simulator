@@ -11,9 +11,9 @@ it('uploads the selected file as multipart and displays only returned media valu
   vi.stubGlobal('fetch', fetcher);
   render(<MediaPanel />);
   const file = new File(['real file bytes'], 'evidence.png', { type: 'image/png' });
-  fireEvent.change(screen.getByLabelText('Media file'), { target: { files: [file] } });
-  fireEvent.change(screen.getByLabelText('Custom media ID (optional)'), { target: { value: ' custom-media-1 ' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Upload media' }));
+  fireEvent.change(screen.getByLabelText('File media'), { target: { files: [file] } });
+  fireEvent.change(screen.getByLabelText('Media ID tùy chọn (không bắt buộc)'), { target: { value: ' custom-media-1 ' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Tải media' }));
   expect((await screen.findByRole('textbox', { name: 'Media ID' }) as HTMLInputElement).value).toBe('from-backend-42');
   const options = (fetcher.mock.calls as unknown as [string, RequestInit][])[0];
   expect(options[0]).toBe('/api/v2/media/upload');
@@ -21,8 +21,8 @@ it('uploads the selected file as multipart and displays only returned media valu
   expect((options[1].body as FormData).get('file')).toBe(file);
   expect((options[1].body as FormData).get('media_id')).toBe('custom-media-1');
   expect(options[1].headers).toEqual({});
-  expect((screen.getByRole('button', { name: 'Upload media' }) as HTMLButtonElement).disabled).toBe(true);
-  fireEvent.change(screen.getByLabelText('Media file'), { target: { files: [new File(['next'], 'next.pdf')] } });
+  expect((screen.getByRole('button', { name: 'Tải media' }) as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.change(screen.getByLabelText('File media'), { target: { files: [new File(['next'], 'next.pdf')] } });
   expect(screen.queryByRole('textbox', { name: 'Media ID' })).toBeNull();
 });
 
@@ -36,8 +36,8 @@ it('omits an empty custom media ID so the API can generate one', async () => {
 it('blocks empty, oversized and path-bearing filenames before the API call', async () => {
   const fetcher = vi.fn();
   vi.stubGlobal('fetch', fetcher);
-  expect(mediaFileProblem(new File([], 'empty.txt'))).toContain('not empty');
-  expect(mediaFileProblem(new File(['x'], '../outside.txt'))).toContain('path');
+  expect(mediaFileProblem(new File([], 'empty.txt'))).toContain('không rỗng');
+  expect(mediaFileProblem(new File(['x'], '../outside.txt'))).toContain('đường dẫn');
   const file = new File([new Uint8Array(MAX_MEDIA_BYTES + 1)], 'large.pdf');
   await expect(uploadSimulatorMedia(file)).rejects.toThrow('5 MB');
   expect(fetcher).not.toHaveBeenCalled();
@@ -47,11 +47,11 @@ it('shows upload failure and does not retry or invent media results', async () =
   const fetcher = vi.fn(async () => { throw new Error('offline'); });
   vi.stubGlobal('fetch', fetcher);
   render(<MediaPanel />);
-  fireEvent.change(screen.getByLabelText('Media file'), { target: { files: [new File(['x'], 'evidence.pdf')] } });
-  fireEvent.click(screen.getByRole('button', { name: 'Upload media' }));
-  expect((await screen.findByRole('alert')).textContent).toContain('Cannot reach');
+  fireEvent.change(screen.getByLabelText('File media'), { target: { files: [new File(['x'], 'evidence.pdf')] } });
+  fireEvent.click(screen.getByRole('button', { name: 'Tải media' }));
+  expect((await screen.findByRole('alert')).textContent).toContain('Không kết nối được');
   expect(fetcher).toHaveBeenCalledTimes(1);
-  expect(screen.queryByRole('region', { name: 'Uploaded media' })).toBeNull();
+  expect(screen.queryByRole('region', { name: 'Media đã tải lên' })).toBeNull();
 });
 
 it('rejects an application error even when HTTP is successful', async () => {

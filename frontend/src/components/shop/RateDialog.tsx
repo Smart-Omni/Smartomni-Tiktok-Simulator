@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils';
 
 export const MAX_REVIEW_TEXT = 1000;
 export const MAX_REVIEW_PHOTOS = 5;
-const RATING_WORDS = ['', 'Terrible', 'Poor', 'Fair', 'Good', 'Amazing'];
+const RATING_WORDS = ['', 'Rất tệ', 'Tệ', 'Bình thường', 'Tốt', 'Tuyệt vời'];
 
 /** Five star buttons as a radio group. `value` 0 = nothing picked yet. */
 export function StarPicker({ label, value, onChange, size = 'lg' }: { label: string; value: number; onChange: (v: number) => void; size?: 'lg' | 'sm' }) {
@@ -25,7 +25,7 @@ export function StarPicker({ label, value, onChange, size = 'lg' }: { label: str
             type="button"
             role="radio"
             aria-checked={value === n}
-            aria-label={`${n} star${n > 1 ? 's' : ''}`}
+            aria-label={`${n} sao`}
             onClick={() => onChange(value === n && size === 'sm' ? 0 : n)}
             className="cursor-pointer p-0.5"
           >
@@ -93,59 +93,59 @@ function ItemForm({ title, variant, draft, onChange, session, idPrefix }: { titl
     }
   };
   return (
-    <fieldset className="flex flex-col gap-3 rounded-card border border-line-soft p-4" aria-label={`Rate ${title}`}>
+    <fieldset className="flex flex-col gap-3 rounded-card border border-line-soft p-4" aria-label={`Đánh giá ${title}`}>
       <legend className="sr-only">{title}</legend>
       <div className="flex flex-col">
         <span className="text-sm font-semibold">{title}</span>
-        <span className="text-xs text-muted-foreground">Variation: {variant}</span>
+        <span className="text-xs text-muted-foreground">Phân loại: {variant}</span>
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <span className="text-sm">Product rating</span>
-        <StarPicker label={`Rating for ${title}`} value={draft.rating} onChange={(v) => set({ rating: v || 1 })} />
+        <span className="text-sm">Điểm sản phẩm</span>
+        <StarPicker label={`Điểm cho ${title}`} value={draft.rating} onChange={(v) => set({ rating: v || 1 })} />
       </div>
       <div className="grid gap-1.5 sm:grid-cols-3">
         {(
           [
-            ['productQuality', 'Product quality'],
-            ['sellerService', 'Seller service'],
-            ['deliverySpeed', 'Delivery speed'],
+            ['productQuality', 'Chất lượng sản phẩm'],
+            ['sellerService', 'Dịch vụ của người bán'],
+            ['deliverySpeed', 'Tốc độ giao hàng'],
           ] as const
         ).map(([k, label]) => (
           <div key={k} className="flex flex-col gap-0.5 text-xs text-muted-foreground">
             {label}
-            <StarPicker size="sm" label={`${label} for ${title}`} value={draft[k]} onChange={(v) => set({ [k]: v } as Partial<Draft>)} />
+            <StarPicker size="sm" label={`${label} của ${title}`} value={draft[k]} onChange={(v) => set({ [k]: v } as Partial<Draft>)} />
           </div>
         ))}
       </div>
       <div className="flex flex-col gap-1">
         <Label htmlFor={`${idPrefix}-text`} className="text-sm">
-          Share more about the product
+          Chia sẻ thêm về sản phẩm
         </Label>
-        <Textarea id={`${idPrefix}-text`} value={draft.text} maxLength={MAX_REVIEW_TEXT} rows={3} placeholder="What did you like about it? How does it fit?" onChange={(e) => set({ text: e.target.value })} />
+        <Textarea id={`${idPrefix}-text`} value={draft.text} maxLength={MAX_REVIEW_TEXT} rows={3} placeholder="Bạn thích điều gì ở sản phẩm? Có vừa vặn không?" onChange={(e) => set({ text: e.target.value })} />
         <span className="self-end text-[11px] text-muted-foreground">
           {draft.text.length}/{MAX_REVIEW_TEXT}
         </span>
       </div>
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-label={`Photos for ${title}`}>
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label={`Ảnh cho ${title}`}>
         {draft.media.map((m, i) => (
           <span key={m.uri} className="relative size-16 overflow-hidden rounded-md border border-line-soft">
-            <img src={m.url} alt={`Photo ${i + 1}`} className="size-full object-cover" />
-            <button type="button" aria-label={`Remove photo ${i + 1}`} className="absolute right-0.5 top-0.5 cursor-pointer rounded-full bg-black/60 p-0.5 text-white" onClick={() => set({ media: draft.media.filter((x) => x.uri !== m.uri) })}>
+            <img src={m.url} alt={`Ảnh ${i + 1}`} className="size-full object-cover" />
+            <button type="button" aria-label={`Gỡ ảnh ${i + 1}`} className="absolute right-0.5 top-0.5 cursor-pointer rounded-full bg-black/60 p-0.5 text-white" onClick={() => set({ media: draft.media.filter((x) => x.uri !== m.uri) })}>
               <X className="size-3" aria-hidden />
             </button>
           </span>
         ))}
         {draft.media.length < MAX_REVIEW_PHOTOS ? (
           <Button type="button" variant="outline" size="sm" disabled={uploading} onClick={() => file.current?.click()}>
-            <ImagePlus className="size-4" aria-hidden /> {uploading ? 'Uploading…' : `Add photo (${draft.media.length}/${MAX_REVIEW_PHOTOS})`}
+            <ImagePlus className="size-4" aria-hidden /> {uploading ? 'Đang tải lên…' : `Thêm ảnh (${draft.media.length}/${MAX_REVIEW_PHOTOS})`}
           </Button>
         ) : null}
-        <input ref={file} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden aria-label={`Choose photos for ${title}`} onChange={(e) => void upload(e.target.files)} />
+        <input ref={file} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden aria-label={`Chọn ảnh cho ${title}`} onChange={(e) => void upload(e.target.files)} />
       </div>
       {error ? <p className="text-xs text-destructive" role="alert">{error}</p> : null}
       <label className="flex items-center gap-2 text-sm">
-        <Checkbox checked={draft.anonymous} onCheckedChange={(v) => set({ anonymous: v === true })} aria-label={`Rate ${title} anonymously`} />
-        Rate anonymously (your name is shown as e.g. A***n)
+        <Checkbox checked={draft.anonymous} onCheckedChange={(v) => set({ anonymous: v === true })} aria-label={`Đánh giá ẩn danh ${title}`} />
+        Đánh giá ẩn danh (tên bạn hiển thị dạng A***n)
       </label>
     </fieldset>
   );
@@ -187,11 +187,11 @@ export function RateDialog(props: Props) {
     <Dialog open onOpenChange={(o) => !o && props.onClose()}>
       <DialogContent className="max-h-[90vh] overflow-y-auto font-sans sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{props.mode === 'create' ? 'Rate products' : 'Edit review'}</DialogTitle>
+          <DialogTitle>{props.mode === 'create' ? 'Đánh giá sản phẩm' : 'Sửa đánh giá'}</DialogTitle>
           <DialogDescription>
             {props.mode === 'create'
-              ? `Order #${props.order.orderId} from ${props.order.shop.name}. You can edit a review once afterwards.`
-              : 'A review can be edited only once.'}
+              ? `Đơn hàng #${props.order.orderId} từ ${props.order.shop.name}. Bạn được sửa đánh giá một lần sau khi gửi.`
+              : 'Mỗi đánh giá chỉ được sửa một lần.'}
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-3">
@@ -206,10 +206,10 @@ export function RateDialog(props: Props) {
         ) : null}
         <DialogFooter>
           <Button variant="outline" onClick={props.onClose}>
-            Cancel
+            Hủy
           </Button>
           <Button className="!rounded-lg !bg-[#171717] text-white hover:!bg-[#333333]" disabled={busy} onClick={() => void submit()}>
-            {props.mode === 'create' ? 'Submit' : 'Save changes'}
+            {props.mode === 'create' ? 'Gửi đánh giá' : 'Lưu thay đổi'}
           </Button>
         </DialogFooter>
       </DialogContent>

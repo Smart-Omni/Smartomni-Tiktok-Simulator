@@ -39,6 +39,7 @@ const covered: Record<string, [string[], string]> = {
   'POST /test-admin/orders/:ref/transition': [[P.orders, 'components/seller/ForceStatusMenu.tsx', admin], '/transition`'],
   'GET /test-admin/orders/:ref/audit': [[P.detail, `${CON}OrderAuditPanel.tsx`, admin], '/audit?shopId='],
   'GET /test-admin/aftersale/:ref/records': [[P.returns, 'components/seller/AftersaleTestActions.tsx', admin], '/records?shopId='],
+  'POST /test-admin/aftersale/:ref/ship-back': [[P.returns, 'components/seller/AftersaleTestActions.tsx', admin], '/ship-back?shopId='],
   'POST /test-admin/aftersale/:ref/complete': [[P.returns, 'components/seller/AftersaleTestActions.tsx', admin], '/complete?shopId='],
   'POST /test-admin/aftersale/:ref/arbitration': [[P.returns, `${CON}ArbitrationPanel.tsx`, admin], '/arbitration`'],
   'GET /api/v2/simulator/dispute': [[P.returns, `${CON}DisputesPanel.tsx`, `${CON}disputeEndpoints.ts`], "const path = '/api/v2/simulator/dispute'"],
@@ -84,11 +85,11 @@ const consoleOnly = [
 ];
 
 describe('Seller Center test API coverage', () => {
-  it('accounts for all 44 simulator test APIs exactly once', () => {
+  it('accounts for all 45 simulator test APIs exactly once', () => {
     const all = [...Object.keys(covered), ...consoleOnly];
     expect(new Set(all).size).toBe(all.length);
-    expect(all).toHaveLength(44);
-    expect(Object.keys(covered)).toHaveLength(39);
+    expect(all).toHaveLength(45);
+    expect(Object.keys(covered)).toHaveLength(40);
   });
 
   it.each(Object.entries(covered))('%s is called from a Seller Center page', (_api, [chain, call]) => {

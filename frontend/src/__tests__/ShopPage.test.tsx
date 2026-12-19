@@ -18,17 +18,17 @@ it('loads the selected shop, paginates, searches without diacritics and sorts re
   show();
   await screen.findByRole('heading', { name: 'First shop' });
   expect(fetcher).toHaveBeenCalledWith('/demo/catalog?limit=100&shopId=shop-1', expect.anything());
-  const catalog = screen.getByRole('region', { name: 'Shop products' });
+  const catalog = screen.getByRole('region', { name: 'Sản phẩm của shop' });
   expect(within(catalog).getAllByRole('link')).toHaveLength(18);
   expect(screen.queryByText('Item 99')).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Trang sau' }));
   expect(screen.getByRole('link', { name: /Áo khoác đẹp/ }).getAttribute('href')).toBe('/product/shop-1/product-19');
-  fireEvent.change(screen.getByRole('textbox', { name: 'Search in this shop' }), { target: { value: 'ao khoac' } });
-  expect(screen.queryByRole('navigation', { name: 'Shop products pagination' })).toBeNull();
-  fireEvent.change(screen.getByRole('textbox', { name: 'Search in this shop' }), { target: { value: '' } });
-  fireEvent.change(screen.getByRole('combobox', { name: 'Sort shop products' }), { target: { value: 'price-desc' } });
+  fireEvent.change(screen.getByRole('textbox', { name: 'Tìm trong shop này' }), { target: { value: 'ao khoac' } });
+  expect(screen.queryByRole('navigation', { name: 'Phân trang sản phẩm của shop' })).toBeNull();
+  fireEvent.change(screen.getByRole('textbox', { name: 'Tìm trong shop này' }), { target: { value: '' } });
+  fireEvent.change(screen.getByRole('combobox', { name: 'Sắp xếp sản phẩm của shop' }), { target: { value: 'price-desc' } });
   expect(within(catalog).getAllByRole('link')[0].textContent).toContain('Áo khoác đẹp');
-  expect(screen.queryByText(/sold/)).toBeNull();
+  expect(screen.queryByText(/đã bán/)).toBeNull();
 });
 
 it('combines price range, SKU availability and search and can clear all filters', async () => {
@@ -39,20 +39,20 @@ it('combines price range, SKU availability and search and can clear all filters'
   ], nextCursor: null })));
   show();
   await screen.findByText('Item 1');
-  const filters = screen.getByRole('complementary', { name: 'Shop filters' });
-  fireEvent.change(within(filters).getByRole('textbox', { name: 'Minimum price' }), { target: { value: '25.000' } });
-  fireEvent.change(within(filters).getByRole('textbox', { name: 'Maximum price' }), { target: { value: '20,000' } });
-  expect((within(filters).getByRole('button', { name: 'Apply' }) as HTMLButtonElement).disabled).toBe(true);
-  fireEvent.change(within(filters).getByRole('textbox', { name: 'Maximum price' }), { target: { value: '30,000' } });
-  fireEvent.click(within(filters).getByRole('button', { name: 'Apply' }));
+  const filters = screen.getByRole('complementary', { name: 'Bộ lọc của shop' });
+  fireEvent.change(within(filters).getByRole('textbox', { name: 'Giá thấp nhất' }), { target: { value: '25.000' } });
+  fireEvent.change(within(filters).getByRole('textbox', { name: 'Giá cao nhất' }), { target: { value: '20,000' } });
+  expect((within(filters).getByRole('button', { name: 'Áp dụng' }) as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.change(within(filters).getByRole('textbox', { name: 'Giá cao nhất' }), { target: { value: '30,000' } });
+  fireEvent.click(within(filters).getByRole('button', { name: 'Áp dụng' }));
   expect(screen.getByText('Item 1')).toBeTruthy(); // its variant range overlaps the chosen price range
   expect(screen.queryByText('Item 2')).toBeNull();
-  fireEvent.click(within(filters).getByRole('checkbox', { name: 'In stock only' }));
-  fireEvent.change(screen.getByRole('textbox', { name: 'Search in this shop' }), { target: { value: 'Item 2' } });
-  expect(screen.getByText('No products match your filters.')).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+  fireEvent.click(within(filters).getByRole('checkbox', { name: 'Chỉ còn hàng' }));
+  fireEvent.change(screen.getByRole('textbox', { name: 'Tìm trong shop này' }), { target: { value: 'Item 2' } });
+  expect(screen.getByText('Không có sản phẩm phù hợp với bộ lọc.')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Xóa bộ lọc' }));
   expect(screen.getByText('Item 2')).toBeTruthy();
-  fireEvent.click(within(filters).getByRole('checkbox', { name: 'In stock only' }));
+  fireEvent.click(within(filters).getByRole('checkbox', { name: 'Chỉ còn hàng' }));
   expect(screen.queryByText('Item 2')).toBeNull();
   expect(screen.getByText('Item 3')).toBeTruthy();
 });
@@ -68,11 +68,11 @@ it('resets filters and old products when navigating to a different shop', async 
   vi.stubGlobal('fetch', vi.fn(async (url: string) => json({ items: [product(url.includes('shop-2') ? 2 : 1, url.includes('shop-2') ? 'shop-2' : 'shop-1')], nextCursor: null })));
   show();
   await screen.findByText('Item 1');
-  fireEvent.change(screen.getByRole('textbox', { name: 'Search in this shop' }), { target: { value: 'Item 1' } });
+  fireEvent.change(screen.getByRole('textbox', { name: 'Tìm trong shop này' }), { target: { value: 'Item 1' } });
   fireEvent.click(screen.getByRole('link', { name: 'Other shop' }));
   expect(screen.queryByText('Item 1')).toBeNull();
   expect(await screen.findByText('Item 2')).toBeTruthy();
-  expect((screen.getByRole('textbox', { name: 'Search in this shop' }) as HTMLInputElement).value).toBe('');
+  expect((screen.getByRole('textbox', { name: 'Tìm trong shop này' }) as HTMLInputElement).value).toBe('');
 });
 
 it('shows API failures and empty shops without falling back to mock products', async () => {
@@ -80,8 +80,8 @@ it('shows API failures and empty shops without falling back to mock products', a
   vi.stubGlobal('fetch', fetcher);
   show();
   expect((await screen.findByRole('alert')).textContent).toContain('Catalog unavailable');
-  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-  expect(await screen.findByText('No products available in this shop.')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
+  expect(await screen.findByText('Shop này chưa có sản phẩm.')).toBeTruthy();
 });
 
 it('keeps the shop filter on every cursor request and encodes URL values', async () => {
@@ -94,14 +94,14 @@ it('keeps the shop filter on every cursor request and encodes URL values', async
 it('uses the homepage pagination window with three numbered pages and 18 products per page', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => json({ items: Array.from({ length: 80 }, (_, i) => product(i + 1)), nextCursor: null })));
   show();
-  const pagination = await screen.findByRole('navigation', { name: 'Shop products pagination' });
-  expect(within(pagination).getByRole('button', { name: 'Page 1' }).getAttribute('aria-current')).toBe('page');
-  fireEvent.click(within(pagination).getByRole('button', { name: 'Page 3' }));
-  expect(within(pagination).queryByRole('button', { name: 'Page 1' })).toBeNull();
+  const pagination = await screen.findByRole('navigation', { name: 'Phân trang sản phẩm của shop' });
+  expect(within(pagination).getByRole('button', { name: 'Trang 1' }).getAttribute('aria-current')).toBe('page');
+  fireEvent.click(within(pagination).getByRole('button', { name: 'Trang 3' }));
+  expect(within(pagination).queryByRole('button', { name: 'Trang 1' })).toBeNull();
   expect(screen.getByText('Item 37')).toBeTruthy();
-  expect(within(pagination).getByRole('button', { name: 'Page 3' }).getAttribute('aria-current')).toBe('page');
-  fireEvent.click(within(pagination).getByRole('button', { name: 'Page 4' }));
-  fireEvent.click(within(pagination).getByRole('button', { name: 'Next page' }));
-  expect((within(pagination).getByRole('button', { name: 'Next page' }) as HTMLButtonElement).disabled).toBe(true);
-  expect(within(pagination).getByRole('button', { name: 'Page 5' }).getAttribute('aria-current')).toBe('page');
+  expect(within(pagination).getByRole('button', { name: 'Trang 3' }).getAttribute('aria-current')).toBe('page');
+  fireEvent.click(within(pagination).getByRole('button', { name: 'Trang 4' }));
+  fireEvent.click(within(pagination).getByRole('button', { name: 'Trang sau' }));
+  expect((within(pagination).getByRole('button', { name: 'Trang sau' }) as HTMLButtonElement).disabled).toBe(true);
+  expect(within(pagination).getByRole('button', { name: 'Trang 5' }).getAttribute('aria-current')).toBe('page');
 });

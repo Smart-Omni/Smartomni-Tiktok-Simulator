@@ -44,12 +44,12 @@ describe('routes', () => {
   it('shows the dedicated OAuth consent screen with the shop and seller navigation', async () => {
     localStorage.setItem('sim.demo-session.SELLER', JSON.stringify(sellerSession));
     renderAt('/seller/authorize?app_key=k&state=s');
-    expect(await screen.findByRole('heading', { name: 'One connection. More possibilities.' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Một kết nối. Nhiều khả năng hơn.' })).toBeTruthy();
     expect(screen.queryByText('TikTok Shop Simulator')).toBeNull();
     expect(await screen.findByText('Demo Shop VN')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'TikTok Shop SELLER AUTHORIZATION' }).getAttribute('href')).toBe('/seller-center');
-    expect(screen.getByRole('button', { name: 'Authorize' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Return to SmartOmni' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Cho phép' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Quay về SmartOmni' })).toBeTruthy();
   });
 
   it('sends links of the removed /buyer and /seller pages to the new UI', () => {
@@ -66,10 +66,10 @@ describe('routes', () => {
 
   it('renders the new shop layout without the legacy topbar', async () => {
     renderAt('/');
-    expect(await screen.findByRole('region', { name: 'Products' })).toBeTruthy();
+    expect(await screen.findByRole('region', { name: 'Sản phẩm' })).toBeTruthy();
     expect(screen.queryByText('TikTok Shop Simulator')).toBeNull();
     expect(within(screen.getByRole('banner')).getByRole('search')).toBeTruthy();
-    expect(within(screen.getByRole('banner')).getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe('/login?next=%2F');
+    expect(within(screen.getByRole('banner')).getByRole('link', { name: 'Đăng nhập' }).getAttribute('href')).toBe('/login?next=%2F');
   });
 
   it('sends a guest from a buyer-only page to /login with next', () => {
@@ -86,7 +86,7 @@ describe('routes', () => {
     sessionStorage.setItem('sim.demo-session.SELLER', JSON.stringify(sellerSession));
     renderAt('/seller-center/orders');
     expect(await screen.findByRole('navigation', { name: 'Seller Center' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Manage orders' }).getAttribute('aria-current')).toBe('page');
+    expect(screen.getByRole('link', { name: 'Quản lý đơn hàng' }).getAttribute('aria-current')).toBe('page');
     expect(await screen.findByText('Demo Shop VN')).toBeTruthy();
   });
 });

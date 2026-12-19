@@ -18,10 +18,10 @@ interface Consent {
 }
 
 const permissionNames: Record<string, string> = {
-  authorized_shops: 'Connected shops', product: 'Products', order: 'Orders',
-  event: 'Webhooks & events', inventory: 'Inventory', conversation: 'Customer messages',
-  fulfillment: 'Shipping & fulfillment', promotion: 'Promotions', aftersale: 'Returns & refunds',
-  finance: 'Finance & settlements',
+  authorized_shops: 'Shop đã kết nối', product: 'Sản phẩm', order: 'Đơn hàng',
+  event: 'Webhook & sự kiện', inventory: 'Tồn kho', conversation: 'Tin nhắn khách hàng',
+  fulfillment: 'Giao hàng & vận chuyển', promotion: 'Khuyến mãi', aftersale: 'Trả hàng & hoàn tiền',
+  finance: 'Tài chính & đối soát',
 };
 
 function Permissions({ scopes }: { scopes: string[] }) {
@@ -30,15 +30,15 @@ function Permissions({ scopes }: { scopes: string[] }) {
     const [, resource, action] = /^sim\.([^.]+)\.(read|write|manage)$/.exec(scope) ?? [];
     const key = resource && permissionNames[resource] ? resource : scope;
     const group = groups.get(key) ?? { title: permissionNames[key] ?? scope, actions: new Set<string>() };
-    if (action && permissionNames[key]) group.actions.add(action === 'read' ? 'View' : action === 'write' ? 'Edit' : 'Manage');
+    if (action && permissionNames[key]) group.actions.add(action === 'read' ? 'Xem' : action === 'write' ? 'Sửa' : 'Quản lý');
     groups.set(key, group);
   }
   return <>
     <ul className="consent-permissions">{[...groups].map(([key, group]) => <li key={key}>
       <span className="consent-check"><Check size={14} aria-hidden="true" /></span>
-      <div><strong>{group.title}</strong><span>{[...group.actions].join(' & ') || 'Requested permission'}</span></div>
+      <div><strong>{group.title}</strong><span>{[...group.actions].join(' & ') || 'Quyền được yêu cầu'}</span></div>
     </li>)}</ul>
-    {scopes.length > 0 && <details className="consent-scope-details"><summary>View permission identifiers <ChevronDown size={14} aria-hidden="true" /></summary><ul>{scopes.map(scope => <li key={scope}><code>{scope}</code></li>)}</ul></details>}
+    {scopes.length > 0 && <details className="consent-scope-details"><summary>Xem mã định danh quyền <ChevronDown size={14} aria-hidden="true" /></summary><ul>{scopes.map(scope => <li key={scope}><code>{scope}</code></li>)}</ul></details>}
   </>;
 }
 
@@ -52,7 +52,7 @@ export function AuthorizePage({ navigate = (url: string) => window.location.assi
   const location = useLocation();
   const [session] = useState(sharedSeller);
   const appKey = params.get('app_key') ?? '';
-  if (!appKey) return <div className="state state-error" role="alert">Missing app_key. Start the connection from SmartOmni.</div>;
+  if (!appKey) return <div className="state state-error" role="alert">Thiếu app_key. Hãy bắt đầu kết nối từ SmartOmni.</div>;
   const signInUrl = loginUrl(location.pathname + location.search, 'SELLER');
   if (!session) return <Navigate to={signInUrl} replace />;
   return (
@@ -105,41 +105,41 @@ function Consent(props: { sessionToken: string; signInUrl: string; appKey: strin
 
   return (
     <div className="consent-page">
-      <header className="consent-topbar"><Link to="/seller-center" className="consent-brand" aria-label="TikTok Shop SELLER AUTHORIZATION"><span className="consent-brand-logo"><img src={tiktokShopLogo} alt="TikTok Shop" /></span><span>Seller authorization<small>TIKTOK SHOP CONNECTION</small></span></Link><span className="consent-environment">Simulator environment</span></header>
-      <div className="consent-heading"><span className="consent-eyebrow">CONNECT YOUR WORKSPACE</span><h1>One connection. More possibilities.</h1><p>Review the permissions below to connect your shop to SmartOmni.</p></div>
+      <header className="consent-topbar"><Link to="/seller-center" className="consent-brand" aria-label="TikTok Shop SELLER AUTHORIZATION"><span className="consent-brand-logo"><img src={tiktokShopLogo} alt="TikTok Shop" /></span><span>Ủy quyền người bán<small>KẾT NỐI TIKTOK SHOP</small></span></Link><span className="consent-environment">Môi trường simulator</span></header>
+      <div className="consent-heading"><span className="consent-eyebrow">KẾT NỐI KHÔNG GIAN LÀM VIỆC</span><h1>Một kết nối. Nhiều khả năng hơn.</h1><p>Xem các quyền bên dưới để kết nối shop với SmartOmni.</p></div>
       {err ? <div className="state state-error" role="alert">{err}</div> : null}
       <AsyncState {...ctx} onRetry={ctx.reload}>
         {(d) => (
-          <section className="consent-card" aria-label="Shop connection authorization">
+          <section className="consent-card" aria-label="Ủy quyền kết nối shop">
             <aside className="consent-overview">
-              <span className="consent-eyebrow">APP CONNECTION</span>
-              <h2>Connect with<br />{d.app.name}</h2>
-              <p>Bring your shop operations together in one workspace.</p>
-              <div className="consent-shop"><span className="consent-store-icon"><Store size={20} aria-hidden="true" /></span><div><small>YOU ARE CONNECTING</small><strong>{d.shop.name}</strong><span>{d.shop.region} · {d.shop.currency}</span></div></div>
-              <Link className="consent-switch" to={props.signInUrl}><UserRound size={16} aria-hidden="true" /><span>Sign in as another seller</span><ArrowRight size={14} aria-hidden="true" /></Link>
-              <div className="consent-overview-note"><Link2 size={16} aria-hidden="true" /><span>Access applies to the shop shown above.</span></div>
+              <span className="consent-eyebrow">KẾT NỐI ỨNG DỤNG</span>
+              <h2>Kết nối với<br />{d.app.name}</h2>
+              <p>Đưa việc vận hành shop về cùng một nơi.</p>
+              <div className="consent-shop"><span className="consent-store-icon"><Store size={20} aria-hidden="true" /></span><div><small>BẠN ĐANG KẾT NỐI</small><strong>{d.shop.name}</strong><span>{d.shop.region} · {d.shop.currency}</span></div></div>
+              <Link className="consent-switch" to={props.signInUrl}><UserRound size={16} aria-hidden="true" /><span>Đăng nhập người bán khác</span><ArrowRight size={14} aria-hidden="true" /></Link>
+              <div className="consent-overview-note"><Link2 size={16} aria-hidden="true" /><span>Quyền truy cập áp dụng cho shop ở trên.</span></div>
             </aside>
             <div className="consent-review">
-              <div className="consent-section-heading"><span className="consent-step">01 / REVIEW ACCESS</span><LockKeyhole size={18} aria-hidden="true" /></div>
-              <h2>You're in control.</h2>
-              <p className="consent-intro">{d.app.name} wants to access your shop with the following permissions.</p>
-              <h3>Requested permissions</h3>
+              <div className="consent-section-heading"><span className="consent-step">01 / XEM QUYỀN TRUY CẬP</span><LockKeyhole size={18} aria-hidden="true" /></div>
+              <h2>Bạn là người quyết định.</h2>
+              <p className="consent-intro">{d.app.name} muốn truy cập shop của bạn với các quyền sau.</p>
+              <h3>Các quyền được yêu cầu</h3>
               {d.scopes.length === 0 ? (
-                <p className="muted">No scopes configured for this app.</p>
+                <p className="muted">Ứng dụng này chưa cấu hình scope.</p>
               ) : (
                 <Permissions scopes={d.scopes} />
               )}
-              <details className="consent-return"><summary><Link2 size={14} aria-hidden="true" /><span>Redirect destination</span><ChevronDown size={14} aria-hidden="true" /></summary><p>After your decision, you will be redirected to:</p><code>{d.redirectUri}</code></details>
+              <details className="consent-return"><summary><Link2 size={14} aria-hidden="true" /><span>Địa chỉ chuyển hướng</span><ChevronDown size={14} aria-hidden="true" /></summary><p>Sau khi quyết định, bạn sẽ được chuyển đến:</p><code>{d.redirectUri}</code></details>
               <div className="consent-actions" aria-busy={busy}>
-                <button className="consent-deny" title="Cancel connection and return to SmartOmni" disabled={busy} onClick={() => void decide('deny')}><ArrowLeft size={16} aria-hidden="true" />Return to SmartOmni</button>
-                <button className="consent-accept" disabled={busy} onClick={() => void decide('accept')}>Authorize <ArrowRight size={16} aria-hidden="true" /></button>
+                <button className="consent-deny" title="Hủy kết nối và quay về SmartOmni" disabled={busy} onClick={() => void decide('deny')}><ArrowLeft size={16} aria-hidden="true" />Quay về SmartOmni</button>
+                <button className="consent-accept" disabled={busy} onClick={() => void decide('accept')}>Cho phép <ArrowRight size={16} aria-hidden="true" /></button>
               </div>
-              {busy && <p className="consent-progress" role="status">Processing your decision…</p>}
+              {busy && <p className="consent-progress" role="status">Đang xử lý quyết định của bạn…</p>}
             </div>
           </section>
         )}
       </AsyncState>
-      <footer className="consent-footer"><LockKeyhole size={13} aria-hidden="true" /><span>Simulator only · Permission names are placeholders, not official TikTok Shop scopes.</span></footer>
+      <footer className="consent-footer"><LockKeyhole size={13} aria-hidden="true" /><span>Chỉ dùng trong simulator · Tên quyền chỉ để minh họa, không phải scope chính thức của TikTok Shop.</span></footer>
     </div>
   );
 }

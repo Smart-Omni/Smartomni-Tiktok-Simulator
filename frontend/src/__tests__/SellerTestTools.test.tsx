@@ -36,13 +36,13 @@ describe('Seller Center test tools', () => {
       return json({});
     }));
     render(<MemoryRouter initialEntries={['/seller-center/testing/system']}><AuthProvider><Routes><Route path="/seller-center/testing/system" element={<SellerTestingSystem />} /></Routes></AuthProvider></MemoryRouter>);
-    expect(await screen.findByText('Database')).toBeTruthy();
-    expect(screen.getByRole('note').textContent).toContain('every shop');
-    fireEvent.click(screen.getByRole('button', { name: 'Run seed (idempotent)' }));
+    expect(await screen.findByText('Cơ sở dữ liệu')).toBeTruthy();
+    expect(screen.getByRole('note').textContent).toContain('mọi shop');
+    fireEvent.click(screen.getByRole('button', { name: 'Chạy seed (idempotent)' }));
     await waitFor(() => expect(calls).toContainEqual({ url: '/test-admin/seed', method: 'POST' }));
-    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Business clock' }), { button: 0 });
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Đồng hồ nghiệp vụ' }), { button: 0 });
     await waitFor(() => expect(calls.some((c) => c.url === '/test-admin/clock')).toBe(true));
-    expect(screen.queryByText(/reset data/i)).toBeNull();
+    expect(screen.queryByText('Xóa dữ liệu')).toBeNull();
     expect(calls.some((c) => c.url.includes('/reset'))).toBe(false);
     vi.unstubAllGlobals();
     sessionStorage.clear();
@@ -57,12 +57,12 @@ describe('Seller Center test tools', () => {
     }));
     const onChanged = vi.fn();
     render(<ForceStatusMenu shopId="shop-1" orderId="ord-1" status="DELIVERED" onChanged={onChanged} />);
-    const open = () => fireEvent.keyDown(screen.getByRole('button', { name: 'Force status of ord-1' }), { key: 'Enter' });
+    const open = () => fireEvent.keyDown(screen.getByRole('button', { name: 'Ép trạng thái của ord-1' }), { key: 'Enter' });
     open();
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Completed' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Hoàn thành' }));
     await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1));
     open();
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Next step' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Bước tiếp theo' }));
     await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(2));
     expect(bodies).toEqual([{ to: 'COMPLETED', shopId: 'shop-1' }, { shopId: 'shop-1' }]);
     vi.unstubAllGlobals();
@@ -70,7 +70,7 @@ describe('Seller Center test tools', () => {
 
   it('hides Force status for a final order', () => {
     render(<ForceStatusMenu shopId="shop-1" orderId="ord-1" status="COMPLETED" onChanged={() => undefined} />);
-    expect(screen.queryByRole('button', { name: /Force status/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Ép trạng thái/ })).toBeNull();
   });
 
   it('lists each loyalty test order with its case, completion time and sub total', async () => {
@@ -83,12 +83,12 @@ describe('Seller Center test tools', () => {
       ],
     })));
     render(<LoyaltyOrdersForm shopId="shop-1" />);
-    fireEvent.click(screen.getByRole('button', { name: 'Generate loyalty orders' }));
-    const table = await screen.findByRole('region', { name: 'Loyalty test orders' });
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo đơn loyalty' }));
+    const table = await screen.findByRole('region', { name: 'Đơn test loyalty' });
     expect(within(table).getByText('Points come from sub_total.')).toBeTruthy();
     const boundary = within(table).getByText('completed exactly 15 days ago (boundary)').closest('tr')!;
-    expect(within(boundary).getByText('230,000 VND')).toBeTruthy();
-    expect(within(boundary).getByText('255,000 VND')).toBeTruthy();
+    expect(within(boundary).getByText('230.000 VND')).toBeTruthy();
+    expect(within(boundary).getByText('255.000 VND')).toBeTruthy();
     expect(within(within(table).getByText('o-2').closest('tr')!).getAllByText('—')).toHaveLength(1);
     vi.unstubAllGlobals();
   });
@@ -102,28 +102,44 @@ describe('Seller Center test tools', () => {
     }));
     const onChanged = vi.fn();
     render(<AftersaleTestActions shopId="shop-1" request={{ id: 'ret 1', kind: 'RETURN', status: 'RETURN_OR_REFUND_REQUEST_SUCCESS' }} onChanged={onChanged} />);
-    const open = () => fireEvent.keyDown(screen.getByRole('button', { name: 'Test actions for ret 1' }), { key: 'Enter' });
+    const open = () => fireEvent.keyDown(screen.getByRole('button', { name: 'Thao tác test cho ret 1' }), { key: 'Enter' });
     open();
-    expect(await screen.findByRole('menuitem', { name: 'Arbitrate dispute' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Complete refund' }));
+    expect(await screen.findByRole('menuitem', { name: 'Phân xử khiếu nại' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Hoàn tất hoàn tiền' }));
     expect(calls).toHaveLength(0);
-    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Complete refund?' })).getByRole('button', { name: 'Complete refund' }));
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Hoàn tất hoàn tiền?' })).getByRole('button', { name: 'Hoàn tất hoàn tiền' }));
     await waitFor(() => expect(calls).toContainEqual({ url: '/test-admin/aftersale/ret%201/complete?shopId=shop-1', method: 'POST' }));
     await waitFor(() => expect(onChanged).toHaveBeenCalled());
 
     open();
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'View records' }));
-    expect(await screen.findByText('Created → RETURN_OR_REFUND_REQUEST_PENDING')).toBeTruthy();
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Xem lịch sử' }));
+    expect(await screen.findByText('Tạo mới → RETURN_OR_REFUND_REQUEST_PENDING')).toBeTruthy();
     expect(calls).toContainEqual({ url: '/test-admin/aftersale/ret%201/records?shopId=shop-1', method: 'GET' });
+    vi.unstubAllGlobals();
+  });
+
+  it('ships an approved return back for the buyer', async () => {
+    const calls: { url: string; method: string }[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      calls.push({ url, method: init?.method ?? 'GET' });
+      return json({});
+    }));
+    const onChanged = vi.fn();
+    render(<AftersaleTestActions shopId="shop-1" request={{ id: 'ret 1', kind: 'RETURN', status: 'AWAITING_BUYER_SHIP' }} onChanged={onChanged} />);
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Thao tác test cho ret 1' }), { key: 'Enter' });
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Người mua đã gửi hàng' }));
+    await waitFor(() => expect(onChanged).toHaveBeenCalled());
+    expect(calls).toEqual([{ url: '/test-admin/aftersale/ret%201/ship-back?shopId=shop-1', method: 'POST' }]);
     vi.unstubAllGlobals();
   });
 
   it('offers no arbitration or completion when they do not apply', async () => {
     render(<AftersaleTestActions shopId="shop-1" request={{ id: 'c-1', kind: 'CANCELLATION', status: 'CANCELLATION_REQUEST_PENDING' }} onChanged={() => undefined} />);
-    fireEvent.keyDown(screen.getByRole('button', { name: 'Test actions for c-1' }), { key: 'Enter' });
-    expect(await screen.findByRole('menuitem', { name: 'View records' })).toBeTruthy();
-    expect(screen.queryByRole('menuitem', { name: 'Arbitrate dispute' })).toBeNull();
-    expect(screen.queryByRole('menuitem', { name: 'Complete refund' })).toBeNull();
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Thao tác test cho c-1' }), { key: 'Enter' });
+    expect(await screen.findByRole('menuitem', { name: 'Xem lịch sử' })).toBeTruthy();
+    expect(screen.queryByRole('menuitem', { name: 'Phân xử khiếu nại' })).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: 'Hoàn tất hoàn tiền' })).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: 'Người mua đã gửi hàng' })).toBeNull();
   });
 
   it('generates bulk test products for the working shop within the API limits', async () => {
@@ -135,14 +151,14 @@ describe('Seller Center test tools', () => {
     }));
     const onCreated = vi.fn();
     render(<BulkProductsForm shopId="shop-1" shopName="this shop" onCreated={onCreated} />);
-    const count = screen.getByRole('spinbutton', { name: 'Products to create' });
-    const submit = () => screen.getByRole('button', { name: /test products/ });
+    const count = screen.getByRole('spinbutton', { name: 'Số sản phẩm cần tạo' });
+    const submit = () => screen.getByRole('button', { name: /sản phẩm test/ });
     fireEvent.change(count, { target: { value: '501' } });
     expect(submit().hasAttribute('disabled')).toBe(true);
     fireEvent.change(count, { target: { value: '12' } });
-    fireEvent.change(screen.getByRole('spinbutton', { name: 'SKUs per product' }), { target: { value: '3' } });
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Số SKU mỗi sản phẩm' }), { target: { value: '3' } });
     fireEvent.click(submit());
-    await waitFor(() => expect(onCreated).toHaveBeenCalledWith('Added 12 products to this shop (40 in this shop).'));
+    await waitFor(() => expect(onCreated).toHaveBeenCalledWith('Đã thêm 12 sản phẩm vào this shop (shop có 40 sản phẩm).'));
     expect(posts).toEqual([{ shopId: 'shop-1', count: 12, skusPerProduct: 3 }]);
     vi.unstubAllGlobals();
   });
@@ -157,9 +173,9 @@ describe('Seller Center test tools', () => {
     render(<ShopScenarioPanel shopId="shop-1" />);
     expect(await screen.findByText('My shop')).toBeTruthy();
     expect(screen.queryByText('Other shop')).toBeNull();
-    fireEvent.change(screen.getByRole('combobox', { name: 'Scenario' }), { target: { value: 'sc-2' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Kịch bản' }), { target: { value: 'sc-2' } });
     await waitFor(() => expect(posts).toEqual([{ url: '/test-admin/shops/shop-1/scenario', body: { key: 'rate_limit' } }]));
-    expect(await screen.findByText('Scenario "rate_limit" activated.')).toBeTruthy();
+    expect(await screen.findByText('Đã kích hoạt kịch bản "rate_limit".')).toBeTruthy();
     vi.unstubAllGlobals();
   });
 
@@ -172,9 +188,9 @@ describe('Seller Center test tools', () => {
     }));
     const view = (tab?: string) => render(<MemoryRouter initialEntries={[`/seller-center/testing/integration${tab ? `?tab=${encodeURIComponent(tab)}` : ''}`]}><AuthProvider><Routes><Route path="/seller-center/testing/integration" element={<SellerTestingIntegration />} /></Routes></AuthProvider></MemoryRouter>);
     view();
-    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Authorization', 'Webhooks', 'HTTP log', 'Faults']);
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Ủy quyền', 'Webhook', 'HTTP log', 'Lỗi giả lập']);
     await waitFor(() => expect(urls).toContain('/test-admin/tokens?shopId=shop-1'));
-    for (const [tab, path] of [['Webhooks', '/test-admin/webhooks'], ['HTTP log', '/test-admin/http-logs'], ['Faults', '/test-admin/faults']]) {
+    for (const [tab, path] of [['Webhook', '/test-admin/webhooks'], ['HTTP log', '/test-admin/http-logs'], ['Lỗi giả lập', '/test-admin/faults']]) {
       cleanup();
       view(tab);
       await waitFor(() => expect(urls.some((u) => u.startsWith(path))).toBe(true));
@@ -187,28 +203,28 @@ describe('Seller Center test tools', () => {
     const onClose = vi.fn();
     render(
       <TestToolsButton
-        title="Order test tools"
+        title="Công cụ test đơn hàng"
         description="Create and move test orders."
         onClose={onClose}
         tabs={[
-          { label: 'Create test orders', scope: 'shop', render: () => <p>sandbox panel</p> },
+          { label: 'Tạo đơn test', scope: 'shop', render: () => <p>sandbox panel</p> },
           { label: 'Clock', scope: 'all', render: () => <p>clock panel</p> },
         ]}
       />,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Test tools' }));
-    const sheet = screen.getByRole('dialog', { name: /Order test tools/ });
+    fireEvent.click(screen.getByRole('button', { name: 'Công cụ test' }));
+    const sheet = screen.getByRole('dialog', { name: /Công cụ test đơn hàng/ });
     expect(within(sheet).getByText('TEST')).toBeTruthy();
     expect(within(sheet).getByText('sandbox panel')).toBeTruthy();
-    expect(within(sheet).getByText('This shop only')).toBeTruthy();
+    expect(within(sheet).getByText('Chỉ shop này')).toBeTruthy();
     expect(within(sheet).queryByText('clock panel')).toBeNull();
 
     fireEvent.mouseDown(within(sheet).getByRole('tab', { name: 'Clock' }), { button: 0 });
     expect(within(sheet).getByText('clock panel')).toBeTruthy();
-    expect(within(sheet).getByText('All shops')).toBeTruthy();
+    expect(within(sheet).getByText('Mọi shop')).toBeTruthy();
     expect(within(sheet).queryByText('sandbox panel')).toBeNull();
 
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Đóng' }));
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('dialog')).toBeNull();
   });

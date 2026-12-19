@@ -12,5 +12,3 @@ export const ORDER_NEXT: Record<string, string[]> = {
   COMPLETED: [],
   CANCELLED: [],
 };
-
-export const orderStatusLabel = (status: string) => status.toLowerCase().replaceAll('_', ' ').replace(/^\w/, (letter) => letter.toUpperCase());

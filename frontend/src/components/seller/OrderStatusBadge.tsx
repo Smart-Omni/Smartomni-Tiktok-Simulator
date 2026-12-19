@@ -1,3 +1,4 @@
+import { labelOf } from '@/lib/labels';
 import type { OrderStatus } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
@@ -12,18 +13,7 @@ const tone: Record<OrderStatus, string> = {
   CANCELLED: 'bg-surface text-muted-foreground',
 };
 
-const label: Record<OrderStatus, string> = {
-  UNPAID: 'Unpaid',
-  AWAITING_SHIPMENT: 'To ship',
-  AWAITING_COLLECTION: 'Awaiting collection',
-  PARTIALLY_SHIPPING: 'Partly shipped',
-  IN_TRANSIT: 'In transit',
-  DELIVERED: 'Delivered',
-  COMPLETED: 'Completed',
-  CANCELLED: 'Cancelled',
-};
-
 /** Order status as the seller sees it. A status the UI does not know (old data) shows as its raw value (DECISIONS H12). */
 export function OrderStatusBadge({ status, className }: { status: OrderStatus; className?: string }) {
-  return <span className={cn('inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap', tone[status] ?? 'bg-surface text-muted-foreground', className)}>{label[status] ?? status}</span>;
+  return <span className={cn('inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap', tone[status] ?? 'bg-surface text-muted-foreground', className)}>{labelOf(status)}</span>;
 }

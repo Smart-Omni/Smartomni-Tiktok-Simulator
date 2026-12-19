@@ -15,13 +15,13 @@ export function PaginatedList<T>({ items, label, initialPageSize = 10, children 
   const start = (page - 1) * pageSize;
   return <>
     {children(items.slice(start, start + pageSize))}
-    <nav className="admin-pagination" aria-label={`${label} pagination`}>
-      <span role="status">{items.length ? start + 1 : 0}–{Math.min(start + pageSize, items.length)} of {items.length} {items.length === 1 ? label.toLowerCase().replace(/s$/, '') : label.toLowerCase()}</span>
+    <nav className="admin-pagination" aria-label={`Phân trang ${label}`}>
+      <span role="status">{items.length ? start + 1 : 0}–{Math.min(start + pageSize, items.length)} trong {items.length} {label}</span>
       <div className="admin-pagination-controls">
-        <label>Per page<select aria-label={`${label} per page`} value={pageSize} onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}>{[5, 6, 10, 20].filter((size) => size !== 6 || initialPageSize === 6).map((size) => <option key={size} value={size}>{size}</option>)}</select></label>
-        <span>Page {page} of {pages}</span>
-        <button type="button" disabled={page === 1} onClick={() => setPage(page - 1)} aria-label="Previous page"><ChevronLeft size={15} />Previous</button>
-        <button type="button" disabled={page === pages} onClick={() => setPage(page + 1)} aria-label="Next page">Next<ChevronRight size={15} /></button>
+        <label>Mỗi trang<select aria-label={`Số ${label} mỗi trang`} value={pageSize} onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}>{[5, 6, 10, 20].filter((size) => size !== 6 || initialPageSize === 6).map((size) => <option key={size} value={size}>{size}</option>)}</select></label>
+        <span>Trang {page} trong {pages}</span>
+        <button type="button" disabled={page === 1} onClick={() => setPage(page - 1)} aria-label="Trang trước"><ChevronLeft size={15} />Trước</button>
+        <button type="button" disabled={page === pages} onClick={() => setPage(page + 1)} aria-label="Trang sau">Sau<ChevronRight size={15} /></button>
       </div>
     </nav>
   </>;

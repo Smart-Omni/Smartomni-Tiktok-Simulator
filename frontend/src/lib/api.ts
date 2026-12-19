@@ -1,3 +1,4 @@
+import { errorText } from './errorText';
 import { SESSION_EXPIRED } from './session';
 
 export class ApiError extends Error {
@@ -7,6 +8,8 @@ export class ApiError extends Error {
     public requestId?: string,
     /** Domain rule code from a `{code, message}` error body, e.g. coupon_expired or insufficient_stock. */
     public code?: string,
+    /** The API's own (English) text when `message` is a translation. */
+    public originalMessage?: string,
   ) {
     super(message);
   }
@@ -32,7 +35,7 @@ export async function api<T>(path: string, opts: RequestOptions = {}): Promise<T
   try {
     res = await fetch(path, { method: opts.method ?? 'GET', headers, body: opts.body === undefined ? undefined : form ? (opts.body as FormData) : JSON.stringify(opts.body) });
   } catch {
-    throw new ApiError('Cannot reach the simulator API (is it running?)', 0);
+    throw new ApiError('Không kết nối được API của simulator (API đã chạy chưa?)', 0);
   }
   const requestId = res.headers.get('x-request-id') ?? undefined;
   const text = await res.text();
@@ -49,7 +52,8 @@ export async function api<T>(path: string, opts: RequestOptions = {}): Promise<T
     }
     const msg = typeof data === 'object' && data && 'message' in data ? String((data as { message: unknown }).message) : `HTTP ${res.status}`;
     const code = typeof data === 'object' && data && 'code' in data ? String((data as { code: unknown }).code) : undefined;
-    throw new ApiError(msg, res.status, requestId, code);
+    // Test tools show the API's own text, which is what one needs for debugging.
+    throw new ApiError(path.startsWith('/test-admin') ? msg : errorText(msg, code), res.status, requestId, code, msg);
   }
   return data as T;
 }

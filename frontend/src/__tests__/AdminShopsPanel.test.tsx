@@ -12,9 +12,9 @@ it('keeps settings per shop, blocks invalid counts and sends the requested produ
   const fetcher = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>(async () => new Response(JSON.stringify({ created: 3, totalProducts: 3 }), { headers: { 'content-type': 'application/json' } }));
   vi.stubGlobal('fetch', fetcher);
   render(<ShopsPanel shops={shops} />);
-  const form = within(screen.getByRole('form', { name: 'Create test products for Shop b' }));
-  const products = form.getByRole('spinbutton', { name: 'Products to create' });
-  const skus = form.getByRole('spinbutton', { name: 'SKUs per product' });
+  const form = within(screen.getByRole('form', { name: 'Tạo sản phẩm test cho Shop b' }));
+  const products = form.getByRole('spinbutton', { name: 'Số sản phẩm cần tạo' });
+  const skus = form.getByRole('spinbutton', { name: 'Số SKU mỗi sản phẩm' });
   for (const value of ['0', '501', '1.5', '']) {
     fireEvent.change(products, { target: { value } });
     expect(form.getByRole('button').hasAttribute('disabled')).toBe(true);
@@ -26,18 +26,18 @@ it('keeps settings per shop, blocks invalid counts and sends the requested produ
   }
   expect(fetcher).not.toHaveBeenCalled();
   fireEvent.change(skus, { target: { value: '5' } });
-  expect((within(screen.getByRole('form', { name: 'Create test products for Shop a' })).getByLabelText('Products to create') as HTMLInputElement).value).toBe('50');
-  fireEvent.click(form.getByRole('button', { name: 'Add 3 test products' }));
+  expect((within(screen.getByRole('form', { name: 'Tạo sản phẩm test cho Shop a' })).getByLabelText('Số sản phẩm cần tạo') as HTMLInputElement).value).toBe('50');
+  fireEvent.click(form.getByRole('button', { name: 'Thêm 3 sản phẩm test' }));
   await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(1));
   expect(JSON.parse(fetcher.mock.calls[0][1]!.body as string)).toEqual({ shopId: 'b', count: 3, skusPerProduct: 5 });
-  expect(await screen.findByText('Added 3 products to Shop b (3 in this shop).')).toBeTruthy();
+  expect(await screen.findByText('Đã thêm 3 sản phẩm vào Shop b (shop có 3 sản phẩm).')).toBeTruthy();
 });
 
 it('does not retry a failed create request and warns about partial creation', async () => {
   const fetcher = vi.fn(async () => { throw new Error('offline'); });
   vi.stubGlobal('fetch', fetcher);
   render(<ShopsPanel shops={shops} />);
-  fireEvent.click(within(screen.getByRole('form', { name: 'Create test products for Shop a' })).getByRole('button'));
-  expect((await screen.findByRole('alert')).textContent).toContain('some products may already have been created');
+  fireEvent.click(within(screen.getByRole('form', { name: 'Tạo sản phẩm test cho Shop a' })).getByRole('button'));
+  expect((await screen.findByRole('alert')).textContent).toContain('một số sản phẩm có thể đã được tạo');
   expect(fetcher).toHaveBeenCalledTimes(1);
 });

@@ -7,20 +7,20 @@ import { normalizeTitle } from './enrich';
 
 const cityByName: Record<string, string> = {
   // buyers
-  'tran van an': 'Ho Chi Minh City',
-  'le thu ha': 'Hanoi',
-  'pham quoc bao': 'Da Nang',
-  'vo thi mai': 'Hanoi',
-  'hoang duc long': 'Da Nang',
-  'nguyen minh khoi': 'Ho Chi Minh City',
-  'trinh bao ngoc': 'Hanoi',
-  'phan gia huy': 'Da Nang',
-  'do thanh huong': 'Can Tho',
-  'bui quang vinh': 'Hai Phong',
-  'ly ngoc tram': 'Hue',
+  'tran van an': 'TP. Hồ Chí Minh',
+  'le thu ha': 'Hà Nội',
+  'pham quoc bao': 'Đà Nẵng',
+  'vo thi mai': 'Hà Nội',
+  'hoang duc long': 'Đà Nẵng',
+  'nguyen minh khoi': 'TP. Hồ Chí Minh',
+  'trinh bao ngoc': 'Hà Nội',
+  'phan gia huy': 'Đà Nẵng',
+  'do thanh huong': 'Cần Thơ',
+  'bui quang vinh': 'Hải Phòng',
+  'ly ngoc tram': 'Huế',
   // sellers
-  'nguyen thi lan': 'Hanoi',
-  'dang minh quan': 'Hanoi',
+  'nguyen thi lan': 'Hà Nội',
+  'dang minh quan': 'Hà Nội',
 };
 
 /** City shown next to a demo identity on the sign-in page, or undefined when unknown. */

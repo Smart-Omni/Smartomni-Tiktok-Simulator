@@ -6,7 +6,7 @@ import { ApiError } from '../lib/api';
 describe('AsyncState', () => {
   it('renders loading, error, empty and data states consistently', () => {
     const { rerender } = render(<AsyncState data={undefined} loading error={undefined}>{() => <div>data</div>}</AsyncState>);
-    expect(screen.getByRole('status').textContent).toMatch(/Loading/);
+    expect(screen.getByRole('status').textContent).toMatch(/Đang tải/);
 
     rerender(<AsyncState data={undefined} loading={false} error={new ApiError('boom', 500, 'req-1')}>{() => <div>data</div>}</AsyncState>);
     expect(screen.getByRole('alert').textContent).toMatch(/boom/);
