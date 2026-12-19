@@ -4,12 +4,11 @@ import { toast } from 'sonner';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { cancelReturnRequest, disputeReturnRequest, shipReturnRequest } from '@/lib/endpoints';
+import { cancelReturnRequest } from '@/lib/endpoints';
 import { shopPrice } from '@/lib/format';
 import { cancelReasonLabel, labelOf } from '@/lib/labels';
 import type { Aftersale, DemoSession } from '@/lib/types';
 
-type ReturnAction = 'cancel' | 'ship-back' | 'dispute';
 const RETURN_STATUS: Record<string, { label: string; tone: string }> = {
   RETURN_OR_REFUND_REQUEST_PENDING: { label: 'Chờ người bán duyệt', tone: 'pending' },
   AWAITING_BUYER_RESPONSE: { label: 'Cần bạn phản hồi', tone: 'pending' },
@@ -18,36 +17,29 @@ const RETURN_STATUS: Record<string, { label: string; tone: string }> = {
   BUYER_SHIPPED_ITEM: { label: 'Đang hoàn về shop', tone: 'info' },
   REJECT_RECEIVE_PACKAGE: { label: 'Shop từ chối nhận hàng hoàn', tone: 'declined' },
   RETURN_OR_REFUND_REQUEST_SUCCESS: { label: 'Đã chấp nhận hoàn tiền', tone: 'success' },
-  RETURN_OR_REFUND_REQUEST_CANCEL: { label: 'Đã rút yêu cầu', tone: 'neutral' },
+  RETURN_OR_REFUND_REQUEST_CANCEL: { label: 'Đã hủy hoàn trả', tone: 'neutral' },
   RETURN_OR_REFUND_REQUEST_COMPLETE: { label: 'Đã hoàn tiền', tone: 'success' },
 };
 
-/** No dispute once the request was withdrawn or refunded (DECISIONS AF-1). */
-const DISPUTE_CLOSED = ['RETURN_OR_REFUND_REQUEST_CANCEL', 'RETURN_OR_REFUND_REQUEST_SUCCESS', 'RETURN_OR_REFUND_REQUEST_COMPLETE'];
+/** Statuses where the return is still being handled. */
+const RETURN_IN_PROGRESS = ['RETURN_OR_REFUND_REQUEST_PENDING', 'AWAITING_BUYER_RESPONSE', 'AWAITING_BUYER_SHIP', 'BUYER_SHIPPED_ITEM'];
 
-/** Mirrors buyerCancelReturn, buyerShipBack and arbitrate in the existing backend. */
-export function buyerReturnActions(request: Aftersale): ReturnAction[] {
-  if (request.kind !== 'RETURN') return [];
-  const actions: ReturnAction[] = [];
-  if (['RETURN_OR_REFUND_REQUEST_PENDING', 'AWAITING_BUYER_SHIP', 'AWAITING_BUYER_RESPONSE'].includes(request.status)) actions.push('cancel');
-  if (request.status === 'AWAITING_BUYER_SHIP') actions.push('ship-back');
-  if (request.arbitrationStatus === 'NO_ARBITRATION' && !DISPUTE_CLOSED.includes(request.status)) actions.push('dispute');
-  return actions;
+/** While this holds, the order card offers only tracking and cancelling the return. */
+export function isReturnInProgress(request: Aftersale): boolean {
+  return request.kind === 'RETURN' && (RETURN_IN_PROGRESS.includes(request.status) || request.arbitrationStatus === 'IN_ARBITRATION');
 }
 
-const ACTIONS = {
-  cancel: { title: 'Rút yêu cầu trả hàng?', button: 'Rút yêu cầu trả hàng', description: 'Rút yêu cầu trả hàng này. Đơn hàng không bị hủy.', success: 'Đã rút yêu cầu trả hàng', icon: RotateCcw, run: cancelReturnRequest },
-  'ship-back': { title: 'Xác nhận đã gửi hàng trả?', button: 'Xác nhận đã gửi', description: 'Xác nhận bạn đã giao kiện hàng trả cho đơn vị vận chuyển.', success: 'Đã xác nhận gửi hàng trả', icon: Truck, run: shipReturnRequest },
-  dispute: { title: 'Mở khiếu nại?', button: 'Mở khiếu nại', description: 'Yêu cầu phân xử cho yêu cầu trả hàng này.', success: 'Đã mở khiếu nại để phân xử', icon: Scale, run: disputeReturnRequest },
-};
+/** Mirrors buyerCancelReturn in the backend: a parcel already on its way back can no longer be cancelled. */
+export function canCancelReturn(request: Aftersale): boolean {
+  return request.kind === 'RETURN' && ['RETURN_OR_REFUND_REQUEST_PENDING', 'AWAITING_BUYER_SHIP', 'AWAITING_BUYER_RESPONSE'].includes(request.status);
+}
 
 export function BuyerAftersaleRequests({ session, requests, onChanged }: { session: DemoSession; requests: Aftersale[]; onChanged: () => void }) {
-  const [selected, setSelected] = useState<{ request: Aftersale; action: ReturnAction }>();
+  const [selected, setSelected] = useState<Aftersale>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const returns = requests.filter((r) => r.kind === 'RETURN').sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   if (!returns.length) return null;
-  const action = selected && ACTIONS[selected.action];
   return <section className="buyer-aftersale" aria-label="Yêu cầu trả hàng">
     <div className="buyer-aftersale-heading"><PackageCheck size={16} /><h3>Trả hàng & hoàn tiền</h3><span>{returns.length}</span></div>
     {returns.map((request) => <div className="buyer-return-request" key={request.id} role="group" aria-label={`Yêu cầu trả hàng ${request.id}`}>
@@ -58,25 +50,22 @@ export function BuyerAftersaleRequests({ session, requests, onChanged }: { sessi
       {request.sellerProposedReturnType && <p className="text-xs text-muted-foreground">Đề xuất của người bán: {labelOf(request.sellerProposedReturnType)}</p>}
       {request.returnTrackingNumber && <div className="buyer-return-tracking"><Truck size={14} />Mã vận đơn trả hàng <strong>{request.returnTrackingNumber}</strong></div>}
       <details className="buyer-return-details"><summary>Chi tiết yêu cầu<ChevronDown size={13} /></summary><div><dl><div><dt>Mã yêu cầu</dt><dd className="font-mono">{request.id}</dd></div><div><dt>Lý do</dt><dd>{cancelReasonLabel(request.reason)}</dd></div>{request.rejectReason && <div><dt>Phản hồi của người bán</dt><dd>{labelOf(request.rejectReason)}</dd></div>}</dl><ul>{request.items.map((item) => <li key={item.skuId}><span>{item.quantity} × {item.productName}</span><small>{item.skuName}</small></li>)}</ul></div></details>
-      <div className="buyer-return-actions">{buyerReturnActions(request).map((key) => {
-        const item = ACTIONS[key];
-        return <Button key={key} variant="outline" size="sm" onClick={() => { setError(undefined); setSelected({ request, action: key }); }}><item.icon size={14} />{key === 'ship-back' ? 'Tôi đã gửi hàng trả' : item.button}</Button>;
-      })}</div>
+      {canCancelReturn(request) && <div className="buyer-return-actions"><Button variant="outline" size="sm" onClick={() => { setError(undefined); setSelected(request); }}><RotateCcw size={14} />Hủy hoàn trả</Button></div>}
     </div>)}
-    {selected && action && <Dialog open onOpenChange={(open) => { if (!open && !busy) setSelected(undefined); }}><DialogContent className="font-sans sm:max-w-md"><DialogHeader><DialogTitle>{action.title}</DialogTitle><DialogDescription>{action.description}</DialogDescription></DialogHeader>
-      <div className="buyer-return-confirm"><span>Yêu cầu trả hàng</span><strong>{selected.request.id}</strong><span>{labelOf(selected.request.type)} · {shopPrice(selected.request.refund.totalVnd)}</span></div>
+    {selected && <Dialog open onOpenChange={(open) => { if (!open && !busy) setSelected(undefined); }}><DialogContent className="font-sans sm:max-w-md"><DialogHeader><DialogTitle>Hủy hoàn trả?</DialogTitle><DialogDescription>Hủy yêu cầu trả hàng này. Đơn hàng không bị hủy.</DialogDescription></DialogHeader>
+      <div className="buyer-return-confirm"><span>Yêu cầu trả hàng</span><strong>{selected.id}</strong><span>{labelOf(selected.type)} · {shopPrice(selected.refund.totalVnd)}</span></div>
       {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
       <DialogFooter><Button variant="outline" disabled={busy} onClick={() => setSelected(undefined)}>Quay lại</Button><Button className="!bg-[#171717] !text-white hover:!bg-[#333]" disabled={busy} onClick={async () => {
         if (busy) return;
         setBusy(true); setError(undefined);
         try {
-          await action.run(session, selected.request.id);
-          toast.success(action.success);
+          await cancelReturnRequest(session, selected.id);
+          toast.success('Đã hủy hoàn trả');
           setSelected(undefined);
           onChanged();
         } catch (e) { setError((e as Error).message); }
         finally { setBusy(false); }
-      }}>{busy ? 'Đang gửi…' : action.button}</Button></DialogFooter>
+      }}>{busy ? 'Đang gửi…' : 'Hủy hoàn trả'}</Button></DialogFooter>
     </DialogContent></Dialog>}
   </section>;
 }
